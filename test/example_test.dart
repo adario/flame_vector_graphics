@@ -74,6 +74,7 @@ const paths = [
   'games/svg-shooter',
   'games/tube-shooter',
   'games/revolute-pinball',
+  'games/rock-storm',
 ];
 
 void main() {
@@ -103,6 +104,7 @@ void main() {
     expect(find.text('Svg Shooter'), findsOneWidget);
     expect(find.text('Tube Shooter'), findsOneWidget);
     expect(find.text('Revolute Pinball'), findsOneWidget);
+    expect(find.text('Rock Storm'), findsOneWidget);
   });
 
   // Below 840 wide, such as macOS's default window, Widgetbook shows the knobs
@@ -340,6 +342,12 @@ void main() {
         find.byType(DropdownMenu<SvgRenderer>),
       );
       expect(menu.initialSelection, SvgRenderer.rasterizerCanvas);
+      // Tube Shooter and Rock Storm draw no SVGs, so Flame SVG shows Flame
+      // there.
+      final flame = switch (path) {
+        'games/tube-shooter' || 'games/rock-storm' => 'Flame',
+        _ => 'Flame SVG',
+      };
       expect(
         {
           for (final entry in menu.dropdownMenuEntries)
@@ -349,8 +357,7 @@ void main() {
           'GPU (mesh)': false,
           'GPU (atlas)': false,
           'Canvas': true,
-          // Tube Shooter draws no SVGs, so Flame SVG shows Flame there.
-          path == 'games/tube-shooter' ? 'Flame' : 'Flame SVG': true,
+          flame: true,
         },
       );
       expect(find.textContaining('Canvas · '), findsOneWidget);
