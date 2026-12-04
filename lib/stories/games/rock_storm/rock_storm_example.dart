@@ -335,12 +335,17 @@ abstract class RockStormExample({required super.status, math.Random? random})
 
   /// Starts the first wave from READY, or a new game after Game Over.
   void _start() {
-    if (state == StormState.playing || !isLoaded) {
+    if (state == StormState.playing ||
+        !isLoaded ||
+        !ring.isLoaded ||
+        !core.isLoaded) {
       return;
     }
     if (state == StormState.over) {
       for (final body in <StormBody>[...rocks, ...shots]) {
-        body.removeFromParent();
+        body
+          ..dead = true
+          ..removeFromParent();
       }
       rocks.clear();
       shots.clear();
