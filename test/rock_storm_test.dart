@@ -1,0 +1,100 @@
+import 'dart:math' as math;
+
+import 'package:flame/components.dart' show Vector2;
+import 'package:flame_vector_graphics/commons/game_story.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/components/storm_bodies.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/rock_storm_example.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/storm_shapes.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'pump_while_loading.dart';
+
+/// Pumps the game with [renderer], and waits for it to load.
+Future<RockStormExample> pumpGame(
+  WidgetTester tester, {
+  SvgRenderer renderer = SvgRenderer.rasterizer,
+}) async {
+  late RockStormExample game;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: GameStory<RockStormExample, Never>(
+        renderer: renderer,
+        create: (status, _) => game = RockStormExample.of(
+          renderer,
+          status,
+          random: math.Random(1),
+        ),
+      ),
+    ),
+  );
+  // Box2D loads outside the test's fake time.
+  await pumpWhileLoading(tester, () => !game.isLoaded);
+  expect(game.isLoaded, isTrue);
+  await pumpFrames(tester, 5);
+  return game;
+}
+
+Future<void> pumpFrames(WidgetTester tester, int frames) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
+void main() {
+  // Tests run without Impeller, so flame_vector_rasterizer draws with
+  // vector_rasterizer's canvas renderer.
+  for (final renderer in [SvgRenderer.flameSvg, SvgRenderer.rasterizer]) {
+    testWidgets('a key starts wave 1 with ${renderer.label}, and it plays', (
+      tester,
+    ) async {
+      final game = await pumpGame(tester, renderer: renderer);
+      expect(game.state, StormState.ready);
+      expect(game.rocks, isEmpty);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+      await pumpFrames(tester, 2);
+      expect(game.state, StormState.playing);
+      expect(game.wave, 1);
+      expect(game.rocks, hasLength(game.level.rocks));
+      // Fire for a while.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      await pumpFrames(tester, 30);
+      expect(
+        game.world.children.whereType<ShotComponent>(),
+        isNotEmpty,
+      );
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await pumpFrames(tester, 120);
+    });
+  }
+
+  testWidgets('a hit rock splits in two smaller ones, and shatters last', (
+    tester,
+  ) async {
+    final game = await pumpGame(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await pumpFrames(tester, 2);
+    final rock = game.rocks.first;
+    final count = game.rocks.length;
+    game.destroyRock(rock, push: Vector2(10, 0));
+    await pumpFrames(tester, 2);
+    expect(game.rocks, hasLength(count + 1));
+    expect(game.score, RockSize.large.score);
+    expect(
+      game.shards,
+      hasLength(StormShapes.rocks[RockSize.large]!.first.edges.length),
+    );
+    final small = game.rocks.where((r) => r.size == RockSize.medium).first;
+    game.destroyRock(small, push: Vector2(10, 0));
+    await pumpFrames(tester, 2);
+    final smallest = game.rocks.firstWhere((r) => r.size == RockSize.small);
+    final before = game.rocks.length;
+    game.destroyRock(smallest, push: Vector2(10, 0));
+    await pumpFrames(tester, 2);
+    expect(game.rocks, hasLength(before - 1));
+  });
+}

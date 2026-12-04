@@ -5,6 +5,7 @@ import 'package:flame_vector_graphics/commons/material.dart';
 import 'package:flame_vector_graphics/commons/renderer_knob.dart';
 import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_graphics/stories/games/revolute_pinball/revolute_pinball_example.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/rock_storm_example.dart';
 import 'package:flame_vector_graphics/stories/games/svg_shooter/svg_shooter_example.dart';
 import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_example.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
@@ -117,6 +118,20 @@ WidgetbookComponent gamesStories() {
         },
         codeLink: baseLink('games/revolute_pinball'),
         info: RevolutePinballExample.description,
+      ),
+      ExampleUseCase(
+        name: 'Rock Storm',
+        builder: (context) {
+          // With Flame SVG, Flame's own components draw its paths.
+          final renderer = rendererKnob(context, svgs: false);
+          return RockStormStory(
+            renderer: renderer,
+            zoom: zoomKnob(context),
+            speed: speedKnob(context),
+          );
+        },
+        codeLink: baseLink('games/rock_storm'),
+        info: RockStormExample.description,
       ),
     ],
   );
@@ -354,6 +369,36 @@ class const TubeRunnerStory({
       zoom: zoom,
       speed: speed,
       statusLines: statusLines,
+    );
+  }
+}
+
+/// The Rock Storm game for [renderer], above a status bar.
+///
+/// A new renderer creates a new game, which starts afresh. A new [zoom] or
+/// [speed] changes the running game.
+class const RockStormStory({
+  required final SvgRenderer renderer,
+
+  /// The camera's zoom.
+  final double zoom = 1,
+
+  /// The game's speed, from 0 (standing still) to 2.
+  final double speed = 1,
+
+  /// Whether the game plays its sounds.
+  final bool sound = true,
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return GameStory<RockStormExample, Never>(
+      renderer: renderer,
+      create: (status, _) =>
+          RockStormExample.of(renderer, status)..sound = sound,
+      update: (game) => game.sound = sound,
+      zoom: zoom,
+      speed: speed,
     );
   }
 }

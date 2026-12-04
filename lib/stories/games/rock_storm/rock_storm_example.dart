@@ -1,0 +1,1000 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:flame/components.dart';
+import 'package:flame/events.dart';
+import 'package:flame/particles.dart';
+import 'package:flame_forge2d/flame_forge2d.dart' hide World;
+import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/forge2d.dart';
+import 'package:flame_vector_graphics/commons/game_sounds.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/vector_font.dart';
+import 'package:flame_vector_graphics/commons/vector_text_component.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/components/castle_component.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/components/spark_renderer.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/components/storm_bodies.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/storm_level.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/storm_shapes.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show KeyEventResult;
+
+/// The game's sounds.
+enum StormSound(final String file, {final int size = 3}) {
+  fire('fire', size: 7),
+  explosion('explosion', size: 6),
+  crash('crash'),
+  bump('bump'),
+  wave('zoom');
+
+  String get path => 'assets/audio/$file.wav';
+}
+
+/// Where a game is: waiting at READY, playing, or over.
+enum StormState() {
+  ready,
+  playing,
+  over,
+}
+
+abstract class RockStormExample({required super.status, math.Random? random})
+    extends Forge2DExampleGame
+    with
+        KeyboardEvents,
+        DragCallbacks,
+        MouseMoveCallbacks,
+        PathComponents<Forge2DExampleWorld> {
+  this : super(world: RockStormWorld());
+
+  factory RockStormExample.of(
+    SvgRenderer renderer,
+    ValueNotifier<String> status, {
+    math.Random? random,
+  }) => renderer == SvgRenderer.flameSvg
+      ? FlameRockStormExample(status: status, random: random)
+      : RasterizerRockStormExample(
+          status: status,
+          renderer: renderer,
+          random: random,
+        );
+
+  static const description = '''
+    A rock storm in vector lines, with Forge2D physics. A ship sits in the
+    core of a castle, inside a turning ring of shield segments, as in
+    Cinematronics' Star Castle (1980). The castle pulls the rocks of
+    Atari's Asteroids (1979) toward it, and they orbit, bounce off each
+    other, the arena's walls and its pinball bumpers, and wear the ring
+    down. A rock that reaches the core costs a life.
+
+    The ship aims at the mouse, or at a finger, and fires while a button or
+    a finger is down. Left and Right, or A and D, turn it, and the space bar
+    fires. Shots bounce off the walls and the bumpers twice, and each bounce
+    multiplies the score of the rock they hit. A shot splits a rock in two
+    smaller ones, until the smallest shatter. A rock that hits a bumper
+    scores 10. When a wave's rocks are gone, the ring comes back whole and
+    the next wave comes, from the next arena. After the last arena, the
+    waves start again, faster and with more rocks.
+
+    Everything in the game, text included, is a Flutter Path, drawn with
+    the renderer that the Renderer knob picks, and with Flame's own
+    PathComponent for Flame. The mesh renderer draws the lines' glow with
+    them. The sparks are Flame particles, drawn as vector streaks.
+  ''';
+
+  final math.Random random = random ?? math.Random();
+
+  /// The glow of the lines, 3 times as wide as the lines, where the renderer
+  /// draws it.
+  static const lineGlow = VectorRasterizerGlow.widths(3);
+
+  /// Whether the renderer draws the lines' glow, as the mesh renderer does.
+  bool get rendererGlows => false;
+
+  /// The Sound knob's value. The sounds load the first time it's turned on.
+  bool get sound => _sound;
+  bool _sound = false;
+
+  set sound(bool value) {
+    _sound = value;
+    if (value && _sounds == null) {
+      (_sounds = GameSounds(
+        [for (final sound in StormSound.values) sound.path],
+        sizes: {for (final sound in StormSound.values) sound.path: sound.size},
+      )).load();
+    }
+  }
+
+  GameSounds? _sounds;
+
+  void play(StormSound sound) {
+    if (_sound) {
+      _sounds?.play(sound.path);
+    }
+  }
+
+  /// Creates a component of the game's renderer that strokes [path], in
+  /// meters about its origin, in [color], with the lines' glow if [glow] and
+  /// the renderer draws it.
+  ///
+  /// The component's origin is the path's origin, so it turns about it. All
+  /// the components of one path share its import.
+  PathComponent drawing(
+    Path path,
+    Color color, {
+    double width = StormShapes.stroke,
+    bool glow = true,
+  }) {
+    final bounds = path.getBounds();
+    return pathComponent(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
+      anchor: Anchor(
+        bounds.width == 0 ? 0 : -bounds.left / bounds.width,
+        bounds.height == 0 ? 0 : -bounds.top / bounds.height,
+      ),
+      // At a device pixel ratio of up to 3, zoomed in by up to 1.5.
+      maxSize: 4.5 * metersToPixels * math.max(bounds.width, bounds.height),
+      glow: glow && rendererGlows ? lineGlow : null,
+    );
+  }
+
+  @override
+  void onRemove() {
+    _sounds?.dispose();
+    super.onRemove();
+  }
+
+  // Layout.
+
+  /// The HUD's cap height, and the height of its band under the arena, in
+  /// logical pixels.
+  static const hudCap = 12.0;
+  static const hudBand =
+      2 * StoryGame.hudMargin + (1 + VectorTextComponent.lineSpacing) * hudCap;
+
+  /// The gap round the arena, in logical pixels.
+  static const _gap = 8.0;
+
+  /// The arena's shorter side, in meters: [arenaShort] on a large screen,
+  /// and down to [minArenaShort] on a small one, so that the bodies stay at
+  /// least [_minZoom] pixels a meter.
+  static const arenaShort = 60.0;
+  static const minArenaShort = 40.0;
+  static const _minZoom = 9.0;
+
+  /// The arena's largest width-to-height ratio, and height-to-width ratio.
+  static const _maxAspect = 1.9;
+
+  /// Half the arena's width and height, in meters.
+  final halfArena = Vector2.all(arenaShort / 2);
+
+  /// Fits the arena in the game above the HUD's band.
+  void _fit(Vector2 size) {
+    final width = math.max(1.0, size.x - 2 * _gap);
+    final height = math.max(1.0, size.y - hudBand - 2 * _gap);
+    final short = math.min(width, height);
+    metersToPixels =
+        short / (short / _minZoom).clamp(minArenaShort, arenaShort);
+    final x = width / 2 / metersToPixels;
+    final y = height / 2 / metersToPixels;
+    halfArena.setValues(
+      math.min(x, _maxAspect * y),
+      math.min(y, _maxAspect * x),
+    );
+    // The arena's middle is the world's origin, in the middle of the game
+    // above the band.
+    camera.viewfinder.position = Vector2(0, hudBand / 2 / metersToPixels);
+  }
+
+  // Game state.
+
+  StormState state = StormState.ready;
+  int score = 0;
+  int lives = startLives;
+  static const startLives = 3;
+
+  /// A life more every [extraLife] points.
+  static const extraLife = 10000;
+
+  /// The wave being played, from 1, or 0 at READY.
+  int wave = 0;
+
+  StormLevel get level => levels[math.max(0, wave - 1) % levels.length];
+
+  /// How many times the waves went round all the levels.
+  int get _loop => math.max(0, wave - 1) ~/ levels.length;
+
+  /// How much faster each loop round the levels is.
+  double get _pace => 1 + 0.15 * _loop;
+
+  /// The castle's pull on the rocks, in meters a second squared.
+  double get pull => level.pull * _pace;
+
+  final rocks = <RockComponent>{};
+  final shards = <ShardComponent>[];
+  final shots = <ShotComponent>[];
+
+  /// The most shards at once: the oldest go first.
+  static const maxShards = 600;
+
+  /// The most shots at once.
+  static const maxShots = 12;
+
+  ArenaComponent? _arena;
+  var _bumpers = <BumperComponent>[];
+  StormLevel? _arenaLevel;
+  final _arenaHalf = Vector2.zero();
+  late final RingComponent ring;
+  late final CoreComponent core;
+
+  /// The sparks, over the bodies.
+  final _sparks = Component(priority: 10);
+
+  // HUD.
+
+  final _levelText = VectorTextComponent(
+    capHeight: hudCap,
+    line: 1,
+    left: true,
+  );
+  final _waveText = VectorTextComponent(capHeight: hudCap, line: 0, left: true);
+  final _livesText = VectorTextComponent(capHeight: hudCap, line: 1);
+  final _scoreText = VectorTextComponent(capHeight: hudCap, line: 0);
+  final _banner = VectorTextComponent(
+    text: 'READY',
+    capHeight: VectorTextComponent.maxCapHeight,
+  );
+  final _hint = VectorTextComponent(
+    text: 'TAP OR PRESS A KEY',
+    capHeight: hudCap,
+    below: VectorTextComponent.maxCapHeight,
+  );
+
+  /// How long the banner shows, in seconds, or infinity until the player
+  /// acts.
+  double _bannerTime = double.infinity;
+
+  @override
+  Future<void> onLoad() async {
+    await super.onLoad();
+    if (isRemoved) {
+      return;
+    }
+    _fit(size);
+    world.addAll([
+      ring = RingComponent(level.ringSpin),
+      core = CoreComponent(),
+      _sparks,
+    ]);
+    _buildArena();
+    camera.viewport.addAll([
+      _levelText,
+      _waveText,
+      _livesText,
+      _scoreText,
+      _banner,
+      _hint,
+    ]);
+    startStatus();
+  }
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    _fit(size);
+    final cap = math.min(VectorTextComponent.maxCapHeight, size.y / 8);
+    _banner.scale.setAll(cap / VectorFont.capHeight);
+    if (isLoaded && _arenaHalf != halfArena) {
+      _buildArena();
+    }
+  }
+
+  /// Builds the arena and its bumpers for [level] at [halfArena], and moves
+  /// the bodies in proportion if the arena's size changed.
+  void _buildArena() {
+    if (_arenaHalf.x > 0 && _arenaHalf != halfArena) {
+      final sx = halfArena.x / _arenaHalf.x;
+      final sy = halfArena.y / _arenaHalf.y;
+      for (final body in <StormBody>[...rocks, ...shards, ...shots]) {
+        if (body.isLoaded) {
+          final p = body.body.position;
+          body.body.setTransform(
+            Vector2(p.x * sx, p.y * sy),
+            body.body.rotation,
+          );
+        }
+      }
+    }
+    _arenaHalf.setFrom(halfArena);
+    final level = this.level;
+    _arenaLevel = level;
+    _arena?.removeFromParent();
+    for (final bumper in _bumpers) {
+      bumper.removeFromParent();
+    }
+    Vector2 place(Offset unit) =>
+        Vector2(unit.dx * halfArena.x, unit.dy * halfArena.y);
+    world.add(
+      _arena = ArenaComponent([
+        for (final point in level.arena) place(point),
+      ], level.color)..priority = -1,
+    );
+    world.addAll(
+      _bumpers = [
+        for (final point in level.bumpers)
+          BumperComponent(place(point), const Color(0xFFF472B6)),
+      ],
+    );
+  }
+
+  /// Starts the first wave from READY, or a new game after Game Over.
+  void _start() {
+    if (state == StormState.playing || !isLoaded) {
+      return;
+    }
+    if (state == StormState.over) {
+      for (final body in <StormBody>[...rocks, ...shots]) {
+        body.removeFromParent();
+      }
+      rocks.clear();
+      shots.clear();
+      score = 0;
+      lives = startLives;
+      _nextLife = extraLife;
+      wave = 0;
+      core.shipShown = true;
+    }
+    state = StormState.playing;
+    _hint.removeFromParent();
+    _nextWave();
+  }
+
+  /// Seconds left until the next wave, after a wave is cleared.
+  double? _waveDelay;
+
+  /// Starts the next wave: the next level's arena if it changed, the ring
+  /// whole again, and the wave's rocks.
+  void _nextWave() {
+    wave++;
+    if (level != _arenaLevel) {
+      _buildArena();
+    }
+    ring
+      ..restore()
+      ..spinSpeed = level.ringSpin * _pace;
+    _spawnRocks(level.rocks + _loop);
+    _showBanner('WAVE $wave', 2);
+    play(StormSound.wave);
+  }
+
+  void _showBanner(String text, double time) {
+    _banner.text = text;
+    _bannerTime = time;
+    if (_banner.parent == null) {
+      camera.viewport.add(_banner);
+    }
+  }
+
+  /// Spawns [count] large rocks round the arena, orbiting the castle.
+  void _spawnRocks(int count) {
+    final orbit = random.nextBool() ? 1.0 : -1.0;
+    for (var i = 0; i < count; i++) {
+      final angle =
+          2 * math.pi * (i + 0.3 * (random.nextDouble() - 0.5)) / count;
+      final direction = Vector2(math.cos(angle), math.sin(angle));
+      final distance = math.max(
+        StormShapes.ringRadius + 2 * RockSize.large.radius,
+        0.75 * _edgeDistance(direction) - RockSize.large.radius,
+      );
+      final speed = math.sqrt(pull * distance) * 0.8 * _pace;
+      addRock(
+        RockSize.large,
+        direction * distance,
+        (Vector2(-direction.y, direction.x)..scale(orbit * speed)) -
+            direction * 1.0,
+      );
+    }
+  }
+
+  /// The distance from the arena's middle to its walls along [direction].
+  double _edgeDistance(Vector2 direction) {
+    final points = [
+      for (final p in level.arena)
+        Vector2(p.dx * halfArena.x, p.dy * halfArena.y),
+    ];
+    var least = double.infinity;
+    for (var i = 0; i < points.length; i++) {
+      final a = points[i];
+      final edge = points[(i + 1) % points.length] - a;
+      final cross = direction.cross(edge);
+      if (cross.abs() < 1e-9) {
+        continue;
+      }
+      // Where the ray from the origin meets the edge's line.
+      final t = a.cross(edge) / cross;
+      final u = a.cross(direction) / cross;
+      if (t > 0 && u >= 0 && u <= 1) {
+        least = math.min(least, t);
+      }
+    }
+    return least.isFinite ? least : arenaShort / 2;
+  }
+
+  void addRock(RockSize size, Vector2 start, Vector2 velocity) {
+    final rock = RockComponent(
+      size: size,
+      variant: random.nextInt(StormShapes.rockVariants),
+      start: start,
+      velocity: velocity,
+      spin: 2 * (random.nextDouble() - 0.5),
+    );
+    rocks.add(rock);
+    world.add(rock);
+  }
+
+  int _nextLife = extraLife;
+
+  void _addScore(int points) {
+    if (state != StormState.playing) {
+      return;
+    }
+    score += points;
+    if (score >= _nextLife) {
+      _nextLife += extraLife;
+      lives++;
+    }
+  }
+
+  /// How fast the two halves of a split rock fly apart, in meters a second.
+  static const _splitSpeed = 4.0;
+
+  /// Destroys [rock], splitting it in two smaller rocks, or shattering it if
+  /// it's the smallest. [push] is the velocity of what hit it, if anything.
+  void destroyRock(RockComponent rock, {Vector2? push, int multiplier = 1}) {
+    if (rock.dead || !rock.isLoaded) {
+      return;
+    }
+    rock.dead = true;
+    rocks.remove(rock);
+    final at = rock.body.position.clone();
+    final velocity = rock.body.linearVelocity.clone();
+    if (push != null) {
+      _addScore(rock.size.score * multiplier);
+    }
+    if (rock.size.next case final next?) {
+      final along = push == null || push.isZero()
+          ? (Vector2(1, 0)..rotate(2 * math.pi * random.nextDouble()))
+          : push.normalized();
+      final across = Vector2(-along.y, along.x);
+      for (final side in const [-1.0, 1.0]) {
+        addRock(
+          next,
+          at + across * (side * 0.9 * next.radius),
+          velocity + across * (side * _splitSpeed) + along * 1.5,
+        );
+      }
+    }
+    shatter(
+      rock.shape,
+      at: at,
+      angle: rock.body.angle,
+      velocity: velocity,
+      spin: rock.body.angularVelocity,
+      color: rock.color,
+    );
+    sparks(at, rock.color, count: 50 - 12 * rock.size.index);
+    rock.removeFromParent();
+    play(StormSound.explosion);
+  }
+
+  /// Breaks [outline], at [at] and [angle], moving at [velocity] and turning
+  /// at [spin], into its edges, which fly apart at about [speed] meters a
+  /// second.
+  void shatter(
+    Outline outline, {
+    required Vector2 at,
+    required double angle,
+    required Color color,
+    Vector2? velocity,
+    double spin = 0,
+    double speed = 7,
+  }) {
+    for (final edge in outline.edges) {
+      final offset = edge.middle.clone()..rotate(angle);
+      final away = offset.isZero()
+          ? (Vector2(1, 0)..rotate(2 * math.pi * random.nextDouble()))
+          : offset.normalized();
+      final shard = ShardComponent(
+        edge: edge,
+        start: at + offset,
+        startAngle: angle,
+        velocity:
+            (velocity ?? Vector2.zero()) +
+            Vector2(-spin * offset.y, spin * offset.x) +
+            away * (speed * (0.5 + random.nextDouble())),
+        spin: spin + 8 * (random.nextDouble() - 0.5),
+        color: color,
+        life: 2 + 1.5 * random.nextDouble(),
+      );
+      shards.add(shard);
+      world.add(shard);
+    }
+    while (shards.length > maxShards) {
+      shards.removeAt(0).removeFromParent();
+    }
+  }
+
+  /// The emitters of each color, made once.
+  final _emitters = <String, ParticleEmitter>{};
+  static final _shrink = ParticleCurve(1, 0.2);
+
+  /// Bursts [count] sparks out of [at], white turning to [color].
+  void sparks(Vector2 at, Color color, {int count = 30, double speed = 26}) {
+    final emitter = _emitters['${color.toARGB32()} $count'] ??= ParticleEmitter(
+      maxParticles: count,
+      bursts: [EmitterBurst(0, count)],
+      lifespan: (0.25, 0.75),
+      speed: (0.3 * speed, speed),
+      drag: 2.5,
+      size: (0.8, 2.2),
+      rotateToVelocity: true,
+      scaleOverLife: _shrink,
+      colorOverLife: ColorRamp([
+        const Color(0xFFFFFFFF),
+        color,
+        color.withValues(alpha: 0),
+      ]),
+    );
+    _sparks.add(
+      ParticleEmitterComponent(
+        position: at,
+        emitter: emitter,
+        renderer: SparkRenderer(),
+        random: random,
+      ),
+    );
+  }
+
+  /// Seconds left of the core's blinking after a hit, while rocks can't
+  /// cost another life.
+  double _shield = 0;
+  static const _shieldTime = 1.5;
+
+  /// How hard a hit on the core throws the rocks away, in meters a second at
+  /// the core, and less farther out.
+  static const _shockSpeed = 30.0;
+
+  /// A rock reached the core: it costs a life, unless the core blinks, and
+  /// throws every rock away.
+  void hitCore(RockComponent rock) {
+    if (state != StormState.playing || rock.dead) {
+      return;
+    }
+    destroyRock(rock);
+    if (_shield > 0) {
+      return;
+    }
+    lives--;
+    _shield = _shieldTime;
+    play(StormSound.crash);
+    shatter(
+      StormShapes.ship,
+      at: Vector2.zero(),
+      angle: _shipAngle,
+      color: CoreComponent.color,
+      speed: 10,
+    );
+    core.shipShown = false;
+    sparks(Vector2.zero(), CoreComponent.flameColor, count: 80, speed: 40);
+    for (final other in rocks) {
+      if (!other.isLoaded) {
+        continue;
+      }
+      final away = other.body.position.clone();
+      final distance = math.max(1.0, away.length);
+      away.scale(
+        other.body.mass *
+            _shockSpeed *
+            StormShapes.ringRadius /
+            distance /
+            math.max(distance, StormShapes.ringRadius),
+      );
+      other.body.applyLinearImpulse(away);
+    }
+    if (lives <= 0) {
+      state = StormState.over;
+      core
+        ..shipShown = false
+        ..firing = false;
+      _showBanner('GAME OVER', double.infinity);
+      _hint.text = 'TAP OR PRESS A KEY';
+      camera.viewport.add(_hint);
+    }
+  }
+
+  /// A rock hit a bumper: the bumper kicks it away, and it scores.
+  void bump(RockComponent rock, BumperComponent bumper) {
+    if (!rock.isLoaded) {
+      return;
+    }
+    final away = rock.body.position - bumper.place;
+    if (away.isZero()) {
+      return;
+    }
+    away
+      ..normalize()
+      ..scale(rock.body.mass * BumperComponent.kick);
+    rock.body.applyLinearImpulse(away);
+    bumper.flash();
+    _addScore(10);
+    play(StormSound.bump);
+  }
+
+  // Aiming and firing.
+
+  double _shipAngle = -math.pi / 2;
+  double? _aimAngle;
+
+  /// How fast the ship turns to its aim, and with the keys, in radians a
+  /// second.
+  static const _aimTurn = 14.0;
+  static const _keyTurn = 4.5;
+
+  /// The seconds between shots.
+  static const _firePeriod = 0.12;
+  double _fireWait = 0;
+
+  void _aimAt(Vector2 canvasPosition) {
+    final at = camera.globalToLocal(canvasPosition);
+    if (at.length2 > 0.01) {
+      _aimAngle = math.atan2(at.y, at.x);
+    }
+  }
+
+  bool get isFiring =>
+      _firePointers.isNotEmpty || _heldKeys.contains(PhysicalKeyboardKey.space);
+
+  void _turnShip(double dt) {
+    final keys = _keyDirection;
+    if (keys != 0) {
+      _aimAngle = null;
+      _shipAngle += keys * _keyTurn * dt;
+    } else if (_aimAngle case final aim?) {
+      final turn = (aim - _shipAngle + math.pi) % (2 * math.pi) - math.pi;
+      final step = _aimTurn * dt;
+      _shipAngle += turn.abs() <= step ? turn : turn.sign * step;
+    }
+    core.ship.angle = _shipAngle;
+  }
+
+  void _fire(double dt) {
+    _fireWait -= dt;
+    final firing =
+        state == StormState.playing && isFiring && _shield < _shieldTime / 2;
+    core.firing = firing;
+    if (!firing || _fireWait > 0) {
+      return;
+    }
+    shots.removeWhere((shot) => shot.dead || shot.isRemoved);
+    if (shots.length >= maxShots) {
+      return;
+    }
+    _fireWait = _firePeriod;
+    final direction = Vector2(math.cos(_shipAngle), math.sin(_shipAngle));
+    final shot = ShotComponent(
+      direction * 2.4,
+      direction * ShotComponent.speed,
+    );
+    shots.add(shot);
+    world.add(shot);
+    play(StormSound.fire);
+  }
+
+  @override
+  void update(double dt) {
+    _sounds?.nextFrame();
+    final worldDt = dt * world.timeScale;
+    if (isLoaded) {
+      _pull();
+      _turnShip(worldDt);
+      _fire(worldDt);
+      _updateWave(worldDt);
+    }
+    super.update(dt);
+    shards.removeWhere((shard) => shard.over || shard.isRemoved);
+    _levelText.text = level.name;
+    _waveText.text = 'WAVE ${math.max(1, wave)}';
+    _livesText.text = 'LIVES $lives';
+    _scoreText.text = 'SCORE $score';
+  }
+
+  /// Pulls every rock toward the castle.
+  void _pull() {
+    final pull = this.pull;
+    for (final rock in rocks) {
+      if (!rock.isLoaded) {
+        continue;
+      }
+      final body = rock.body;
+      final toward = -body.position;
+      final distance = toward.length;
+      if (distance > 0.5) {
+        body.applyForce(toward..scale(pull * body.mass / distance));
+      }
+    }
+  }
+
+  void _updateWave(double dt) {
+    if (_bannerTime.isFinite) {
+      _bannerTime -= dt;
+      if (_bannerTime <= 0) {
+        _bannerTime = double.infinity;
+        _banner.removeFromParent();
+      }
+    }
+    if (_shield > 0) {
+      _shield -= dt;
+      core.coreOpacity = _shield > 0 && (_shield * 8).floor().isOdd ? 0.2 : 1;
+      // The ship comes back halfway through, unless the game is over.
+      if (_shield < _shieldTime / 2 && state == StormState.playing) {
+        core.shipShown = true;
+      }
+    }
+    if (state != StormState.playing) {
+      return;
+    }
+    if (rocks.isEmpty) {
+      final delay = (_waveDelay ?? 1.5) - dt;
+      if (delay <= 0) {
+        _waveDelay = null;
+        _nextWave();
+      } else {
+        _waveDelay = delay;
+      }
+    }
+  }
+
+  @override
+  Iterable<String> get exampleStats => [
+    '${rocks.length} rocks',
+    '${shards.length} shards',
+    '${world.bodies.length} bodies',
+  ];
+
+  // Input.
+
+  /// The keys held down, by their places on the keyboard.
+  final _heldKeys = <PhysicalKeyboardKey>{};
+
+  static final _leftKeys = {
+    PhysicalKeyboardKey.arrowLeft,
+    PhysicalKeyboardKey.keyA,
+  };
+  static final _rightKeys = {
+    PhysicalKeyboardKey.arrowRight,
+    PhysicalKeyboardKey.keyD,
+  };
+
+  /// The modifier keys, which don't start a game.
+  static final _modifierKeys = {
+    PhysicalKeyboardKey.shiftLeft,
+    PhysicalKeyboardKey.shiftRight,
+    PhysicalKeyboardKey.controlLeft,
+    PhysicalKeyboardKey.controlRight,
+    PhysicalKeyboardKey.altLeft,
+    PhysicalKeyboardKey.altRight,
+    PhysicalKeyboardKey.metaLeft,
+    PhysicalKeyboardKey.metaRight,
+    PhysicalKeyboardKey.capsLock,
+    PhysicalKeyboardKey.fn,
+  };
+
+  int get _keyDirection =>
+      (_heldKeys.any(_rightKeys.contains) ? 1 : 0) -
+      (_heldKeys.any(_leftKeys.contains) ? 1 : 0);
+
+  /// The pointers that went down while the game waited, which start it when
+  /// they go up.
+  final _waitPointers = <int>{};
+
+  /// The pointers that fire while they're down.
+  final _firePointers = <int>{};
+
+  @override
+  KeyEventResult onKeyEvent(
+    KeyEvent event,
+    Set<LogicalKeyboardKey> keysPressed,
+  ) {
+    final key = event.physicalKey;
+    if (state != StormState.playing &&
+        event is KeyDownEvent &&
+        !_modifierKeys.contains(key)) {
+      _start();
+      return KeyEventResult.handled;
+    }
+    if (key != PhysicalKeyboardKey.space &&
+        !_leftKeys.contains(key) &&
+        !_rightKeys.contains(key)) {
+      return KeyEventResult.ignored;
+    }
+    if (event is KeyDownEvent) {
+      _heldKeys.add(key);
+    } else if (event is KeyUpEvent) {
+      _heldKeys.remove(key);
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  void onDragStart(DragStartEvent event) {
+    super.onDragStart(event);
+    if (state == StormState.playing) {
+      _firePointers.add(event.pointerId);
+      _aimAt(event.canvasPosition);
+    } else {
+      _waitPointers.add(event.pointerId);
+    }
+  }
+
+  @override
+  void onDragUpdate(DragUpdateEvent event) {
+    super.onDragUpdate(event);
+    // Flame's end position adds the move a second time.
+    _aimAt(event.canvasStartPosition);
+  }
+
+  @override
+  void onDragEnd(DragEndEvent event) {
+    super.onDragEnd(event);
+    _firePointers.remove(event.pointerId);
+    if (_waitPointers.remove(event.pointerId)) {
+      _start();
+    }
+  }
+
+  @override
+  void onDragCancel(DragCancelEvent event) {
+    super.onDragCancel(event);
+    _firePointers.remove(event.pointerId);
+    _waitPointers.remove(event.pointerId);
+  }
+
+  @override
+  void onMouseMove(MouseMoveEvent event) {
+    super.onMouseMove(event);
+    _aimAt(event.canvasPosition);
+  }
+}
+
+/// Rock Storm's world, with no gravity: the castle pulls the rocks instead.
+///
+/// After each physics step, it hands the contacts to the game.
+class RockStormWorld()
+    extends Forge2DExampleWorld
+    with HasGameRef<RockStormExample> {
+  this {
+    gravity = Vector2.zero();
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    final events = physicsWorld.contactEvents;
+    for (final event in events.begin) {
+      _begin(event.shapeA, event.shapeB);
+    }
+    for (final hit in events.hit) {
+      _hit(hit.shapeA, hit.shapeB, hit.approachSpeed);
+    }
+  }
+
+  static StormBody? _of(Shape shape) =>
+      shape.isValid ? shape.body.userData as StormBody? : null;
+
+  void _begin(Shape shapeA, Shape shapeB) {
+    final a = _of(shapeA);
+    final b = _of(shapeB);
+    if (a != null && b != null && !_contact(a, b)) {
+      _contact(b, a);
+    }
+  }
+
+  /// Handles a contact that begins between [first] and [second], and returns
+  /// whether it was one that the game handles in this order.
+  bool _contact(StormBody first, StormBody second) {
+    switch (first) {
+      case final ShotComponent shot when second is RockComponent:
+        if (!shot.dead && !second.dead) {
+          shot.dead = true;
+          final push = shot.body.linearVelocity.clone();
+          shot.removeFromParent();
+          gameRef.destroyRock(
+            second,
+            push: push,
+            multiplier: 1 << shot.bounces,
+          );
+        }
+        return true;
+      case final ShotComponent shot
+          when second is ArenaComponent || second is BumperComponent:
+        if (second is BumperComponent) {
+          second.flash();
+        }
+        if (!shot.dead && ++shot.bounces > ShotComponent.maxBounces) {
+          shot.dead = true;
+          shot.removeFromParent();
+        }
+        return true;
+      case final RockComponent rock when second is BumperComponent:
+        gameRef.bump(rock, second);
+        return true;
+      case final RockComponent rock when second is CoreComponent:
+        gameRef.hitCore(rock);
+        return true;
+    }
+    return false;
+  }
+
+  void _hit(Shape shapeA, Shape shapeB, double speed) {
+    final a = _of(shapeA);
+    final b = _of(shapeB);
+    if (a is RingComponent && b is RockComponent) {
+      _ringHit(a, shapeA, speed);
+    } else if (b is RingComponent && a is RockComponent) {
+      _ringHit(b, shapeB, speed);
+    }
+  }
+
+  /// A rock hit the [ring]'s segment [shape] at [speed].
+  void _ringHit(RingComponent ring, Shape shape, double speed) {
+    final angle = ring.angleOf(shape);
+    if (ring.hit(shape, speed)) {
+      final place = Vector2(StormShapes.ringRadius, 0)..rotate(angle);
+      gameRef
+        ..shatter(
+          StormShapes.segment,
+          at: Vector2.zero(),
+          angle: angle,
+          color: RingComponent.colors.first,
+          spin: ring.body.angularVelocity,
+          speed: 4,
+        )
+        ..sparks(place, RingComponent.colors.first, count: 24)
+        ..play(StormSound.bump);
+    }
+  }
+}
+
+class RasterizerRockStormExample({
+  required super.status,
+  @override required final SvgRenderer renderer,
+  super.random,
+}) extends RockStormExample
+    with
+        HasRasterizer,
+        ExampleRasterizer,
+        RasterizerPathComponents<Forge2DExampleWorld> {
+  this {
+    VectorRasterizer.forceCanvas = forceCanvas;
+  }
+
+  @override
+  bool get rendererGlows => renderer == SvgRenderer.rasterizer;
+}
+
+class FlameRockStormExample({required super.status, super.random})
+    extends RockStormExample
+    with FlamePathComponents<Forge2DExampleWorld> {
+  @override
+  String get rendererText => 'Flame';
+
+  /// None: Flame's PathComponents keep no numbers to show.
+  @override
+  Iterable<String> get rendererStats => const [];
+}
