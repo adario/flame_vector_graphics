@@ -377,7 +377,7 @@ abstract class RockStormExample({required super.status, math.Random? random})
     ring
       ..restore()
       ..spinSpeed = level.ringSpin * _pace;
-    _spawnRocks(level.rocks + _loop);
+    _spawnRocks(level.rocks + 2 * _loop);
     _showBanner('WAVE $wave', 2);
     play(StormSound.wave);
   }

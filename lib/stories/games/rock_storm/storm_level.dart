@@ -20,8 +20,8 @@ class const StormLevel({
   /// The arena's line color.
   required final Color color,
 
-  /// How many large rocks the level's first wave has. Each later wave on the
-  /// level has one more.
+  /// How many large rocks the level's wave has, the first time round the
+  /// levels. Each time after, it has 2 more.
   final int rocks = 4,
 
   /// How strongly the castle pulls the rocks, in meters a second squared.
