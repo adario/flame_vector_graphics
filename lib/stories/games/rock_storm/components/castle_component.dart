@@ -27,6 +27,9 @@ class RingComponent(final double spin) extends StormBody {
   /// second.
   static const hardHit = 3.0;
 
+  /// How fast a hard hit kicks a rock back out, in meters a second.
+  static const kick = 5.0;
+
   /// How long a weakened segment ignores more hits, in seconds.
   static const hitCooldown = 0.3;
 
@@ -67,7 +70,7 @@ class RingComponent(final double spin) extends StormBody {
               point.clone()..rotate(angle),
           ]),
           ShapeDef(
-            material: SurfaceMaterial(friction: 0.3, restitution: 0.7),
+            material: SurfaceMaterial(friction: 0.3, restitution: 0.9),
             filter: Filter(categoryBits: Category.ring),
             enableContactEvents: true,
             enableHitEvents: true,

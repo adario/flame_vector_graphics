@@ -969,14 +969,25 @@ class RockStormWorld()
     final a = _of(shapeA);
     final b = _of(shapeB);
     if (a is RingComponent && b is RockComponent) {
-      _ringHit(a, shapeA, speed);
+      _ringHit(a, shapeA, b, speed);
     } else if (b is RingComponent && a is RockComponent) {
-      _ringHit(b, shapeB, speed);
+      _ringHit(b, shapeB, a, speed);
     }
   }
 
-  /// A rock hit the [ring]'s segment [shape] at [speed].
-  void _ringHit(RingComponent ring, Shape shape, double speed) {
+  /// [rock] hit the [ring]'s segment [shape] at [speed]. A hard hit kicks the
+  /// rock back out, as a pinball's slingshot does.
+  void _ringHit(
+    RingComponent ring,
+    Shape shape,
+    RockComponent rock,
+    double speed,
+  ) {
+    if (speed >= RingComponent.hardHit && rock.isLoaded && !rock.dead) {
+      final out = rock.body.position.normalized()
+        ..scale(rock.body.mass * RingComponent.kick);
+      rock.body.applyLinearImpulse(out);
+    }
     final angle = ring.angleOf(shape);
     if (ring.hit(shape, speed)) {
       final place = Vector2(StormShapes.ringRadius, 0)..rotate(angle);
