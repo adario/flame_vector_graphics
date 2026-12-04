@@ -348,7 +348,11 @@ abstract class RockStormExample({required super.status, math.Random? random})
       lives = startLives;
       _nextLife = extraLife;
       wave = 0;
-      core.shipShown = true;
+      _shield = 0;
+      _waveDelay = null;
+      core
+        ..shipShown = true
+        ..coreOpacity = 1;
     }
     state = StormState.playing;
     _hint.removeFromParent();
@@ -454,9 +458,15 @@ abstract class RockStormExample({required super.status, math.Random? random})
   /// How fast the two halves of a split rock fly apart, in meters a second.
   static const _splitSpeed = 4.0;
 
-  /// Destroys [rock], splitting it in two smaller rocks, or shattering it if
-  /// it's the smallest. [push] is the velocity of what hit it, if anything.
-  void destroyRock(RockComponent rock, {Vector2? push, int multiplier = 1}) {
+  /// Destroys [rock], splitting it in two smaller rocks if [split], unless
+  /// it's the smallest. [push] is the velocity of the shot that hit it, if
+  /// any, which scores it times [multiplier].
+  void destroyRock(
+    RockComponent rock, {
+    Vector2? push,
+    int multiplier = 1,
+    bool split = true,
+  }) {
     if (rock.dead || !rock.isLoaded) {
       return;
     }
@@ -467,7 +477,7 @@ abstract class RockStormExample({required super.status, math.Random? random})
     if (push != null) {
       _addScore(rock.size.score * multiplier);
     }
-    if (rock.size.next case final next?) {
+    if (rock.size.next case final next? when split) {
       final along = push == null || push.isZero()
           ? (Vector2(1, 0)..rotate(2 * math.pi * random.nextDouble()))
           : push.normalized();
@@ -576,7 +586,8 @@ abstract class RockStormExample({required super.status, math.Random? random})
     if (state != StormState.playing || rock.dead) {
       return;
     }
-    destroyRock(rock);
+    // Its halves would hit the core at once.
+    destroyRock(rock, split: false);
     if (_shield > 0) {
       return;
     }
@@ -715,18 +726,31 @@ abstract class RockStormExample({required super.status, math.Random? random})
   }
 
   /// Pulls every rock toward the castle.
+  ///
+  /// A rock that got out of the arena, as a fast one can through a corner,
+  /// is destroyed, or the wave could never end.
   void _pull() {
     final pull = this.pull;
+    final reach = halfArena + Vector2.all(2 * RockSize.large.radius);
+    List<RockComponent>? escaped;
     for (final rock in rocks) {
       if (!rock.isLoaded) {
         continue;
       }
       final body = rock.body;
-      final toward = -body.position;
+      final position = body.position;
+      if (position.x.abs() > reach.x || position.y.abs() > reach.y) {
+        (escaped ??= []).add(rock);
+        continue;
+      }
+      final toward = -position;
       final distance = toward.length;
       if (distance > 0.5) {
         body.applyForce(toward..scale(pull * body.mass / distance));
       }
+    }
+    for (final rock in escaped ?? const <RockComponent>[]) {
+      destroyRock(rock, split: false);
     }
   }
 

@@ -97,4 +97,33 @@ void main() {
     await pumpFrames(tester, 2);
     expect(game.rocks, hasLength(before - 1));
   });
+
+  testWidgets('rocks at the core end the game, and a key starts a new one', (
+    tester,
+  ) async {
+    final game = await pumpGame(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await pumpFrames(tester, 2);
+    for (var life = RockStormExample.startLives; life > 0; life--) {
+      expect(game.lives, life);
+      final count = game.rocks.length;
+      game.hitCore(game.rocks.first);
+      // The rock shatters whole, instead of splitting.
+      expect(game.rocks, hasLength(count - 1));
+      expect(game.lives, life - 1);
+      // While the core blinks, rocks cost no life.
+      game.hitCore(game.rocks.first);
+      expect(game.lives, life - 1);
+      await pumpFrames(tester, 100);
+    }
+    expect(game.state, StormState.over);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await pumpFrames(tester, 2);
+    expect(game.state, StormState.playing);
+    expect(game.lives, RockStormExample.startLives);
+    expect(game.wave, 1);
+    expect(game.score, 0);
+  });
 }
