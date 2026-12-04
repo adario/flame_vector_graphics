@@ -1,4 +1,4 @@
-import 'package:flame_rasterizer_example/commons/game_sounds.dart';
+import 'package:flame_vector_graphics/commons/game_sounds.dart';
 
 /// The game's sounds, which [GameSounds] plays.
 enum Sound(

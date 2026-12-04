@@ -1,18 +1,18 @@
-import 'package:flame_rasterizer_example/commons/example_app.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/stories/collision_detection/collision_detection.dart';
-import 'package:flame_rasterizer_example/stories/forge2d/forge2d.dart';
-import 'package:flame_rasterizer_example/stories/games/games.dart';
-import 'package:flame_rasterizer_example/stories/svg/svg.dart';
+import 'package:flame_vector_graphics/commons/example_app.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/stories/collision_detection/collision_detection.dart';
+import 'package:flame_vector_graphics/stories/forge2d/forge2d.dart';
+import 'package:flame_vector_graphics/stories/games/games.dart';
+import 'package:flame_vector_graphics/stories/svg/svg.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// Runs flame_vector_rasterizer's examples in a Widgetbook, as Flame does with
 /// its own.
 void main() {
-  runApp(const FlameRasterizerExamples());
+  runApp(const FlameVectorGraphics());
 }
 
-class const FlameRasterizerExamples({
+class const FlameVectorGraphics({
   super.key,
 
   /// Widgetbook's first route, e.g. `/?path=svg/svg-renderers`.
@@ -31,7 +31,7 @@ class const FlameRasterizerExamples({
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            'flame_vector_rasterizer Examples',
+            'Flame Vector Graphics',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
           ),
         ),

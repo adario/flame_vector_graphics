@@ -36,7 +36,7 @@ android {
             "revolute_pinball" to "Revolute Pinball",
             "tube_runner" to "Tube Runner",
         )
-        manifestPlaceholders["appLabel"] = "Flame Rasterizer Example"
+        manifestPlaceholders["appLabel"] = "Flame Vector Graphics"
         manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
         if (standalone != null) {
             applicationIdSuffix = ".$standalone"

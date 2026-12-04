@@ -1,8 +1,8 @@
 import 'package:flame/components.dart';
 
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 
 /// Draws the tube's lines, with the ship's [lane] over them in the ship's
 /// colour.

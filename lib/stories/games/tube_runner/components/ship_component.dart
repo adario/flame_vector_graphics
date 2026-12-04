@@ -4,10 +4,10 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/player_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/player_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 
 /// What the ship resumes from when the game switches to another renderer:
 /// its step and the fraction of a step past it, whether it's visible, and how

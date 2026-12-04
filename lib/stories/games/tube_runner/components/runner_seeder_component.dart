@@ -1,6 +1,6 @@
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/endless_tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/endless_tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
 
 /// A seeder that climbs its lane toward the ship and lays its [spike] behind
 /// it, as Tube Shooter's `SeederComponent` does.

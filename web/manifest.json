@@ -1,6 +1,6 @@
 {
-    "name": "Flame Rasterizer",
-    "short_name": "Flame Rasterizer",
+    "name": "Flame Vector Graphics",
+    "short_name": "Flame Vector Graphics",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

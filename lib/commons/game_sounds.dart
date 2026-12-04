@@ -1,4 +1,4 @@
-import 'package:flame_rasterizer_example/commons/sound_bank.dart';
+import 'package:flame_vector_graphics/commons/sound_bank.dart';
 import 'package:flutter/foundation.dart';
 
 /// A game's sounds, loaded in the background by [load].

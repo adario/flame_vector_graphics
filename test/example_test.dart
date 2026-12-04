@@ -3,14 +3,14 @@ import 'dart:math' as math;
 
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/main.dart';
-import 'package:flame_rasterizer_example/stories/games/games.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_shooter_example.dart';
-import 'package:flame_rasterizer_example/stories/svg/svg.dart';
-import 'package:flame_rasterizer_example/stories/svg/svg_renderers_example.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/main.dart';
+import 'package:flame_vector_graphics/stories/games/games.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
+import 'package:flame_vector_graphics/stories/svg/svg.dart';
+import 'package:flame_vector_graphics/stories/svg/svg_renderers_example.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -93,9 +93,9 @@ void main() {
       ..physicalSize = const Size(1600, 1000)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const FlameRasterizerExamples());
+    await tester.pumpWidget(const FlameVectorGraphics());
     await tester.pumpAndSettle();
-    expect(find.text('flame_vector_rasterizer Examples'), findsOneWidget);
+    expect(find.text('Flame Vector Graphics'), findsOneWidget);
     expect(find.text('Svg Renderers'), findsOneWidget);
     expect(find.text('Collidable Svgs'), findsOneWidget);
     expect(find.text('Multiple Shapes'), findsOneWidget);
@@ -120,7 +120,7 @@ void main() {
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        FlameRasterizerExamples(initialRoute: '/?path=$path'),
+        FlameVectorGraphics(initialRoute: '/?path=$path'),
       );
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -154,7 +154,7 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const FlameRasterizerExamples(initialRoute: '/?path=svg/svg-renderers'),
+      const FlameVectorGraphics(initialRoute: '/?path=svg/svg-renderers'),
     );
     Future<void> settle() async {
       for (var i = 0; i < 10; i++) {
@@ -191,7 +191,7 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const FlameRasterizerExamples(initialRoute: '/?path=games/tube-shooter'),
+      const FlameVectorGraphics(initialRoute: '/?path=games/tube-shooter'),
     );
     Future<void> settle() async {
       for (var i = 0; i < 10; i++) {
@@ -228,7 +228,7 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const FlameRasterizerExamples(initialRoute: '/?path=games/tube-shooter'),
+      const FlameVectorGraphics(initialRoute: '/?path=games/tube-shooter'),
     );
     Future<void> settle() async {
       for (var i = 0; i < 10; i++) {
@@ -290,7 +290,7 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const FlameRasterizerExamples(initialRoute: '/?path=svg/svg-renderers'),
+      const FlameVectorGraphics(initialRoute: '/?path=svg/svg-renderers'),
     );
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -332,7 +332,7 @@ void main() {
             'knobs': '{Sound:false}',
         },
       );
-      await tester.pumpWidget(FlameRasterizerExamples(initialRoute: '$route'));
+      await tester.pumpWidget(FlameVectorGraphics(initialRoute: '$route'));
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -353,10 +353,7 @@ void main() {
           path == 'games/tube-shooter' ? 'Flame' : 'Flame SVG': true,
         },
       );
-      expect(
-        find.textContaining('Canvas · '),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Canvas · '), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   }

@@ -1,14 +1,14 @@
 import 'dart:ui';
 
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/climber_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/edge_walker_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/lane_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/seeder_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/splitter_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/zapper_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/climber_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/edge_walker_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/lane_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/seeder_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/splitter_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/zapper_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 
 /// The kinds of enemy, each with the score for destroying one.
 enum EnemyKind(final int score) {

@@ -1,18 +1,15 @@
 import 'dart:math' as math;
 
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 
 /// A seeder, which lays spikes.
 ///
 /// It climbs its lane up to the level's `seederTurn` and grows the lane's
 /// spike behind it. Then it goes back down to the far end and climbs another
 /// lane. It points away from the tube's axis, with its tail along the spike.
-class SeederComponent({
-  required super.lane,
-  required super.depth,
-  super.from,
-}) extends EnemyComponent {
+class SeederComponent({required super.lane, required super.depth, super.from})
+    extends EnemyComponent {
   this : super(EnemyKind.seeder);
 
   bool _descending = false;

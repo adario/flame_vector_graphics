@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart'
     show VectorRasterizerPolygons;
 
@@ -464,11 +464,7 @@ class EndlessTube({var TubeCourse? course}) {
             if (isFlashEdge(i)) {
               addFlash(flashLines, a, b);
             } else {
-              (isLaneEdge(i) ? laneLines : lines).add(
-                a,
-                b,
-                hiders: hiders,
-              );
+              (isLaneEdge(i) ? laneLines : lines).add(a, b, hiders: hiders);
             }
           }
         }
@@ -639,11 +635,8 @@ class EndlessTube({var TubeCourse? course}) {
           if (at < distance) {
             continue;
           }
-          Point3 seenAt(double at) => _fromEye(
-            _turnTo(ring, at, ring.index).place(middle),
-            eye,
-            ship,
-          );
+          Point3 seenAt(double at) =>
+              _fromEye(_turnTo(ring, at, ring.index).place(middle), eye, ship);
           final point = seenAt(at);
           final ahead = seenAt(at + _look);
           if (point.z < TubeView.near || ahead.z < TubeView.near) {
@@ -1055,10 +1048,7 @@ class _Lines() {
   /// Returns where [point] lands in the world.
   Offset _project(Point3 point) {
     final scale = _view.scaleOf(point.z);
-    return Offset(
-      point.x * scale + _lineOffset,
-      point.y * scale + _lineOffset,
-    );
+    return Offset(point.x * scale + _lineOffset, point.y * scale + _lineOffset);
   }
 
   /// Adds a quad from (ax, ay), [aWidth] wide, to (bx, by), [bWidth] wide.
@@ -1535,10 +1525,7 @@ class _Hiders(super.points, final double turn) extends _Hiding {
       }
       var area = 0.0;
       for (var k = 0; k < notch.length; k++) {
-        area += _cross(
-          points[notch[k]],
-          points[notch[(k + 1) % notch.length]],
-        );
+        area += _cross(points[notch[k]], points[notch[(k + 1) % notch.length]]);
       }
       notches.addAll(
         _convexPiecesOf(points, area < 0 ? notch.reversed.toList() : notch),
@@ -1564,10 +1551,7 @@ class _Hiders(super.points, final double turn) extends _Hiding {
     List<int> polygon,
   ) {
     bool turnsLeft(int before, int point, int after) =>
-        _cross(
-          points[point] - points[before],
-          points[after] - points[point],
-        ) >=
+        _cross(points[point] - points[before], points[after] - points[point]) >=
         0;
     final count = polygon.length;
     var convex = true;

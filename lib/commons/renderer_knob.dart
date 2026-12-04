@@ -1,5 +1,5 @@
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// The Renderer knob's label, which also names its field in the URL.
@@ -132,10 +132,8 @@ SvgCache cacheKnobs(BuildContext context, {required bool shown}) {
 }
 
 /// The Renderer knob, whose dropdown can make entries inactive.
-class _RendererKnob({
-  required super.initialValue,
-  required final bool svgs,
-}) extends Knob<SvgRenderer?> {
+class _RendererKnob({required super.initialValue, required final bool svgs})
+    extends Knob<SvgRenderer?> {
   this : super(label: _label);
 
   @override

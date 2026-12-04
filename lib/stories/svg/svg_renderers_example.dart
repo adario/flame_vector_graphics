@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
-import 'package:flame_rasterizer_example/commons/example_game.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/widgets.dart';
 

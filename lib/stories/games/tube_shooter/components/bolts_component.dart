@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/zapper_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_shooter_example.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/zapper_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
 
 /// Draws the zappers' bolts while they zap, each along its zapper's lane from
 /// the zapper to the rim.

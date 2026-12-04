@@ -2,7 +2,7 @@
 import 'dart:io';
 
 import 'package:flame_audio/flame_audio.dart';
-import 'package:flame_rasterizer_example/commons/sound_bank.dart';
+import 'package:flame_vector_graphics/commons/sound_bank.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

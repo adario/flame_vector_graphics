@@ -1,17 +1,14 @@
 import 'dart:math' as math;
 
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 
 /// A splitter, which climbs its lane slowly.
 ///
 /// When it's shot or reaches the rim, it splits into two climbers that flip
 /// onto the lanes on either side.
-class SplitterComponent({
-  required super.lane,
-  required super.depth,
-  super.from,
-}) extends EnemyComponent {
+class SplitterComponent({required super.lane, required super.depth, super.from})
+    extends EnemyComponent {
   this : super(EnemyKind.splitter);
 
   @override

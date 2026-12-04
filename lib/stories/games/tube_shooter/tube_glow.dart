@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:flame/extensions.dart';
 import 'package:flame/post_process.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 
 /// The Glow knob's glow for every renderer except the mesh renderer, which
 /// draws its own.

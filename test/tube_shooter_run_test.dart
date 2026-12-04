@@ -7,20 +7,20 @@ import 'dart:math' as math;
 import 'package:flame/components.dart' show HasVisibility, PositionComponent;
 import 'package:flame/extensions.dart';
 import 'package:flame/game.dart' show GameWidget;
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_climber_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_shot_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/endless_tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/runner_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/climber_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/star_field_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_shooter_example.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_climber_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_shot_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/endless_tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/runner_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/climber_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_field_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -72,12 +72,9 @@ void main() {
     final view = TubeView()
       ..tube = Tubes.hexagon
       ..fit(720, 1);
-    final start = (EndlessTube(course: course)..advanceTo(0)).quadsAt(
-      0,
-      view,
-      from: Tube.depth,
-      until: Tube.depth,
-    );
+    final start = (EndlessTube(
+      course: course,
+    )..advanceTo(0)).quadsAt(0, view, from: Tube.depth, until: Tube.depth);
     expect(start.tube.vertexCounts, isEmpty);
     const rim = 46.0;
     final tube = EndlessTube(course: course);
@@ -688,10 +685,9 @@ void main() {
       return next.isReady;
     }, frames: 1000);
     expect(next.lives, 1);
-    expect(
-      again.snapshot.queue.where((kind) => kind != EnemyKind.climber),
-      [EnemyKind.splitter],
-    );
+    expect(again.snapshot.queue.where((kind) => kind != EnemyKind.climber), [
+      EnemyKind.splitter,
+    ]);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -1,10 +1,10 @@
 import 'dart:ui';
 
 import 'package:flame_forge2d/flame_forge2d.dart' hide World;
-import 'package:flame_rasterizer_example/commons/example_colors.dart';
-import 'package:flame_rasterizer_example/commons/forge2d.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/components/flipper_component.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/components/outlined.dart';
+import 'package:flame_vector_graphics/commons/example_colors.dart';
+import 'package:flame_vector_graphics/commons/forge2d.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/components/flipper_component.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/components/outlined.dart';
 
 /// A slide down to a flipper, with a recess for it.
 class GuideComponent(@override final List<Vector2> outline)

@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 
 /// A zapper, which climbs its lane without firing and electrifies it.
 ///
@@ -11,11 +11,8 @@ import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
 /// rim and destroys the ship if the ship is there. It flashes white just
 /// before each pulse. A zapper that arrives too late to flash waits for the
 /// next pulse.
-class ZapperComponent({
-  required super.lane,
-  required super.depth,
-  super.from,
-}) extends EnemyComponent {
+class ZapperComponent({required super.lane, required super.depth, super.from})
+    extends EnemyComponent {
   this : super(EnemyKind.zapper);
 
   /// Seconds until it flips, counted at the first round's pace.

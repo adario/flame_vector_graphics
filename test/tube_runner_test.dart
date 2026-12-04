@@ -7,21 +7,21 @@ import 'dart:math' as math;
 
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer_example/commons/game_story.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_climber_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_shot_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_splitter_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/endless_tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/runner_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/tube_runner_example.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/star_field_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/commons/game_story.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_climber_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_shot_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_splitter_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/endless_tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/runner_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_example.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_field_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -224,10 +224,7 @@ void main() {
       }
       await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
       expect(game.runner.seeders, isNot(contains(seeder)));
-      expect(
-        game.score,
-        EnemyKind.seeder.score + ShooterMode.spikeScore,
-      );
+      expect(game.score, EnemyKind.seeder.score + ShooterMode.spikeScore);
       expect(game.runner.state, RunnerState.play);
     });
 

@@ -1,6 +1,6 @@
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/svg_shooter/svg_shooter_example.dart';
+import 'package:flame_vector_graphics/stories/games/svg_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/svg_shooter/svg_shooter_example.dart';
 
 /// Sends a wave of 5 enemies every [wavePeriod], each of a random kind.
 ///

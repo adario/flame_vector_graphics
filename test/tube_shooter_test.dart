@@ -9,30 +9,30 @@ import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer_example/commons/example_game.dart';
-import 'package:flame_rasterizer_example/commons/game_story.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
-import 'package:flame_rasterizer_example/stories/games/games.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/climber_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/edge_walker_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/explosion_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/player_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/seeder_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/spawn_dot_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/splitter_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/star_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/star_field_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/zapper_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_glow.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_shooter_example.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/game_story.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/vector_text_component.dart';
+import 'package:flame_vector_graphics/stories/games/games.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/climber_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/edge_walker_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/explosion_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/player_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/seeder_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/spawn_dot_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/splitter_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_field_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/zapper_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_glow.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
@@ -1049,10 +1049,7 @@ void main() {
       'there, nearer ones more', (tester) async {
     final ridge = Tubes.ridge;
     final (:star, :turn, :shipTurn) = await walkOpenTube(tester, ridge);
-    expect(
-      shipTurn,
-      closeTo(ridge.headings.last - ridge.headings.first, 1e-9),
-    );
+    expect(shipTurn, closeTo(ridge.headings.last - ridge.headings.first, 1e-9));
     expect(shipTurn.abs(), greaterThan(0.5));
     double ratioAt(double distance) =>
         StarFieldComponent.turnRatio * StarFieldComponent.bright / distance;
@@ -1376,9 +1373,9 @@ void main() {
     expect(game.shooter.shots, isEmpty);
     await tester.pump();
     expect(explosionsOf(game), hasLength(1));
-    final drawings = explosionsOf(
-      game,
-    ).single.children.whereType<PathComponent>().toList();
+    final drawings = explosionsOf(game).single.children
+        .whereType<PathComponent>()
+        .toList();
     final [burst, ...rays] = drawings;
     expect(rays, hasLength(8));
     // Its burst fades by its opacity, not by a tint to black, so it hides
@@ -1624,10 +1621,7 @@ void main() {
     // They wait at the far end of their lanes, the next to come.
     expect(
       game.shooter.spawns.skip(queued).map((spawn) => spawn.lane).toSet(),
-      {
-        9,
-        game.shooter.player.lane,
-      },
+      {9, game.shooter.player.lane},
     );
     expect(explosionsOf(game), hasLength(1));
     // The ship fades by its opacity, then comes back whole.
@@ -2002,9 +1996,9 @@ void main() {
     expect(texts(TubeHost.bannerCap).single.text, 'ROUND 1');
     // The level's name and the round show at the bottom left, the round
     // below, opposite the lives and the score.
-    VectorTextComponent hud(String text) => texts(
-      TubeHost.hudCap,
-    ).singleWhere((component) => component.text == text);
+    VectorTextComponent hud(String text) =>
+        texts(TubeHost.hudCap)
+            .singleWhere((component) => component.text == text);
     final levelText = hud('OCTAGON');
     final roundText = hud('ROUND 1');
     expect(levelText.anchor, Anchor.bottomLeft);

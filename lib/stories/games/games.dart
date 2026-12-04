@@ -1,17 +1,17 @@
-import 'package:flame_rasterizer_example/commons/commons.dart';
-import 'package:flame_rasterizer_example/commons/example_use_case.dart';
-import 'package:flame_rasterizer_example/commons/game_story.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/renderer_knob.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/revolute_pinball_example.dart';
-import 'package:flame_rasterizer_example/stories/games/svg_shooter/svg_shooter_example.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/tube_runner_example.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_shooter_example.dart';
+import 'package:flame_vector_graphics/commons/commons.dart';
+import 'package:flame_vector_graphics/commons/example_use_case.dart';
+import 'package:flame_vector_graphics/commons/game_story.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/renderer_knob.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/revolute_pinball_example.dart';
+import 'package:flame_vector_graphics/stories/games/svg_shooter/svg_shooter_example.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_example.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 WidgetbookComponent gamesStories() {

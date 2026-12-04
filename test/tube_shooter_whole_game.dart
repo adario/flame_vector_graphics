@@ -1,9 +1,9 @@
 // Helpers that the headless and the device tests of a whole Tube Shooter game
 // share.
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/climber_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_shooter_example.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/climber_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,10 +1,10 @@
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/renderer_knob.dart';
-import 'package:flame_rasterizer_example/commons/standalone_game.dart';
-import 'package:flame_rasterizer_example/stories/games/games.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/tube_runner_example.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/renderer_knob.dart';
+import 'package:flame_vector_graphics/commons/standalone_game.dart';
+import 'package:flame_vector_graphics/stories/games/games.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_example.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 
 /// Runs Tube Runner on its own, outside the Widgetbook.
 ///
@@ -79,13 +79,10 @@ class TubeRunnerSettings({
   final Tube tube = tube ?? Tubes.hexagon;
 
   /// Returns a copy of these settings with the given ones changed.
-  TubeRunnerSettings copyWith({
-    Tube? tube,
-    bool? sound,
-    double? flightSpeed,
-  }) => TubeRunnerSettings(
-    tube: tube ?? this.tube,
-    sound: sound ?? this.sound,
-    flightSpeed: flightSpeed ?? this.flightSpeed,
-  );
+  TubeRunnerSettings copyWith({Tube? tube, bool? sound, double? flightSpeed}) =>
+      TubeRunnerSettings(
+        tube: tube ?? this.tube,
+        sound: sound ?? this.sound,
+        flightSpeed: flightSpeed ?? this.flightSpeed,
+      );
 }

@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer_example/commons/example_game.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/runner_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/vector_text_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/runner_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 

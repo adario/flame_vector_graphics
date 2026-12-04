@@ -1,5 +1,5 @@
-import 'package:flame_rasterizer_example/commons/example_use_case.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
+import 'package:flame_vector_graphics/commons/example_use_case.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:widgetbook/widgetbook.dart';
 
@@ -14,7 +14,7 @@ class const ExampleApp({required final Widget child, super.key})
   Widget build(BuildContext context) {
     final useCase = WidgetbookState.of(context).useCase;
     return MaterialApp(
-      title: 'Flame Rasterizer',
+      title: 'Flame Vector Graphics',
       debugShowCheckedModeBanner: false,
       darkTheme: ThemeData.dark(),
       home: Material(

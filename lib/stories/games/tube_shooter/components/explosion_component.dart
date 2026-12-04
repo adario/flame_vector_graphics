@@ -3,9 +3,9 @@ import 'dart:ui' show Color;
 
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 
 /// A burst of rays in [color], with the position, angle and scale of what was
 /// destroyed.

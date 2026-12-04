@@ -4,10 +4,10 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame_forge2d/flame_forge2d.dart' hide World;
-import 'package:flame_rasterizer_example/commons/example_game.dart';
-import 'package:flame_rasterizer_example/commons/forge2d.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/forge2d.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/vector_text_component.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 

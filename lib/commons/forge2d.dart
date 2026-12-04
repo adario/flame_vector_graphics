@@ -6,10 +6,10 @@ import 'package:flame/extensions.dart';
 import 'package:flame/geometry.dart' show convexPieces;
 import 'package:flame_forge2d/flame_forge2d.dart' as forge2d show World;
 import 'package:flame_forge2d/flame_forge2d.dart' hide World;
-import 'package:flame_rasterizer_example/commons/example_colors.dart';
-import 'package:flame_rasterizer_example/commons/example_game.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
+import 'package:flame_vector_graphics/commons/example_colors.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/vector_text_component.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 
@@ -829,20 +829,23 @@ mixin SvgBodies on Forge2DExampleGame, ExampleSvgs<Forge2DExampleWorld> {
 
   /// Returns the size and convex pieces of the SVG [name] at its [side]th size,
   /// worked out once.
-  _SizedPieces _sizeAndPieces(
-    String name,
-    int side,
-  ) => _pieces[(name: name, side: side)] ??= () {
-    final svg = _svgs[name]!;
-    final s = (_minSide + side / 10) / math.max(svg.size.x, svg.size.y);
-    final size = svg.size * s;
-    final pieces = convexPiecesOf(svg.outline, size);
-    final path = Path();
-    for (final piece in pieces) {
-      path.addPolygon([for (final v in piece) v.toOffset()], true);
-    }
-    return (size: size, pieces: pieces, path: path, area: coveredArea(pieces));
-  }();
+  _SizedPieces _sizeAndPieces(String name, int side) =>
+      _pieces[(name: name, side: side)] ??= () {
+        final svg = _svgs[name]!;
+        final s = (_minSide + side / 10) / math.max(svg.size.x, svg.size.y);
+        final size = svg.size * s;
+        final pieces = convexPiecesOf(svg.outline, size);
+        final path = Path();
+        for (final piece in pieces) {
+          path.addPolygon([for (final v in piece) v.toOffset()], true);
+        }
+        return (
+          size: size,
+          pieces: pieces,
+          path: path,
+          area: coveredArea(pieces),
+        );
+      }();
 }
 
 /// A body that draws [svg] centered on it, [size] meters large, and collides

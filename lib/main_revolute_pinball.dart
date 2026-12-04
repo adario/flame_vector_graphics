@@ -1,8 +1,8 @@
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/standalone_game.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/stories/games/games.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/revolute_pinball_example.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/standalone_game.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/games/games.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/revolute_pinball_example.dart';
 
 /// Runs Revolute Pinball on its own, outside the Widgetbook.
 ///

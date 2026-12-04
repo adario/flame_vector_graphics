@@ -1,7 +1,7 @@
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/standalone_game.dart';
-import 'package:flame_rasterizer_example/stories/games/games.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/standalone_game.dart';
+import 'package:flame_vector_graphics/stories/games/games.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
 
 /// Runs Tube Shooter on its own, outside the Widgetbook.
 ///
@@ -74,13 +74,10 @@ class const TubeShooterSettings({
   final bool sound = true,
 }) {
   /// Returns a copy of these settings with the given ones changed.
-  TubeShooterSettings copyWith({
-    int? level,
-    bool? glow,
-    bool? sound,
-  }) => TubeShooterSettings(
-    level: level ?? this.level,
-    glow: glow ?? this.glow,
-    sound: sound ?? this.sound,
-  );
+  TubeShooterSettings copyWith({int? level, bool? glow, bool? sound}) =>
+      TubeShooterSettings(
+        level: level ?? this.level,
+        glow: glow ?? this.glow,
+        sound: sound ?? this.sound,
+      );
 }

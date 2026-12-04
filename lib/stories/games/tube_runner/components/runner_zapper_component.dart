@@ -1,8 +1,8 @@
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/runner_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/runner_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
 
 /// A zapper that climbs its [lane] toward the ship from [at] without firing,
 /// flips now and then, and electrifies its lane.

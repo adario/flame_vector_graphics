@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flame/components.dart';
 import 'package:flame/extensions.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/runner_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/star_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/star_field_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/runner_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_field_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 
 /// The stars, as on Tube Shooter's drop: see [StarFieldComponent], whose
 /// numbers they share.
@@ -49,9 +49,7 @@ class FlightStarsComponent(
       removeAll(stars.sublist(count));
       stars.removeRange(count, stars.length);
     }
-    final added = [
-      for (var i = stars.length; i < count; i++) _star(),
-    ];
+    final added = [for (var i = stars.length; i < count; i++) _star()];
     stars.addAll(added);
     addAll(added);
   }

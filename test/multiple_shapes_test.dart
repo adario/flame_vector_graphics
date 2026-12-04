@@ -6,11 +6,11 @@ import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer_example/commons/game_story.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/stories/collision_detection/collision_detection.dart';
-import 'package:flame_rasterizer_example/stories/collision_detection/multiple_shapes_example.dart';
+import 'package:flame_vector_graphics/commons/game_story.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/collision_detection/collision_detection.dart';
+import 'package:flame_vector_graphics/stories/collision_detection/multiple_shapes_example.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -84,17 +84,9 @@ void main() {
   // test's fake time doesn't run another test's loads. Paths only read the
   // SVGs' files, so they load nothing with flame_svg.
   for (final (renderer, shapes, status) in [
-    (
-      SvgRenderer.rasterizer,
-      Shapes.svgs,
-      'Canvas (noImpeller)',
-    ),
+    (SvgRenderer.rasterizer, Shapes.svgs, 'Canvas (noImpeller)'),
     (SvgRenderer.flameSvg, Shapes.svgs, 'flame_svg'),
-    (
-      SvgRenderer.rasterizer,
-      Shapes.paths,
-      'Canvas (noImpeller)',
-    ),
+    (SvgRenderer.rasterizer, Shapes.paths, 'Canvas (noImpeller)'),
     (SvgRenderer.flameSvg, Shapes.paths, 'Flame · '),
   ]) {
     testWidgets('the game loads with ${renderer.label} and ${shapes.label}', (
@@ -399,14 +391,8 @@ void main() {
   // nothing with flame_svg, so they can switch to Flame SVG: see the comment
   // at the top of main.
   for (final (shapes, renderers) in [
-    (
-      Shapes.svgs,
-      [SvgRenderer.rasterizerCanvas, SvgRenderer.rasterizer],
-    ),
-    (
-      Shapes.paths,
-      [SvgRenderer.flameSvg, SvgRenderer.rasterizerCanvas],
-    ),
+    (Shapes.svgs, [SvgRenderer.rasterizerCanvas, SvgRenderer.rasterizer]),
+    (Shapes.paths, [SvgRenderer.flameSvg, SvgRenderer.rasterizerCanvas]),
   ]) {
     testWidgets('a new renderer goes on from where the ${shapes.label} were', (
       tester,
@@ -440,9 +426,7 @@ void main() {
     });
   }
 
-  testWidgets('new shapes make a new game', (
-    tester,
-  ) async {
+  testWidgets('new shapes make a new game', (tester) async {
     Widget shapesStory(Shapes shapes, {int count = 4}) => MaterialApp(
       home: MultipleShapesStory(
         settings: (
@@ -469,9 +453,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a new cache goes on from where the shapes were', (
-    tester,
-  ) async {
+  testWidgets('a new cache goes on from where the shapes were', (tester) async {
     // With paths, which load no SVG with flame_svg: see the comment at the
     // top of main. The game gets the cache with paths too, as with SVGs.
     Widget cacheStory(SvgRenderer renderer, SvgCache cache) => MaterialApp(
@@ -482,9 +464,7 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(
-      cacheStory(SvgRenderer.flameSvg, defaultSvgCache),
-    );
+    await tester.pumpWidget(cacheStory(SvgRenderer.flameSvg, defaultSvgCache));
     final first = await loadGame(tester);
     final snapshot = first.snapshot;
     const cache = (mode: SvgCacheMode.fixed, size: SvgCacheSize.large);
@@ -538,14 +518,8 @@ void main() {
     final velocity = shape.velocity.clone();
     await tester.pump(const Duration(milliseconds: 16));
     final moved = Vector2(x, y)..addScaled(velocity, 0.016);
-    expect(
-      shape.position.x,
-      closeTo(moved.x - rect.width - width, 1e-3),
-    );
-    expect(
-      shape.position.y,
-      closeTo(moved.y + rect.height + height, 1e-3),
-    );
+    expect(shape.position.x, closeTo(moved.x - rect.width - width, 1e-3));
+    expect(shape.position.y, closeTo(moved.y + rect.height + height, 1e-3));
     await tester.pumpWidget(const SizedBox());
   });
 }

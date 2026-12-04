@@ -1,15 +1,15 @@
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer_example/commons/example_game.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/main_revolute_pinball.dart';
-import 'package:flame_rasterizer_example/main_tube_runner.dart';
-import 'package:flame_rasterizer_example/main_tube_shooter.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/revolute_pinball_example.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/tube_runner_example.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_shooter_example.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/main_revolute_pinball.dart';
+import 'package:flame_vector_graphics/main_tube_runner.dart';
+import 'package:flame_vector_graphics/main_tube_shooter.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/revolute_pinball_example.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_example.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:widgetbook/widgetbook.dart';
 

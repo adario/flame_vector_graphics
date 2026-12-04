@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer_example/commons/game_story.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/stories/svg/collidable_svgs_example.dart';
+import 'package:flame_vector_graphics/commons/game_story.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/svg/collidable_svgs_example.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -209,9 +209,7 @@ void main() {
     for (var i = 0; i < 60; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
-    await tester.pumpWidget(
-      story(SvgRenderer.rasterizer, count: 12, speed: 0),
-    );
+    await tester.pumpWidget(story(SvgRenderer.rasterizer, count: 12, speed: 0));
     await tester.pump(const Duration(milliseconds: 16));
     final snapshot = game.snapshot;
     expect(snapshot.svgs, hasLength(12));

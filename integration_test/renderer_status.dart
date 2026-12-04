@@ -1,4 +1,4 @@
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 
 /// Returns the start of the status of a game with [renderer].

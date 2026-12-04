@@ -1,17 +1,14 @@
 import 'dart:math' as math;
 
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 
 /// A climber, which climbs its lane and fires up along it.
 ///
 /// Now and then, it flips onto a neighbouring lane. At the rim, it flips
 /// toward the ship, and destroys the ship when it's in the ship's lane.
-class ClimberComponent({
-  required super.lane,
-  required super.depth,
-  super.from,
-}) extends EnemyComponent {
+class ClimberComponent({required super.lane, required super.depth, super.from})
+    extends EnemyComponent {
   this : super(EnemyKind.climber);
 
   /// Seconds until it flips, counted at the first round's pace.

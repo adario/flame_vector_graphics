@@ -1,11 +1,11 @@
-import 'package:flame_rasterizer_example/commons/commons.dart';
-import 'package:flame_rasterizer_example/commons/example_use_case.dart';
-import 'package:flame_rasterizer_example/commons/game_story.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/renderer_knob.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/stories/svg/collidable_svgs_example.dart';
-import 'package:flame_rasterizer_example/stories/svg/svg_renderers_example.dart';
+import 'package:flame_vector_graphics/commons/commons.dart';
+import 'package:flame_vector_graphics/commons/example_use_case.dart';
+import 'package:flame_vector_graphics/commons/game_story.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/renderer_knob.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/svg/collidable_svgs_example.dart';
+import 'package:flame_vector_graphics/stories/svg/svg_renderers_example.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 WidgetbookComponent svgStories() {

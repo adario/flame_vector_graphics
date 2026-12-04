@@ -1,4 +1,4 @@
-# flame_rasterizer_example
+# flame_vector_graphics
 
 [flame_vector_rasterizer](https://github.com/adario/flame/tree/feat/flame-rasterizer/packages/flame_vector_rasterizer)'s
 example app. It shows flame_vector_rasterizer's SVGs next to flame_svg's, in a

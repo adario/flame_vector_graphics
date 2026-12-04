@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flame_rasterizer_example/commons/material.dart' show Colors;
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/dot_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/commons/material.dart' show Colors;
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/dot_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 
 /// The state that an enemy still to come resumes from in a game with another
 /// renderer.

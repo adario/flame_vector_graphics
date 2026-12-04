@@ -1,7 +1,7 @@
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer_example/commons/example_game.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flutter/foundation.dart';
 
 /// Shows the game that [create] makes above a status bar, zoomed to [zoom]
@@ -135,10 +135,8 @@ class _GameStoryState<G extends StoryGame, S extends Object>()
 ///
 /// The bar is always [lines] lines tall, from the first frame and whatever
 /// the status, so that the game keeps its size.
-class const _StatusBar(
-  final ValueListenable<String> status,
-  final int lines,
-) extends StatelessWidget {
+class const _StatusBar(final ValueListenable<String> status, final int lines)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

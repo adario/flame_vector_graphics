@@ -1,6 +1,6 @@
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/standalone_game.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/standalone_game.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A game's settings, for the tests.

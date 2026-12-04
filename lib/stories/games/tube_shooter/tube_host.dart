@@ -3,15 +3,15 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
-import 'package:flame_rasterizer_example/commons/example_game.dart';
-import 'package:flame_rasterizer_example/commons/game_sounds.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/player_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/sounds.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_glow.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/game_sounds.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/vector_text_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/player_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/sounds.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_glow.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
@@ -31,10 +31,8 @@ import 'package:flutter/widgets.dart' show KeyEventResult, MediaQuery;
 /// [advance], updates the components, then calls [afterUpdate] and shows
 /// the tube's name, the lives and the score. Subclasses say when the game
 /// waits for the player, and what ends the wait (see [isWaiting]).
-abstract class TubeHost({
-  required super.status,
-  math.Random? random,
-}) extends ExampleGame
+abstract class TubeHost({required super.status, math.Random? random})
+    extends ExampleGame
     with
         DragCallbacks,
         ScrollCallbacks,

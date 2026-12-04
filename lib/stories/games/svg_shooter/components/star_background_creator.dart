@@ -2,8 +2,8 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flame/extensions.dart';
-import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/star_component.dart';
-import 'package:flame_rasterizer_example/stories/games/svg_shooter/svg_shooter_example.dart';
+import 'package:flame_vector_graphics/stories/games/svg_shooter/components/star_component.dart';
+import 'package:flame_vector_graphics/stories/games/svg_shooter/svg_shooter_example.dart';
 
 /// Adds Rogue Shooter's stars: rows of falling stars, with a new row at the top
 /// each time the rows have fallen by one row's gap.

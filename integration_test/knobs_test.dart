@@ -7,9 +7,9 @@
 // only where their renderers are supported, and the knob must pick the first
 // active one, unless a link picks Canvas. Tube Shooter's Glow knob must show
 // with the first active one.
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/main.dart';
-import 'package:flame_rasterizer_example/stories/svg/svg_renderers_example.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/main.dart';
+import 'package:flame_vector_graphics/stories/svg/svg_renderers_example.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -29,7 +29,7 @@ void main() {
     }
 
     await tester.pumpWidget(
-      const FlameRasterizerExamples(initialRoute: '/?path=svg/svg-renderers'),
+      const FlameVectorGraphics(initialRoute: '/?path=svg/svg-renderers'),
     );
     await settle();
     // On a phone, the knobs are in a sheet.
@@ -73,7 +73,7 @@ void main() {
     }
 
     await tester.pumpWidget(
-      const FlameRasterizerExamples(initialRoute: '/?path=svg/svg-renderers'),
+      const FlameVectorGraphics(initialRoute: '/?path=svg/svg-renderers'),
     );
     await settle();
     if (find.text('Renderer').evaluate().isEmpty) {
@@ -90,10 +90,9 @@ void main() {
       '${VectorRasterizer.support.name}, '
       'selected ${menu.initialSelection?.text}',
     );
-    expect(
-      [for (final entry in menu.dropdownMenuEntries) entry.value],
-      SvgRenderer.values,
-    );
+    expect([
+      for (final entry in menu.dropdownMenuEntries) entry.value,
+    ], SvgRenderer.values);
     // An active GPU entry shows the graphics API, an inactive one its label.
     final gpuText = RegExp(r'^(Metal|Vulkan|GLES) \((mesh|atlas)\)$');
     for (final entry in menu.dropdownMenuEntries) {
@@ -134,7 +133,7 @@ void main() {
       },
     );
     await tester.pumpWidget(
-      FlameRasterizerExamples(initialRoute: route.toString()),
+      FlameVectorGraphics(initialRoute: route.toString()),
     );
     await settle();
     if (find.text('Renderer').evaluate().isEmpty) {
@@ -158,7 +157,7 @@ void main() {
     }
 
     await tester.pumpWidget(
-      const FlameRasterizerExamples(initialRoute: '/?path=games/tube-shooter'),
+      const FlameVectorGraphics(initialRoute: '/?path=games/tube-shooter'),
     );
     await settle();
     // On a phone, the knobs are in a sheet, which builds the knobs below its

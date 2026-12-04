@@ -1,6 +1,6 @@
 import 'package:flame/components.dart';
 
-import 'package:flame_rasterizer_example/stories/games/tube_runner/endless_tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/endless_tube.dart';
 
 /// A shape down the middle of a lane of the tube, at its [mark], which the
 /// game places with [placeAt] where the tube says it shows.

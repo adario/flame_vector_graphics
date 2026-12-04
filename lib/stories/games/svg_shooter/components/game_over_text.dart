@@ -1,6 +1,6 @@
 import 'package:flame/components.dart';
 
-import 'package:flame_rasterizer_example/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
 
 /// The Game Over text, in StoryGame's style but larger, at the center of its
 /// parent.

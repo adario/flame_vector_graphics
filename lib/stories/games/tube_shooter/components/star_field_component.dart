@@ -2,13 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flame/components.dart';
 import 'package:flame/extensions.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/endless_tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/player_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/star_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_glow.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/endless_tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/player_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_glow.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 
 /// The stars around the tube, never inside it.
 ///
@@ -145,9 +145,7 @@ class StarFieldComponent(
       removeAll(stars.sublist(count));
       stars.removeRange(count, stars.length);
     }
-    final added = [
-      for (var i = stars.length; i < count; i++) _star(),
-    ];
+    final added = [for (var i = stars.length; i < count; i++) _star()];
     stars.addAll(added);
     addAll(added);
   }

@@ -3,8 +3,8 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/extensions.dart';
 import 'package:flame_forge2d/flame_forge2d.dart' hide World;
-import 'package:flame_rasterizer_example/commons/forge2d.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/revolute_pinball_example.dart';
+import 'package:flame_vector_graphics/commons/forge2d.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/revolute_pinball_example.dart';
 
 /// A trail behind [_body]'s center of mass that lasts [_time] seconds, drawn
 /// below everything else.

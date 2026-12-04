@@ -3,8 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:flame/cache.dart';
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_svg/flame_svg.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
@@ -471,11 +471,8 @@ class _FlameSvg(final Svg svg, final Uint8List bytes) implements ExampleSvg {
 ///
 /// flame_svg's own one frees its SVG's images when it's removed, so the
 /// components left would render them again. [FlameSvgs] frees them instead.
-class _SharedSvgComponent(
-  final Svg shared, {
-  super.priority,
-  super.paint,
-}) extends SvgComponent {
+class _SharedSvgComponent(final Svg shared, {super.priority, super.paint})
+    extends SvgComponent {
   @override
   void render(ui.Canvas canvas) =>
       shared.render(canvas, size, overridePaint: paint);

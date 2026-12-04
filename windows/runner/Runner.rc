@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "dev.rasterizer" "\0"
-            VALUE "FileDescription", "flame_rasterizer_example" "\0"
+            VALUE "FileDescription", "flame_vector_graphics" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "flame_rasterizer_example" "\0"
+            VALUE "InternalName", "flame_vector_graphics" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 dev.rasterizer. All rights reserved." "\0"
-            VALUE "OriginalFilename", "flame_rasterizer_example.exe" "\0"
-            VALUE "ProductName", "flame_rasterizer_example" "\0"
+            VALUE "OriginalFilename", "flame_vector_graphics.exe" "\0"
+            VALUE "ProductName", "flame_vector_graphics" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

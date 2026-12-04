@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer_example/commons/example_game.dart';
-import 'package:flame_rasterizer_example/commons/game_story.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/game_story.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A game that loads once [loads] completes, and then counts its frames on
@@ -126,9 +126,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the status bar is as many lines tall as asked', (
-    tester,
-  ) async {
+  testWidgets('the status bar is as many lines tall as asked', (tester) async {
     final heights = <int, double>{};
     for (final lines in [1, 2]) {
       await tester.pumpWidget(
@@ -198,9 +196,7 @@ void main() {
       }
     }
 
-    await tester.pumpWidget(
-      story(SvgRenderer.rasterizerCanvas, ticking: true),
-    );
+    await tester.pumpWidget(story(SvgRenderer.rasterizerCanvas, ticking: true));
     await pumpFrames();
     final first = games.single;
     expect(first.isPaused, isFalse);

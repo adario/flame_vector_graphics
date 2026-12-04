@@ -3,26 +3,26 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/flight_stars_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_climber_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_edge_walker_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_explosion_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_seeder_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_shot_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_splitter_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_zapper_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/ship_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/tube_placed.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/endless_tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/player_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/sounds.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/flight_stars_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_climber_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_edge_walker_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_explosion_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_seeder_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_shot_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_splitter_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_zapper_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/ship_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/tube_placed.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/endless_tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/player_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/sounds.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 
@@ -971,11 +971,7 @@ class RunnerMode({
     // the others, as a glow would.
     _tube = _replaceQuads(_tube, quads.tube, tubeColor);
     _lane = _replaceQuads(_lane, quads.lane, laneColor);
-    _next = _replaceQuads(
-      _next,
-      quads.next,
-      run?.nextColor ?? TubeColors.tube,
-    );
+    _next = _replaceQuads(_next, quads.next, run?.nextColor ?? TubeColors.tube);
     _spikesDrawing = _replaceQuads(
       _spikesDrawing,
       quads.spikes,
@@ -1066,9 +1062,7 @@ class RunnerMode({
         when run.playEnd == double.infinity && _queue.length <= endSpawns) {
       final spacing = firstEnemyPeriod * flightSpeed;
       final ease = run.tube.course?.ease ?? 0;
-      _endRunAt(
-        _farRing + math.max(spacing * _queue.length + endMargin, ease),
-      );
+      _endRunAt(_farRing + math.max(spacing * _queue.length + endMargin, ease));
     }
     for (final enemy in _enemies) {
       enemy.climb(dt);

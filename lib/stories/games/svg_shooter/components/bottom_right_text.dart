@@ -1,6 +1,6 @@
 import 'package:flame/components.dart';
 
-import 'package:flame_rasterizer_example/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/example_game.dart';
 
 /// A text in StoryGame's style at the bottom right corner of its parent,
 /// [line] lines above the bottom one.

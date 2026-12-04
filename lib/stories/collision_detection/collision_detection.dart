@@ -1,10 +1,10 @@
-import 'package:flame_rasterizer_example/commons/commons.dart';
-import 'package:flame_rasterizer_example/commons/example_use_case.dart';
-import 'package:flame_rasterizer_example/commons/game_story.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/renderer_knob.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/stories/collision_detection/multiple_shapes_example.dart';
+import 'package:flame_vector_graphics/commons/commons.dart';
+import 'package:flame_vector_graphics/commons/example_use_case.dart';
+import 'package:flame_vector_graphics/commons/game_story.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/renderer_knob.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/collision_detection/multiple_shapes_example.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 WidgetbookComponent collisionDetectionStories() {

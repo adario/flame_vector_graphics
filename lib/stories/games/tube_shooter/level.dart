@@ -1,7 +1,7 @@
 import 'dart:ui';
 
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 
 /// A level: its tube, the colour of the tube's lines, and the numbers that set
 /// its difficulty in the first round.

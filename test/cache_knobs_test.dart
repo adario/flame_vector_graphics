@@ -1,7 +1,7 @@
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/main.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'pump_while_loading.dart';
@@ -50,7 +50,7 @@ void main() {
       'forge2d/revolute-joint-svgs',
     ]) {
       await tester.pumpWidget(
-        FlameRasterizerExamples(initialRoute: '/?path=$path'),
+        FlameVectorGraphics(initialRoute: '/?path=$path'),
       );
       await settle();
       await load();

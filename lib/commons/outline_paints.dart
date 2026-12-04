@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flame_rasterizer_example/commons/material.dart' show Colors;
+import 'package:flame_vector_graphics/commons/material.dart' show Colors;
 
 /// The paints of MultipleShapes' paths, each of which is an SVG's outline.
 abstract final class OutlinePaints() {

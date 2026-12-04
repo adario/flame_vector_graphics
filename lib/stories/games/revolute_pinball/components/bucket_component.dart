@@ -5,11 +5,11 @@ import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flame/extensions.dart';
 import 'package:flame_forge2d/flame_forge2d.dart' hide World;
-import 'package:flame_rasterizer_example/commons/example_colors.dart';
-import 'package:flame_rasterizer_example/commons/forge2d.dart';
-import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/components/outlined.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/revolute_pinball_example.dart';
+import 'package:flame_vector_graphics/commons/example_colors.dart';
+import 'package:flame_vector_graphics/commons/forge2d.dart';
+import 'package:flame_vector_graphics/commons/vector_text_component.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/components/outlined.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/revolute_pinball_example.dart';
 
 /// An open-top, U-shaped bucket around [inner], which takes a bright color
 /// while it's [full].
@@ -343,27 +343,23 @@ class BucketComponent(final Rect inner)
   void _show(String text, {required bool below}) {
     _texts[below]?.removeFromParent();
     add(
-      _texts[below] =
-          VectorTextComponent(
-              text: text,
-              capHeight: _countCap,
-            )
-            ..position = Vector2(
-              inner.center.dx,
-              below
-                  ? inner.bottom + thickness + 0.5 + _countCap / 2
-                  : inner.top - 0.5 - _countCap / 2,
-            )
-            ..opacity = 0
-            ..add(
-              SequenceEffect([
-                OpacityEffect.fadeIn(EffectController(duration: 0.3)),
-                OpacityEffect.fadeOut(
-                  EffectController(duration: 0.5, startDelay: 2),
-                ),
-                RemoveEffect(),
-              ]),
+      _texts[below] = VectorTextComponent(text: text, capHeight: _countCap)
+        ..position = Vector2(
+          inner.center.dx,
+          below
+              ? inner.bottom + thickness + 0.5 + _countCap / 2
+              : inner.top - 0.5 - _countCap / 2,
+        )
+        ..opacity = 0
+        ..add(
+          SequenceEffect([
+            OpacityEffect.fadeIn(EffectController(duration: 0.3)),
+            OpacityEffect.fadeOut(
+              EffectController(duration: 0.5, startDelay: 2),
             ),
+            RemoveEffect(),
+          ]),
+        ),
     );
   }
 
@@ -372,10 +368,7 @@ class BucketComponent(final Rect inner)
     final body = world.createBody(BodyDef());
     addPieces(
       body,
-      ShapeDef(
-        material: SurfaceMaterial(friction: 0.5),
-        enableHitEvents: true,
-      ),
+      ShapeDef(material: SurfaceMaterial(friction: 0.5), enableHitEvents: true),
     );
     return body;
   }

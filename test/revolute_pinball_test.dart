@@ -2,16 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flame/components.dart' show Component, Vector2;
 import 'package:flame/extensions.dart';
-import 'package:flame_rasterizer_example/commons/example_colors.dart';
-import 'package:flame_rasterizer_example/commons/forge2d.dart';
-import 'package:flame_rasterizer_example/commons/game_story.dart';
-import 'package:flame_rasterizer_example/commons/material.dart';
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/components/bucket_component.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/components/flipper_component.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/components/trail_component.dart';
-import 'package:flame_rasterizer_example/stories/games/revolute_pinball/revolute_pinball_example.dart';
+import 'package:flame_vector_graphics/commons/example_colors.dart';
+import 'package:flame_vector_graphics/commons/forge2d.dart';
+import 'package:flame_vector_graphics/commons/game_story.dart';
+import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/vector_text_component.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/components/bucket_component.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/components/flipper_component.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/components/trail_component.dart';
+import 'package:flame_vector_graphics/stories/games/revolute_pinball/revolute_pinball_example.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,11 +27,8 @@ Future<RevolutePinballExample> pumpGame(
     MaterialApp(
       home: GameStory<RevolutePinballExample, Never>(
         renderer: renderer,
-        create: (status, _) => game = RevolutePinballExample.of(
-          renderer,
-          status,
-          pieces: false,
-        ),
+        create: (status, _) =>
+            game = RevolutePinballExample.of(renderer, status, pieces: false),
       ),
     ),
   );
@@ -468,9 +465,7 @@ void main() {
   });
 
   // At speed 0, a new renderer's game shows the same bodies and HUD.
-  testWidgets('a new renderer goes on from where the game was', (
-    tester,
-  ) async {
+  testWidgets('a new renderer goes on from where the game was', (tester) async {
     late RevolutePinballExample game;
     Widget story(SvgRenderer renderer, {double speed = 1}) => MaterialApp(
       home: GameStory<RevolutePinballExample, RevolutePinballSnapshot>(
@@ -562,9 +557,9 @@ void main() {
     CircleShuffler? rebuilt;
     for (var i = 0; i < 10 && rebuilt == null; i++) {
       await tester.pump(const Duration(milliseconds: 16));
-      rebuilt = partsOf<CircleShuffler>(
-        game,
-      ).where((other) => other != wheel && other.isLoaded).firstOrNull;
+      rebuilt = partsOf<CircleShuffler>(game)
+          .where((other) => other != wheel && other.isLoaded)
+          .firstOrNull;
     }
     // From its first frame, it turns around its new center.
     final first = rebuilt!.body.position.clone();
@@ -673,33 +668,29 @@ void main() {
     );
   }
 
-  testWidgets(
-    'on a desktop, a wide table fills the game, and a tall one sits '
-    'above the HUD',
-    (tester) async {
-      tester.view
-        ..physicalSize = const Size(765, 654)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      var game = await pumpGame(tester);
-      expect(game.metersToPixels, 10);
-      final walls = wallsOnScreen(game);
-      expect(walls.left, closeTo(0, 1e-3));
-      expect(walls.top, closeTo(0, 1e-3));
-      expect(walls.right, closeTo(game.size.x, 1e-3));
-      expect(walls.bottom, closeTo(game.size.y, 1e-3));
-      await tester.pumpWidget(const SizedBox());
+  testWidgets('on a desktop, a wide table fills the game, and a tall one sits '
+      'above the HUD', (tester) async {
+    tester.view
+      ..physicalSize = const Size(765, 654)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var game = await pumpGame(tester);
+    expect(game.metersToPixels, 10);
+    final walls = wallsOnScreen(game);
+    expect(walls.left, closeTo(0, 1e-3));
+    expect(walls.top, closeTo(0, 1e-3));
+    expect(walls.right, closeTo(game.size.x, 1e-3));
+    expect(walls.bottom, closeTo(game.size.y, 1e-3));
+    await tester.pumpWidget(const SizedBox());
 
-      tester.view.physicalSize = const Size(600, 800);
-      game = await pumpGame(tester);
-      final hudTop = game.camera.viewport.children
-          .whereType<VectorTextComponent>()
-          .where((text) => text.text != 'READY')
-          .map((text) => text.toAbsoluteRect().top)
-          .reduce(math.min);
-      expect(wallsOnScreen(game).bottom, lessThan(hudTop));
-      await tester.pumpWidget(const SizedBox());
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-  );
+    tester.view.physicalSize = const Size(600, 800);
+    game = await pumpGame(tester);
+    final hudTop = game.camera.viewport.children
+        .whereType<VectorTextComponent>()
+        .where((text) => text.text != 'READY')
+        .map((text) => text.toAbsoluteRect().top)
+        .reduce(math.min);
+    expect(wallsOnScreen(game).bottom, lessThan(hudTop));
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

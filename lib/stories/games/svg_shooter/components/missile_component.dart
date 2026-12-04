@@ -1,9 +1,9 @@
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 
-import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
-import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/player_component.dart';
+import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/games/svg_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/svg_shooter/components/player_component.dart';
 
 /// A missile that draws [svg] and flies along its angle, as Rogue Shooter's
 /// bullets do.

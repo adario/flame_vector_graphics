@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
-import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_runner/endless_tube.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/edge_walker_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/enemy_component.dart';
-import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/endless_tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/edge_walker_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
 
 /// An edge-walker that climbs the tube on the edges between lanes and
 /// crosses a neighbouring lane now and then.
@@ -96,12 +96,7 @@ class RunnerEdgeWalkerComponent(int lane, @override var double at, {super.from})
   TubeMark get mark {
     _start();
     final p = _crossTo == null ? 0.0 : _crossProgress;
-    return (
-      lane: lane,
-      at: at,
-      flip: null,
-      across: lane == _edge ? p : 1 - p,
-    );
+    return (lane: lane, at: at, flip: null, across: lane == _edge ? p : 1 - p);
   }
 
   @override

@@ -1,4 +1,4 @@
-name: flame_rasterizer_example
+name: flame_vector_graphics
 description: "flame_vector_rasterizer's example: its SVGs against flame_svg's, in Flame and Forge2D games, in a Widgetbook."
 publish_to: 'none'
 version: 0.1.0+1
