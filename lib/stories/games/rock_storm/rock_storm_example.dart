@@ -73,10 +73,10 @@ abstract class RockStormExample({required super.status, math.Random? random})
     castle. Left and Right, or A and D, turn it, and the space bar fires.
     Shots bounce off the walls and the bumpers twice, and each bounce
     multiplies the score of the rock they hit. A shot splits a rock in two
-    smaller ones, until the smallest shatter. A rock that hits a bumper
-    scores 10. When a wave's rocks are gone, the ring comes back whole and
-    the next wave comes, from the next arena. After the last arena, the
-    waves start again, faster and with more rocks.
+    smaller ones, until the smallest shatter. Only the rocks that the
+    shots destroy score. When a wave's rocks are gone, the ring comes back
+    whole and the next wave comes, from the next arena. After the last
+    arena, the waves start again, faster and with more rocks.
 
     Everything in the game, text included, is a Flutter Path, drawn with
     the renderer that the Renderer knob picks, and with Flame's own
@@ -635,7 +635,7 @@ abstract class RockStormExample({required super.status, math.Random? random})
     }
   }
 
-  /// A rock hit a bumper: the bumper kicks it away, and it scores.
+  /// A rock hit a bumper: the bumper kicks it away.
   void bump(RockComponent rock, BumperComponent bumper) {
     if (!rock.isLoaded) {
       return;
@@ -649,7 +649,6 @@ abstract class RockStormExample({required super.status, math.Random? random})
       ..scale(rock.body.mass * BumperComponent.kick);
     rock.body.applyLinearImpulse(away);
     bumper.flash();
-    _addScore(10);
     play(StormSound.bump);
   }
 

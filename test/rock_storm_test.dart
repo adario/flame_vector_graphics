@@ -99,6 +99,18 @@ void main() {
     expect(game.rocks, hasLength(before - 1));
   });
 
+  testWidgets('only shots score', (tester) async {
+    final game = await pumpGame(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await pumpFrames(tester, 2);
+    final bumper = game.world.children.whereType<BumperComponent>().first;
+    game.bump(game.rocks.first, bumper);
+    expect(game.score, 0);
+    game.destroyRock(game.rocks.first, push: Vector2(10, 0), multiplier: 1000);
+    expect(game.score, 1000 * RockSize.large.score);
+  });
+
   testWidgets('a rock takes its size in hits off a ring segment', (
     tester,
   ) async {
