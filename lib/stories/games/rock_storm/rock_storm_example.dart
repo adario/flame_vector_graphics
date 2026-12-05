@@ -697,7 +697,6 @@ abstract class RockStormExample({required super.status, math.Random? random})
     if (!firing || _fireWait > 0) {
       return;
     }
-    shots.removeWhere((shot) => shot.dead || shot.isRemoved);
     if (shots.length >= maxShots) {
       return;
     }
@@ -723,7 +722,9 @@ abstract class RockStormExample({required super.status, math.Random? random})
       _updateWave(worldDt);
     }
     super.update(dt);
+    // Every frame, so that no list keeps a body that Box2D destroyed.
     shards.removeWhere((shard) => shard.over || shard.isRemoved);
+    shots.removeWhere((shot) => shot.dead || shot.isRemoved);
     _levelText.text = level.name;
     _waveText.text = 'WAVE ${math.max(1, wave)}';
     _livesText.text = 'LIVES $lives';

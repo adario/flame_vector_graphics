@@ -98,6 +98,29 @@ void main() {
     expect(game.rocks, hasLength(before - 1));
   });
 
+  testWidgets('spent shots leave the list, so a resize can move the rest', (
+    tester,
+  ) async {
+    final game = await pumpGame(tester);
+    for (final y in [-10.0, 10.0]) {
+      final shot = ShotComponent(Vector2(20, y), Vector2.zero());
+      game.shots.add(shot);
+      game.world.add(shot);
+    }
+    await pumpFrames(tester, 2);
+    // As a shot that hits a rock goes, while the player doesn't fire.
+    final spent = game.shots.first
+      ..dead = true
+      ..removeFromParent();
+    final kept = game.shots.last;
+    await pumpFrames(tester, 2);
+    expect(spent.isRemoved, isTrue);
+    expect(game.shots, [kept]);
+    final before = kept.body.position.clone();
+    game.onGameResize(game.size + Vector2(200, 100));
+    expect(kept.body.position, isNot(before));
+  });
+
   testWidgets('rocks at the core end the game, and a key starts a new one', (
     tester,
   ) async {
