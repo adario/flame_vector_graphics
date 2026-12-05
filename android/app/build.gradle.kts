@@ -35,6 +35,7 @@ android {
             "tube_shooter" to "Tube Shooter",
             "revolute_pinball" to "Revolute Pinball",
             "tube_runner" to "Tube Runner",
+            "rock_storm" to "Rock Storm",
         )
         manifestPlaceholders["appLabel"] = "Flame Vector Graphics"
         manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"

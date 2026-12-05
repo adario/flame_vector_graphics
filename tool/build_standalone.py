@@ -44,6 +44,7 @@ GAMES = {
     'tube_shooter': 'Tube Shooter',
     'revolute_pinball': 'Revolute Pinball',
     'tube_runner': 'Tube Runner',
+    'rock_storm': 'Rock Storm',
 }
 
 # The `flutter build` subcommand for each platform.

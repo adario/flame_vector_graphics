@@ -2,11 +2,14 @@ import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flame_vector_graphics/commons/example_game.dart';
 import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/standalone_game.dart';
 import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_graphics/main_revolute_pinball.dart';
+import 'package:flame_vector_graphics/main_rock_storm.dart';
 import 'package:flame_vector_graphics/main_tube_runner.dart';
 import 'package:flame_vector_graphics/main_tube_shooter.dart';
 import 'package:flame_vector_graphics/stories/games/revolute_pinball/revolute_pinball_example.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/rock_storm_example.dart';
 import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_example.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
@@ -149,6 +152,40 @@ void main() {
     expect(flameGame.score, 1234);
     expect(flameGame.tube, same(Tubes.diamond));
     expectBars(tester, 'Tube Runner', flameGame, renderer: 'Flame');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Rock Storm runs on its own, paused while the dialog shows, '
+      'which switches its renderer, starting afresh', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1000, 700)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const RockStormApp(sound: false));
+    await pumpFrames(tester, 30);
+    expect(find.byType(Widgetbook), findsNothing);
+    final game = gameOf<RockStormExample>(tester);
+    expect(game.isLoaded, isTrue);
+    expect(game.sound, isFalse);
+    expectBars(tester, 'Rock Storm', game);
+    // Rock Storm draws no SVGs, so Flame SVG shows Flame.
+    await pick(
+      tester,
+      'Flame',
+      then: () async {
+        expect(game.isPaused, isTrue);
+        expect(
+          tester.widget<SettingSwitch>(find.byType(SettingSwitch)).value,
+          isFalse,
+        );
+      },
+    );
+    final flameGame = gameOf<RockStormExample>(tester);
+    expect(flameGame, isNot(same(game)));
+    expect(flameGame.isLoaded, isTrue);
+    expect(flameGame.isPaused, isFalse);
+    expect(flameGame.sound, isFalse);
+    expectBars(tester, 'Rock Storm', flameGame, renderer: 'Flame');
     await tester.pumpWidget(const SizedBox());
   });
 }

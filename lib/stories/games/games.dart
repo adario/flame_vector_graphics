@@ -388,6 +388,9 @@ class const RockStormStory({
 
   /// Whether the game plays its sounds.
   final bool sound = true,
+
+  /// How many lines tall the status bar is.
+  final int statusLines = 2,
   super.key,
 }) extends StatelessWidget {
   @override
@@ -399,6 +402,7 @@ class const RockStormStory({
       update: (game) => game.sound = sound,
       zoom: zoom,
       speed: speed,
+      statusLines: statusLines,
     );
   }
 }

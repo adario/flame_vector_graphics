@@ -26,6 +26,9 @@ import 'package:flame_vector_graphics/stories/games/revolute_pinball/components/
 import 'package:flame_vector_graphics/stories/games/revolute_pinball/components/flipper_component.dart';
 import 'package:flame_vector_graphics/stories/games/revolute_pinball/components/guide_component.dart';
 import 'package:flame_vector_graphics/stories/games/revolute_pinball/revolute_pinball_example.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/components/storm_bodies.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/rock_storm_example.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/storm_shapes.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,6 +81,11 @@ void main() {
         statusLines: 0,
       );
     }(),
+    'rock_storm': RockStormStory(
+      renderer: renderer,
+      sound: false,
+      statusLines: 0,
+    ),
   };
 
   final folder = Directory.systemTemp.createTempSync('app_icons_');
@@ -154,6 +162,18 @@ const _wheelDrop = 0.23;
 /// flippers.
 const _pinballZoom = 2.0;
 
+/// The rocks in Rock Storm's icon: their sizes, outline variants, and places
+/// in units of the arena's half width and height, between the bumpers.
+const _iconRocks = [
+  (size: RockSize.large, variant: 0, at: Offset(0, -0.62)),
+  (size: RockSize.large, variant: 1, at: Offset(0.72, 0.1)),
+  (size: RockSize.large, variant: 2, at: Offset(-0.7, -0.05)),
+  (size: RockSize.medium, variant: 3, at: Offset(0.25, 0.6)),
+  (size: RockSize.medium, variant: 4, at: Offset(-0.3, 0.72)),
+  (size: RockSize.small, variant: 5, at: Offset(0.35, -0.3)),
+  (size: RockSize.small, variant: 0, at: Offset(-0.3, -0.35)),
+];
+
 /// Readies [game] for its icon as soon as its GameWidget is built, while the
 /// game loads.
 void _prepare(StoryGame game) {
@@ -162,11 +182,33 @@ void _prepare(StoryGame game) {
   }
 }
 
-/// Stages [game]'s icon, once its world has stopped at READY: the pinball's
-/// flippers and guides go up, so that the icon shows them whole, its wheel
-/// down, closer to them, and its buckets go. Then the camera zooms in on the
-/// wheel and the flippers.
+/// Stages [game]'s icon, once its world has stopped at READY.
+///
+/// Rock Storm gets a few rocks, and its camera centers the arena, without
+/// the HUD's band.
+///
+/// The pinball's flippers and guides go up, so that the icon shows them
+/// whole, its wheel down, closer to them, and its buckets go. Then the camera
+/// zooms in on the wheel and the flippers.
 void _stage(StoryGame game) {
+  if (game is RockStormExample) {
+    for (final rock in _iconRocks) {
+      final component = RockComponent(
+        size: rock.size,
+        variant: rock.variant,
+        start: Vector2(
+          rock.at.dx * game.halfArena.x,
+          rock.at.dy * game.halfArena.y,
+        ),
+        velocity: Vector2.zero(),
+        spin: 0,
+      );
+      game.rocks.add(component);
+      game.world.add(component);
+    }
+    game.camera.viewfinder.position = Vector2.zero();
+    return;
+  }
   if (game is! RevolutePinballExample) {
     return;
   }

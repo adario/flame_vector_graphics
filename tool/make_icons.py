@@ -12,6 +12,11 @@ such as tube_runner.png:
 
   python3 -I tool/make_icons.py --from <folder>
 
+With the names of some games, only they get icons, and only their
+screenshots are taken or needed:
+
+  python3 -I tool/make_icons.py rock_storm
+
 Each game gets:
 - on iOS, the screenshot, at every size of the example's icon set, in
   ios/Runner/Assets.xcassets/AppIconTubeRunner.appiconset;
@@ -38,6 +43,7 @@ GAMES = {
     'tube_shooter': 'TubeShooter',
     'revolute_pinball': 'RevolutePinball',
     'tube_runner': 'TubeRunner',
+    'rock_storm': 'RockStorm',
 }
 
 EXAMPLE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -73,9 +79,12 @@ def magick(*args):
                    check=True)
 
 
-def capture():
-    """Runs the test that takes the screenshots, and returns their folder."""
+def capture(games):
+    """Runs the test that takes games' screenshots, and returns their
+    folder."""
     command = ['flutter', 'test', TEST, '-d', 'macos']
+    if len(games) < len(GAMES):
+        command += ['--name', 'captures (%s)$' % '|'.join(games)]
     print(' '.join(command), flush=True)
     result = subprocess.run(command, cwd=EXAMPLE, capture_output=True,
                             text=True)
@@ -84,9 +93,9 @@ def capture():
     if result.returncode != 0:
         sys.exit('%s failed' % TEST)
     paths = re.findall(r'^ICON (.+\.png) ', result.stdout, re.MULTILINE)
-    if len(paths) != len(GAMES):
+    if len(paths) != len(games):
         sys.exit('%s printed %d screenshots, not %d' %
-                 (TEST, len(paths), len(GAMES)))
+                 (TEST, len(paths), len(games)))
     return os.path.dirname(paths[0])
 
 
@@ -162,6 +171,9 @@ def android_icons(game, screenshot):
 def main():
     parser = argparse.ArgumentParser(
         description='Makes the standalone games\' app icons.')
+    parser.add_argument('games', nargs='*', choices=GAMES, metavar='GAME',
+                        help='make only these games\' icons, of %s' %
+                        ', '.join(GAMES))
     parser.add_argument('--from', dest='source', metavar='FOLDER',
                         help='make them from the screenshots in FOLDER, '
                         'instead of taking them')
@@ -171,9 +183,12 @@ def main():
     if args.source is None and sys.platform != 'darwin':
         sys.exit('The screenshots are taken on macOS only: use --from')
 
-    source = args.source or capture()
+    # In GAMES' order, once each.
+    games = [game for game in GAMES if game in args.games] or list(GAMES)
+    source = args.source or capture(games)
     with tempfile.TemporaryDirectory() as temp:
-        for game, file_name in GAMES.items():
+        for game in games:
+            file_name = GAMES[game]
             screenshot = os.path.join(source, game + '.png')
             if not os.path.isfile(screenshot):
                 sys.exit('No screenshot at %s' % screenshot)

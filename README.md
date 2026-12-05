@@ -25,7 +25,7 @@ the canvas renderer.
 
 ## Games on their own
 
-Three games also run on their own, outside the Widgetbook and without the status bar. A settings button in the top
+Four games also run on their own, outside the Widgetbook and without the status bar. A settings button in the top
 right corner opens a dialog with the renderer and the game's knobs, except Zoom and Speed. The game pauses while the
 dialog shows, and goes on with the new settings once it closes.
 
@@ -34,6 +34,7 @@ dialog shows, and goes on with the new settings once it closes.
   its Square setting, off at first, narrows the table to the window's height.
 - Tube Runner: `flutter run -t lib/main_tube_runner.dart`. It's a prototype of an endless runner on Tube Shooter's
   tubes, which only runs on its own.
+- Rock Storm: `flutter run -t lib/main_rock_storm.dart`. Its dialog has only the renderer and the sound.
 
 `tool/build_standalone.py` builds one of them for Android (an APK), iOS, macOS or the web, in debug, profile or release
 mode, and opens the folder with the built app once it's done. For instance:
