@@ -99,7 +99,9 @@ void main() {
     expect(game.rocks, hasLength(before - 1));
   });
 
-  testWidgets('only shots score', (tester) async {
+  testWidgets('only shots score, and points bring no extra life', (
+    tester,
+  ) async {
     final game = await pumpGame(tester);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
@@ -109,6 +111,7 @@ void main() {
     expect(game.score, 0);
     game.destroyRock(game.rocks.first, push: Vector2(10, 0), multiplier: 1000);
     expect(game.score, 1000 * RockSize.large.score);
+    expect(game.lives, RockStormExample.startLives);
   });
 
   testWidgets('a rock takes its size in hits off a ring segment', (

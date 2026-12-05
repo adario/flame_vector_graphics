@@ -66,7 +66,8 @@ abstract class RockStormExample({required super.status, math.Random? random})
     Cinematronics' Star Castle (1980). The castle pulls the rocks of
     Atari's Asteroids (1979) toward it, and they orbit, bounce off each
     other, the arena's walls and its pinball bumpers, and wear the ring
-    down, the big ones faster. A rock that reaches the core costs a life.
+    down, the big ones faster. A rock that reaches the core costs a life,
+    and there are no extra lives.
 
     The ship aims at the mouse, and fires while a button or a finger is
     down. On a phone, a finger turns it as much as it goes round the
@@ -199,9 +200,6 @@ abstract class RockStormExample({required super.status, math.Random? random})
   int score = 0;
   int lives = startLives;
   static const startLives = 3;
-
-  /// A life more every [extraLife] points.
-  static const extraLife = 10000;
 
   /// The wave being played, from 1, or 0 at READY.
   int wave = 0;
@@ -352,7 +350,6 @@ abstract class RockStormExample({required super.status, math.Random? random})
       shots.clear();
       score = 0;
       lives = startLives;
-      _nextLife = extraLife;
       wave = 0;
       _shield = 0;
       _waveDelay = null;
@@ -448,17 +445,11 @@ abstract class RockStormExample({required super.status, math.Random? random})
     world.add(rock);
   }
 
-  int _nextLife = extraLife;
-
   void _addScore(int points) {
     if (state != StormState.playing) {
       return;
     }
     score += points;
-    if (score >= _nextLife) {
-      _nextLife += extraLife;
-      lives++;
-    }
   }
 
   /// How fast the two halves of a split rock fly apart, in meters a second.
