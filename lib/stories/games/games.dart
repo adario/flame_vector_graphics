@@ -68,35 +68,35 @@ WidgetbookComponent gamesStories() {
         codeLink: baseLink('games/tube_shooter'),
         info: TubeShooterExample.description,
       ),
-      ExampleUseCase(
-        name: 'Tube Runner',
-        builder: (context) {
-          // With Flame SVG, Flame's own components draw its paths.
-          final renderer = rendererKnob(context, svgs: false);
-          final tube = context.knobs.object.dropdown(
-            label: 'Tube',
-            options: TubeRunnerExample.tubes,
-            initialOption: Tubes.hexagon,
-            labelBuilder: (tube) => tube.name,
-          );
-          final sound = context.knobs.boolean(
-            label: 'Sound',
-            initialValue: true,
-          );
-          return TubeRunnerStory(
-            renderer: renderer,
-            tube: tube,
-            // Off: the game uses the default stars.
-            // stars: starsKnob(context),
-            sound: sound,
-            flightSpeed: flightSpeedKnob(context),
-            zoom: zoomKnob(context),
-            speed: speedKnob(context),
-          );
-        },
-        codeLink: baseLink('games/tube_runner'),
-        info: TubeRunnerExample.description,
-      ),
+      // ExampleUseCase(
+      //   name: 'Tube Runner',
+      //   builder: (context) {
+      //     // With Flame SVG, Flame's own components draw its paths.
+      //     final renderer = rendererKnob(context, svgs: false);
+      //     final tube = context.knobs.object.dropdown(
+      //       label: 'Tube',
+      //       options: TubeRunnerExample.tubes,
+      //       initialOption: Tubes.hexagon,
+      //       labelBuilder: (tube) => tube.name,
+      //     );
+      //     final sound = context.knobs.boolean(
+      //       label: 'Sound',
+      //       initialValue: true,
+      //     );
+      //     return TubeRunnerStory(
+      //       renderer: renderer,
+      //       tube: tube,
+      //       // Off: the game uses the default stars.
+      //       // stars: starsKnob(context),
+      //       sound: sound,
+      //       flightSpeed: flightSpeedKnob(context),
+      //       zoom: zoomKnob(context),
+      //       speed: speedKnob(context),
+      //     );
+      //   },
+      //   codeLink: baseLink('games/tube_runner'),
+      //   info: TubeRunnerExample.description,
+      // ),
       ExampleUseCase(
         name: 'Revolute Pinball',
         builder: (context) {
