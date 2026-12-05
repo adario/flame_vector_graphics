@@ -66,7 +66,7 @@ abstract class RockStormExample({required super.status, math.Random? random})
     Cinematronics' Star Castle (1980). The castle pulls the rocks of
     Atari's Asteroids (1979) toward it, and they orbit, bounce off each
     other, the arena's walls and its pinball bumpers, and wear the ring
-    down. A rock that reaches the core costs a life.
+    down, the big ones faster. A rock that reaches the core costs a life.
 
     The ship aims at the mouse, and fires while a button or a finger is
     down. On a phone, a finger turns it as much as it goes round the
@@ -1033,7 +1033,7 @@ class RockStormWorld()
     }
   }
 
-  /// [rock] hit the [ring]'s segment [shape] at [speed]. A hard hit kicks the
+  /// [rock] hit the [ring]'s segment [shape] at [speed]. A fast hit kicks the
   /// rock back out, as a pinball's slingshot does.
   void _ringHit(
     RingComponent ring,
@@ -1041,13 +1041,13 @@ class RockStormWorld()
     RockComponent rock,
     double speed,
   ) {
-    if (speed >= RingComponent.hardHit && rock.isLoaded && !rock.dead) {
+    if (speed >= RingComponent.kickHit && rock.isLoaded && !rock.dead) {
       final out = rock.body.position.normalized()
         ..scale(rock.body.mass * RingComponent.kick);
       rock.body.applyLinearImpulse(out);
     }
     final angle = ring.angleOf(shape);
-    if (ring.hit(shape, speed)) {
+    if (ring.hit(shape, speed, rock.size.damage)) {
       final place = Vector2(StormShapes.ringRadius, 0)..rotate(angle);
       gameRef
         ..shatter(

@@ -4,6 +4,7 @@ import 'package:flame/components.dart' show Vector2;
 import 'package:flame_vector_graphics/commons/game_story.dart';
 import 'package:flame_vector_graphics/commons/material.dart';
 import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/components/castle_component.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/components/storm_bodies.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/rock_storm_example.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/storm_shapes.dart';
@@ -96,6 +97,26 @@ void main() {
     game.destroyRock(smallest, push: Vector2(10, 0));
     await pumpFrames(tester, 2);
     expect(game.rocks, hasLength(before - 1));
+  });
+
+  testWidgets('a rock takes its size in hits off a ring segment', (
+    tester,
+  ) async {
+    // At READY, no rocks hit the ring.
+    final game = await pumpGame(tester);
+    final ring = game.ring;
+    final shapes = ring.body.shapes;
+    const speed = RingComponent.hardHit;
+    final segments = ring.segmentsLeft;
+    expect(ring.hit(shapes[0], speed - 0.1, RockSize.large.damage), isFalse);
+    expect(ring.hit(shapes[0], speed, RockSize.large.damage), isTrue);
+    expect(ring.segmentsLeft, segments - 1);
+    expect(ring.hit(shapes[1], speed, RockSize.small.damage), isFalse);
+    // A hit right after another one does nothing.
+    expect(ring.hit(shapes[1], speed, RockSize.medium.damage), isFalse);
+    await pumpFrames(tester, 8);
+    expect(ring.hit(shapes[1], speed, RockSize.medium.damage), isTrue);
+    expect(ring.segmentsLeft, segments - 2);
   });
 
   testWidgets('spent shots leave the list, so a resize can move the rest', (

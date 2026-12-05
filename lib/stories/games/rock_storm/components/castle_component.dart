@@ -10,8 +10,8 @@ import 'package:flame_vector_graphics/stories/games/rock_storm/storm_shapes.dart
 /// segments on a turning kinematic body, as in Cinematronics' Star Castle.
 ///
 /// Rocks bounce off the segments. Each hard hit takes a segment's strength
-/// down by one, and a segment with none left is gone, leaving a gap that rocks
-/// can reach the core through. [restore] brings them all back.
+/// down by the rock's damage, and a segment with none left is gone, leaving a
+/// gap that rocks can reach the core through. [restore] brings them all back.
 class RingComponent(final double spin) extends StormBody {
   /// How many hits a segment takes.
   static const strength = 3;
@@ -25,13 +25,17 @@ class RingComponent(final double spin) extends StormBody {
 
   /// The least approach speed of a hit that weakens a segment, in meters a
   /// second.
-  static const hardHit = 3.0;
+  static const hardHit = 1.5;
 
-  /// How fast a hard hit kicks a rock back out, in meters a second.
+  /// The least approach speed of a hit that kicks a rock back out, in meters
+  /// a second.
+  static const kickHit = 3.0;
+
+  /// How fast a kick throws a rock back out, in meters a second.
   static const kick = 5.0;
 
   /// How long a weakened segment ignores more hits, in seconds.
-  static const hitCooldown = 0.3;
+  static const hitCooldown = 0.1;
 
   /// Each segment's hits left, 0 when it's gone.
   final _left = List.filled(StormShapes.ringSegments, 0);
@@ -91,15 +95,15 @@ class RingComponent(final double spin) extends StormBody {
     }
   }
 
-  /// Weakens the segment whose shape is [shape], after a hit at [speed]
-  /// meters a second, and returns whether it's now gone.
-  bool hit(Shape shape, double speed) {
+  /// Takes [damage] hits off the segment whose shape is [shape], after a hit
+  /// at [speed] meters a second, and returns whether it's now gone.
+  bool hit(Shape shape, double speed, int damage) {
     final i = shape.userData;
     if (i is! int || _left[i] == 0 || _cooldowns[i] > 0 || speed < hardHit) {
       return false;
     }
     _cooldowns[i] = hitCooldown;
-    _left[i]--;
+    _left[i] = math.max(0, _left[i] - damage);
     if (_left[i] > 0) {
       _drawings[i]!.tint(colors[_left[i] - 1]);
       return false;
