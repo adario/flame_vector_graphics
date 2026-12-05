@@ -81,6 +81,7 @@ class RingComponent(final double spin) extends StormBody {
           _drawings[i] = gameRef.drawing(
             StormShapes.segment.path,
             const Color(0xFFFFFFFF),
+            width: StormShapes.castleStroke,
           )..angle = angle,
         );
       }
@@ -161,10 +162,12 @@ class CoreComponent() extends StormBody {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    add(_core = gameRef.drawing(StormShapes.core, color));
+    const width = StormShapes.castleStroke;
+    add(_core = gameRef.drawing(StormShapes.core, color, width: width));
     ship.addAll([
-      gameRef.drawing(StormShapes.ship.path, color),
-      _flame = gameRef.drawing(StormShapes.flame, flameColor)..opacity = 0,
+      gameRef.drawing(StormShapes.ship.path, color, width: width),
+      _flame = gameRef.drawing(StormShapes.flame, flameColor, width: width)
+        ..opacity = 0,
     ]);
     add(ship);
   }

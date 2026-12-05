@@ -75,6 +75,10 @@ abstract final class StormShapes() {
   /// The width of every line, in meters.
   static const stroke = 0.22;
 
+  /// The width of the castle's lines, a little thinner: its ring's, its
+  /// core's and the ship's, in meters.
+  static const castleStroke = 0.16;
+
   /// How many outlines each rock size has.
   static const rockVariants = 6;
 
