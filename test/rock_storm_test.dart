@@ -121,6 +121,65 @@ void main() {
     expect(kept.body.position, isNot(before));
   });
 
+  testWidgets('a finger sweeping round the castle turns the ship as much', (
+    tester,
+  ) async {
+    // Tests run as on Android.
+    expect(RockStormExample.turnsBySweep, isTrue);
+    final game = await pumpGame(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await pumpFrames(tester, 2);
+    final box = game.buildContext!.findRenderObject()! as RenderBox;
+    final middle = game.camera.localToGlobal(Vector2.zero());
+    final castle = box.localToGlobal(Offset(middle.x, middle.y));
+    final start = game.core.ship.angle;
+
+    // Where the finger is at [angle] round the castle, 200 pixels away.
+    Offset round(double angle) => castle + Offset.fromDirection(angle, 200);
+
+    // Expects the ship to point at [angle], which Flame may wrap, as closely
+    // as Flame's 32-bit positions allow.
+    void expectShip(double angle) {
+      final off = game.core.ship.angle - angle;
+      expect(math.sin(off), closeTo(0, 1e-4));
+      expect(math.cos(off), closeTo(1, 1e-4));
+    }
+
+    // The ship points up: a finger below the castle doesn't turn it down.
+    final gesture = await tester.startGesture(round(math.pi / 2));
+    await pumpFrames(tester, 2);
+    expectShip(start);
+    // Sweeps the finger [eighths] of a turn round the castle, clockwise or,
+    // if negative, anticlockwise, from [from], and lets a frame go.
+    Future<double> sweep(double from, int eighths) async {
+      for (var i = 1; i <= eighths.abs(); i++) {
+        await gesture.moveTo(round(from + eighths.sign * i * math.pi / 4));
+      }
+      await pumpFrames(tester, 1);
+      return from + eighths * math.pi / 4;
+    }
+
+    // Each quarter clockwise turns the ship a quarter, right away, keeping
+    // its angle to the finger, and the whole turn once, back to where it
+    // was.
+    var at = await sweep(math.pi / 2, 2);
+    expectShip(start + math.pi / 2);
+    at = await sweep(at, 2);
+    expectShip(start + math.pi);
+    at = await sweep(at, 4);
+    expectShip(start);
+    // Turning back turns the ship back, without a jump.
+    at = await sweep(at, -1);
+    expectShip(start - math.pi / 4);
+    // Across the castle's middle, the finger doesn't turn the ship.
+    await gesture.moveTo(castle + const Offset(0, -10));
+    await gesture.moveTo(round(at + math.pi));
+    await pumpFrames(tester, 1);
+    await gesture.up();
+    expectShip(start - math.pi / 4);
+  });
+
   testWidgets('rocks at the core end the game, and a key starts a new one', (
     tester,
   ) async {

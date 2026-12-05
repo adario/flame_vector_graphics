@@ -68,9 +68,10 @@ abstract class RockStormExample({required super.status, math.Random? random})
     other, the arena's walls and its pinball bumpers, and wear the ring
     down. A rock that reaches the core costs a life.
 
-    The ship aims at the mouse, or at a finger, and fires while a button or
-    a finger is down. Left and Right, or A and D, turn it, and the space bar
-    fires. Shots bounce off the walls and the bumpers twice, and each bounce
+    The ship aims at the mouse, and fires while a button or a finger is
+    down. On a phone, a finger turns it as much as it goes round the
+    castle. Left and Right, or A and D, turn it, and the space bar fires.
+    Shots bounce off the walls and the bumpers twice, and each bounce
     multiplies the score of the rock they hit. A shot splits a rock in two
     smaller ones, until the smallest shatter. A rock that hits a bumper
     scores 10. When a wave's rocks are gone, the ring comes back whole and
@@ -662,6 +663,29 @@ abstract class RockStormExample({required super.status, math.Random? random})
   static const _aimTurn = 14.0;
   static const _keyTurn = 4.5;
 
+  /// Whether a finger turns the ship as much as it sweeps round the castle,
+  /// as on Android and iOS, instead of aiming the ship at it.
+  ///
+  /// The ship keeps its angle to the finger, so that it doesn't jump when
+  /// the finger goes down, and a sweep all round turns it back to where it
+  /// was. It follows where the finger is, not the way that it goes, so that
+  /// it doesn't jump when the finger turns back either.
+  static bool get turnsBySweep => switch (defaultTargetPlatform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
+
+  /// How close to the castle a finger that [turnsBySweep] stops turning the
+  /// ship, in logical pixels.
+  ///
+  /// That close, small moves swing the finger's angle round the castle too
+  /// much.
+  static const sweepHole = 40.0;
+
+  /// The angle of each finger round the castle when it last moved outside
+  /// [sweepHole].
+  final _sweeps = <int, double>{};
+
   /// The seconds between shots.
   static const _firePeriod = 0.12;
   double _fireWait = 0;
@@ -671,6 +695,22 @@ abstract class RockStormExample({required super.status, math.Random? random})
     if (at.length2 > 0.01) {
       _aimAngle = math.atan2(at.y, at.x);
     }
+  }
+
+  /// Turns the ship right away as much as finger [pointer], now at
+  /// [canvasPosition], swept round the castle since it last moved.
+  void _turnBySweep(int pointer, Vector2 canvasPosition) {
+    final at = canvasPosition - camera.localToGlobal(Vector2.zero());
+    if (at.length < sweepHole) {
+      _sweeps.remove(pointer);
+      return;
+    }
+    final angle = math.atan2(at.y, at.x);
+    if (_sweeps[pointer] case final last?) {
+      _aimAngle = null;
+      _shipAngle += (angle - last + math.pi) % (2 * math.pi) - math.pi;
+    }
+    _sweeps[pointer] = angle;
   }
 
   bool get isFiring =>
@@ -864,9 +904,14 @@ abstract class RockStormExample({required super.status, math.Random? random})
   @override
   void onDragStart(DragStartEvent event) {
     super.onDragStart(event);
+    if (turnsBySweep) {
+      _turnBySweep(event.pointerId, event.canvasPosition);
+    }
     if (state == StormState.playing) {
       _firePointers.add(event.pointerId);
-      _aimAt(event.canvasPosition);
+      if (!turnsBySweep) {
+        _aimAt(event.canvasPosition);
+      }
     } else {
       _waitPointers.add(event.pointerId);
     }
@@ -875,13 +920,19 @@ abstract class RockStormExample({required super.status, math.Random? random})
   @override
   void onDragUpdate(DragUpdateEvent event) {
     super.onDragUpdate(event);
-    // Flame's end position adds the move a second time.
-    _aimAt(event.canvasStartPosition);
+    // Where the finger is now: Flame's end position adds the move a second
+    // time.
+    if (turnsBySweep) {
+      _turnBySweep(event.pointerId, event.canvasStartPosition);
+    } else {
+      _aimAt(event.canvasStartPosition);
+    }
   }
 
   @override
   void onDragEnd(DragEndEvent event) {
     super.onDragEnd(event);
+    _sweeps.remove(event.pointerId);
     _firePointers.remove(event.pointerId);
     if (_waitPointers.remove(event.pointerId)) {
       _start();
@@ -891,6 +942,7 @@ abstract class RockStormExample({required super.status, math.Random? random})
   @override
   void onDragCancel(DragCancelEvent event) {
     super.onDragCancel(event);
+    _sweeps.remove(event.pointerId);
     _firePointers.remove(event.pointerId);
     _waitPointers.remove(event.pointerId);
   }
