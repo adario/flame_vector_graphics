@@ -72,7 +72,7 @@ Its options:
 Every use case has a Renderer knob (see [Svg Renderers](#svg--svg-renderers)) and a status bar under the game. They also
 share these knobs:
 
-- **Zoom**: the camera's zoom, from 0.25× to 5×.
+- **Zoom**: the camera's zoom, from 1× to 5×.
 - **Speed**: the game's speed, from 0, which stands still, to 2×.
 - **Cache mode** and **Cache size**: flame_svg's image cache, shown with Flame SVG only. Tube Shooter, which draws no
   SVGs, doesn't have them.

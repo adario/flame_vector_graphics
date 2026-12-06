@@ -29,16 +29,16 @@ SvgRenderer rendererKnob(BuildContext context, {bool svgs = true}) {
       : renderer;
 }
 
-/// The range of the Zoom knob, which the standalone games' settings share.
-const zoomRange = (min: 0.25, max: 5.0);
+/// The range of the Zoom knob.
+const zoomRange = (min: 1.0, max: 5.0);
 
-/// The range of the Speed knob, which the standalone games' settings share.
+/// The range of the Speed knob.
 const speedRange = (min: 0.0, max: 2.0);
 
 /// The range of the Flight speed knob, which Tube Runner's settings share.
 const flightSpeedRange = (min: 0.5, max: 2.0);
 
-/// Returns the Zoom knob: the camera's zoom, from 0.25 to 5, on a continuous
+/// Returns the Zoom knob: the camera's zoom, from 1 to 5, on a continuous
 /// slider.
 double zoomKnob(BuildContext context) => context.knobs.onKnobAdded(
   _SliderKnob(
