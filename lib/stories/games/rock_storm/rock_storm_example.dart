@@ -97,9 +97,31 @@ abstract class RockStormExample({
   /// The snapshot that the game continues from, if any.
   final RockStormSnapshot? _from = from;
 
-  /// The glow of the lines, 3 times as wide as the lines, where the renderer
-  /// draws it.
-  static const lineGlow = VectorRasterizerGlow.widths(3);
+  /// The lines' glow by default: 2.5 times as wide as the lines, at 0.75 of
+  /// their alpha.
+  static const defaultGlow = VectorRasterizerGlow.widths(2.5, strength: 0.75);
+
+  /// The glow of the lines, where the renderer draws it, or null for none.
+  ///
+  /// Setting it also changes the glow of the lines already drawn.
+  VectorRasterizerGlow? get lineGlow => _lineGlow;
+  VectorRasterizerGlow? _lineGlow = defaultGlow;
+
+  set lineGlow(VectorRasterizerGlow? value) {
+    if (value == _lineGlow) {
+      return;
+    }
+    _lineGlow = value;
+    for (final component
+        in descendants().whereType<RasterizerPathComponent>()) {
+      if (_glowing[component] ?? false) {
+        component.glow = value;
+      }
+    }
+  }
+
+  /// Marks the drawings whose lines glow with [lineGlow].
+  static final _glowing = Expando<bool>();
 
   /// Whether the renderer draws the lines' glow, as the mesh renderer does.
   bool get rendererGlows => false;
@@ -139,7 +161,8 @@ abstract class RockStormExample({
     bool glow = true,
   }) {
     final bounds = path.getBounds();
-    return pathComponent(
+    final glows = glow && rendererGlows;
+    final component = pathComponent(
       path,
       Paint()
         ..style = PaintingStyle.stroke
@@ -152,8 +175,12 @@ abstract class RockStormExample({
       ),
       // At a device pixel ratio of up to 3, zoomed in by up to 1.5.
       maxSize: 4.5 * metersToPixels * math.max(bounds.width, bounds.height),
-      glow: glow && rendererGlows ? lineGlow : null,
+      glow: glows ? lineGlow : null,
     );
+    if (glows) {
+      _glowing[component] = true;
+    }
+    return component;
   }
 
   @override

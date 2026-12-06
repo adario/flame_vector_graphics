@@ -13,6 +13,8 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.da
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart'
+    show VectorRasterizerGlow;
 import 'package:widgetbook/widgetbook.dart';
 
 WidgetbookComponent gamesStories() {
@@ -124,10 +126,32 @@ WidgetbookComponent gamesStories() {
         builder: (context) {
           // With Flame SVG, Flame's own components draw its paths.
           final renderer = rendererKnob(context, svgs: false);
+          // Only the mesh renderer draws the glow.
+          final glows = renderer == SvgRenderer.rasterizer;
           return RockStormStory(
             renderer: renderer,
             zoom: zoomKnob(context),
             speed: speedKnob(context),
+            glow: glows && context.knobs.boolean(label: 'Glow'),
+            // Off: the game uses the default glow width and strength.
+            // glowWidth: glows
+            //     ? sliderKnob(
+            //         context,
+            //         label: 'Glow width',
+            //         initialValue: 2.5,
+            //         min: 0,
+            //         max: 8,
+            //       )
+            //     : 2.5,
+            // glowStrength: glows
+            //     ? sliderKnob(
+            //         context,
+            //         label: 'Glow strength',
+            //         initialValue: 0.75,
+            //         min: 0,
+            //         max: 1,
+            //       )
+            //     : 0.75,
           );
         },
         codeLink: baseLink('games/rock_storm'),
@@ -389,18 +413,34 @@ class const RockStormStory({
   /// Whether the game plays its sounds.
   final bool sound = true,
 
+  /// Whether the lines glow, where the renderer draws the glow.
+  final bool glow = true,
+
+  /// How far the lines' glow reaches, in line widths.
+  final double glowWidth = 2.5,
+
+  /// The glow's strength, from 0 to 1.
+  final double glowStrength = 0.75,
+
   /// How many lines tall the status bar is.
   final int statusLines = 2,
   super.key,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final glow = this.glow
+        ? VectorRasterizerGlow.widths(glowWidth, strength: glowStrength)
+        : null;
     return GameStory<RockStormExample, RockStormSnapshot>(
       renderer: renderer,
       create: (status, from) =>
-          RockStormExample.of(renderer, status, from: from)..sound = sound,
+          RockStormExample.of(renderer, status, from: from)
+            ..sound = sound
+            ..lineGlow = glow,
       snapshot: (game) => game.snapshot,
-      update: (game) => game.sound = sound,
+      update: (game) => game
+        ..sound = sound
+        ..lineGlow = glow,
       zoom: zoom,
       speed: speed,
       statusLines: statusLines,

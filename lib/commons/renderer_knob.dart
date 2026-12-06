@@ -75,6 +75,24 @@ double flightSpeedKnob(BuildContext context) => context.knobs.onKnobAdded(
   ),
 )!;
 
+/// Returns a continuous slider knob from [min] to [max], like [zoomKnob]'s,
+/// with a button that resets it to [initialValue].
+double sliderKnob(
+  BuildContext context, {
+  required String label,
+  required double initialValue,
+  required double min,
+  required double max,
+}) => context.knobs.onKnobAdded(
+  _SliderKnob(
+    label: label,
+    initialValue: initialValue,
+    min: min,
+    max: max,
+    reset: initialValue,
+  ),
+)!;
+
 /// Returns the Stars knob: how many stars Tube Shooter and Tube Runner show,
 /// from 0 to 1000 in steps of 20, starting at 500.
 int starsKnob(BuildContext context) => intSliderKnob(
