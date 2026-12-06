@@ -777,7 +777,10 @@ abstract class RevolutePinballExample({
   @override
   void update(double dt) {
     super.update(dt);
-    _sinceDrop += dt;
+    // The game's clocks run at the world's speed, so that they stand still
+    // with it.
+    final worldDt = dt * world.timeScale;
+    _sinceDrop += worldDt;
     _sounds?.nextFrame();
     _trails.removeWhere((_, trail) => trail.over);
     scored.removeWhere((body) => body.isRemoved);
@@ -809,7 +812,7 @@ abstract class RevolutePinballExample({
     }
     if (_over) {
       for (final bucket in _buckets) {
-        bucket.finishEmptying(dt);
+        bucket.finishEmptying(worldDt);
       }
       return;
     }
@@ -817,14 +820,16 @@ abstract class RevolutePinballExample({
     // share the list.
     final bodies = [...svgBodies, ...balls];
     for (final bucket in _buckets) {
-      bucket.track(bodies, dt);
+      bucket.track(bodies, worldDt);
     }
     if (_started && _energy < 0.005) {
       play(PinballSound.over);
       _endGame();
       return;
     }
-    final done = [for (final body in _current.keys.toList()) _done(body, dt)];
+    final done = [
+      for (final body in _current.keys.toList()) _done(body, worldDt),
+    ];
     if (_started &&
         !done.contains(false) &&
         svgBodies.length + balls.length + _dropped <= _maxBodies) {

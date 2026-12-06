@@ -267,6 +267,26 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets("a bucket's clock stands still at speed 0", (tester) async {
+    final game = await pumpGame(tester);
+    final bucket = partsOf<BucketComponent>(game).first;
+    final ball = Ball(
+      bucket.inner.center.toVector2(),
+      Vector2.zero(),
+      radius: 1,
+      color: ExampleColors.slate,
+    );
+    game.addBody(ball);
+    await pumpFrames(tester, 10);
+    game.speed = 0;
+    await pumpFrames(tester, 200);
+    expect(bucket.counts(ball), isFalse);
+    game.speed = 1;
+    await pumpFrames(tester, 70);
+    expect(bucket.counts(ball), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets("a bucket emptying kicks the other's bodies up and out", (
     tester,
   ) async {
