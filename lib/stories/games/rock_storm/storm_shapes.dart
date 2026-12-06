@@ -7,8 +7,8 @@ import 'package:flame_vector_graphics/commons/forge2d.dart';
 /// A rock's size class: its radius in meters, its score, the hits that it
 /// takes off a ring segment, and what it splits into.
 enum RockSize(final double radius, final int score, final int damage) {
-  large(3.2, 20, 3),
-  medium(1.8, 50, 2),
+  large(3.2, 20, 2),
+  medium(1.8, 50, 1),
   small(1.0, 100, 1);
 
   /// The size it splits into, or null for the smallest.

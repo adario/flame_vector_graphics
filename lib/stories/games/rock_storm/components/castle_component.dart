@@ -25,7 +25,7 @@ class RingComponent(final double spin) extends StormBody {
 
   /// The least approach speed of a hit that weakens a segment, in meters a
   /// second.
-  static const hardHit = 1.5;
+  static const hardHit = 2.5;
 
   /// The least approach speed of a hit that kicks a rock back out, in meters
   /// a second.

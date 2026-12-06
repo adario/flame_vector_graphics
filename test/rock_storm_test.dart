@@ -124,14 +124,12 @@ void main() {
     const speed = RingComponent.hardHit;
     final segments = ring.segmentsLeft;
     expect(ring.hit(shapes[0], speed - 0.1, RockSize.large.damage), isFalse);
-    expect(ring.hit(shapes[0], speed, RockSize.large.damage), isTrue);
-    expect(ring.segmentsLeft, segments - 1);
-    expect(ring.hit(shapes[1], speed, RockSize.small.damage), isFalse);
+    expect(ring.hit(shapes[0], speed, RockSize.large.damage), isFalse);
     // A hit right after another one does nothing.
-    expect(ring.hit(shapes[1], speed, RockSize.medium.damage), isFalse);
+    expect(ring.hit(shapes[0], speed, RockSize.small.damage), isFalse);
     await pumpFrames(tester, 8);
-    expect(ring.hit(shapes[1], speed, RockSize.medium.damage), isTrue);
-    expect(ring.segmentsLeft, segments - 2);
+    expect(ring.hit(shapes[0], speed, RockSize.small.damage), isTrue);
+    expect(ring.segmentsLeft, segments - 1);
   });
 
   testWidgets('spent shots leave the list, so a resize can move the rest', (
