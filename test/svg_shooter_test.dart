@@ -365,6 +365,29 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a drag moves the player only while the world moves', (
+    tester,
+  ) async {
+    final game = await pumpGame(tester, SvgRenderer.rasterizer);
+    stopWaves(game);
+    await tester.pumpWidget(story(SvgRenderer.rasterizer, speed: 0));
+    final player = game.player;
+    final start = player.position.clone();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byWidgetPredicate((w) => w is GameWidget)),
+    );
+    await gesture.moveBy(const Offset(40, 20));
+    await tester.pump();
+    expect(player.position, start);
+
+    await tester.pumpWidget(story(SvgRenderer.rasterizer));
+    await gesture.moveBy(const Offset(40, 20));
+    await tester.pump();
+    expect(player.position, start + Vector2(40, 20));
+    await gesture.up();
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets("the player is in its SVG's orange, and its missiles in a "
       'lighter one, neither tinted', (tester) async {
     // These are the files' only colours, wherever the files set them.

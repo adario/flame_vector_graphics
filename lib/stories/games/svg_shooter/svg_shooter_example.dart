@@ -316,10 +316,12 @@ abstract class SvgShooterExample({
   }
 
   /// Moves the player by the drag's distance in world units, so that it
-  /// follows the finger at any zoom. A destroyed player doesn't move.
+  /// follows the finger at any zoom. A destroyed player doesn't move, nor
+  /// does a player in a world that stands still, where it could run into an
+  /// enemy that can't get out of the way.
   @override
   void onDragUpdate(DragUpdateEvent event) {
-    if (!player.isDestroyed) {
+    if (!player.isDestroyed && world.timeScale > 0) {
       player.position.addScaled(event.canvasDelta, 1 / camera.viewfinder.zoom);
     }
     super.onDragUpdate(event);
