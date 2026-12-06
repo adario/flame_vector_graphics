@@ -67,12 +67,16 @@ final levels = [
   ),
   StormLevel(
     name: 'HEXAGON',
-    arena: _polygon(6),
+    // Stretched so that its flat top and bottom reach the arena's edges.
+    arena: [
+      for (final point in _polygon(6))
+        point.scale(1, 1 / math.sin(math.pi / 3)),
+    ],
     bumpers: const [
       Offset(-0.55, 0),
       Offset(0.55, 0),
-      Offset(0, -0.6),
-      Offset(0, 0.6),
+      Offset(0, -0.75),
+      Offset(0, 0.75),
     ],
     color: const Color(0xFFA78BFA),
     rocks: 5,
