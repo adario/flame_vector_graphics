@@ -128,6 +128,10 @@ abstract class TubeHost({required super.status, math.Random? random})
   /// Whether the player can move the ship.
   bool get canMove;
 
+  /// Whether drags, circles and scrolls move the ship: when it [canMove] and
+  /// the world moves, as held keys move it only then.
+  bool get _inputMoves => canMove && world.timeScale > 0;
+
   /// Whether the game waits for the player at READY or Game Over, so that a
   /// tap ends the wait instead of firing.
   bool get isWaiting;
@@ -573,7 +577,7 @@ abstract class TubeHost({required super.status, math.Random? random})
       // Where the finger is now. Flame's end position adds the move to
       // Flutter's position a second time, but Flutter's already includes it.
       _circle(event.pointerId, event.canvasStartPosition);
-    } else if (canMove) {
+    } else if (_inputMoves) {
       moveShipBy(delta.x / dragPerLane);
     }
     final drag = _drags[event.pointerId];
@@ -632,7 +636,7 @@ abstract class TubeHost({required super.status, math.Random? random})
     }
     final raw = math.atan2(at.y, at.x);
     final circling = _circlings[pointer];
-    if (circling == null || !canMove) {
+    if (circling == null || !_inputMoves) {
       final ship = _stepAngles[shipStep % _stepAngles.length];
       final angle = ship + _turnOf(raw - ship);
       _circlings[pointer] = (angle: angle, gap: ship - angle);
@@ -728,7 +732,7 @@ abstract class TubeHost({required super.status, math.Random? random})
   @override
   void onScroll(ScrollEvent event) {
     final delta = event.raw.scrollDelta;
-    if (canMove) {
+    if (_inputMoves) {
       if (delta.dy != 0) {
         moveShipBy(-delta.dy.sign);
       } else if (delta.dx != 0) {

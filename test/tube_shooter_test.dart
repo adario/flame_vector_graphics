@@ -698,6 +698,58 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('at speed 0, a finger circling, a drag and a scroll leave the '
+      'ship where it is, and a drag moves it again at speed 1', (
+    tester,
+  ) async {
+    final game = await playing(tester);
+    final player = game.shooter.player;
+    final step = player.step;
+    game.speed = 0;
+
+    // A finger sweeping 90 degrees round the tube, as on a phone.
+    final centre = nearEndCentreOf(tester, game);
+    final from = math.atan2(player.position.y, player.position.x);
+    Offset at(double degrees) =>
+        centre + Offset.fromDirection(from - degrees * math.pi / 180, 150);
+    final finger = await tester.startGesture(at(0));
+    await tester.pump();
+    for (var degrees = 3.0; degrees <= 90; degrees += 3) {
+      await finger.moveTo(at(degrees));
+      await tester.pump();
+    }
+    await finger.up();
+    expect(player.step, step);
+
+    // A drag of 80 logical pixels, two lanes on a desktop.
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    final center = tester.getCenter(
+      find.byType(GameWidget<TubeShooterExample>),
+    );
+    Future<void> drag() async {
+      final gesture = await tester.startGesture(center);
+      await tester.pump();
+      await gesture.moveBy(const Offset(80, 0));
+      await tester.pump();
+      await gesture.up();
+    }
+
+    await drag();
+    expect(player.step, step);
+
+    final pointer = TestPointer(1, ui.PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(pointer.hover(center));
+    await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
+    await tester.pump();
+    expect(player.step, step);
+
+    game.speed = 1;
+    await drag();
+    expect(player.step, isNot(step));
+    await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('shots cross the tube down the ship lane, 8 at most', (
     tester,
   ) async {
