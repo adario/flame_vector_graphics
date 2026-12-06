@@ -154,8 +154,8 @@ abstract class RockStormExample({required super.status, math.Random? random})
 
   // Layout.
 
-  /// The HUD's cap height, and the height of its band under the arena, in
-  /// logical pixels.
+  /// The HUD's cap height, and the height of its band at the bottom, over the
+  /// arena's lower edge, in logical pixels.
   static const hudCap = 12.0;
   static const hudBand =
       2 * StoryGame.hudMargin + (1 + VectorTextComponent.lineSpacing) * hudCap;
@@ -176,22 +176,22 @@ abstract class RockStormExample({required super.status, math.Random? random})
   /// Half the arena's width and height, in meters.
   final halfArena = Vector2.all(arenaShort / 2);
 
-  /// Fits the arena in the game above the HUD's band.
+  /// Fits the arena in the whole game, under the HUD's band, at the zoom
+  /// that fits it above the band.
   void _fit(Vector2 size) {
     final width = math.max(1.0, size.x - 2 * _gap);
-    final height = math.max(1.0, size.y - hudBand - 2 * _gap);
-    final short = math.min(width, height);
+    final above = math.max(1.0, size.y - hudBand - 2 * _gap);
+    final short = math.min(width, above);
     metersToPixels =
         short / (short / _minZoom).clamp(minArenaShort, arenaShort);
     final x = width / 2 / metersToPixels;
-    final y = height / 2 / metersToPixels;
+    final y = math.max(1.0, size.y - 2 * _gap) / 2 / metersToPixels;
     halfArena.setValues(
       math.min(x, _maxAspect * y),
       math.min(y, _maxAspect * x),
     );
-    // The arena's middle is the world's origin, in the middle of the game
-    // above the band.
-    camera.viewfinder.position = Vector2(0, hudBand / 2 / metersToPixels);
+    // The arena's middle is the world's origin, in the middle of the game.
+    camera.viewfinder.position = Vector2.zero();
   }
 
   // Game state.
@@ -677,7 +677,7 @@ abstract class RockStormExample({required super.status, math.Random? random})
   final _sweeps = <int, double>{};
 
   /// The seconds between shots.
-  static const _firePeriod = 0.12;
+  static const _firePeriod = 0.15;
   double _fireWait = 0;
 
   void _aimAt(Vector2 canvasPosition) {
