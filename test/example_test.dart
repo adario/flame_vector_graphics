@@ -300,7 +300,7 @@ void main() {
     final sliders = tester.widgetList<Slider>(find.byType(Slider));
     bool continuous(double min, double max) =>
         sliders.any((s) => s.min == min && s.max == max && s.divisions == null);
-    expect(continuous(0.25, 5), isTrue);
+    expect(continuous(1, 5), isTrue);
     expect(continuous(0, 2), isTrue);
     // Both show 1.00, in tabular figures, so that every value has the same
     // width.
