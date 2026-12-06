@@ -184,6 +184,52 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets("the Zoom and Speed knobs' buttons reset them to 1", (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(1280, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const FlameVectorGraphics(initialRoute: '/?path=svg/svg-renderers'),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await settle();
+    expect(find.byTooltip('Reset to 1.00'), findsNWidgets(2));
+    for (final label in ['Zoom', 'Speed']) {
+      final knob = find
+          .ancestor(of: find.text(label), matching: find.byType(Stack))
+          .first;
+      final button = find.descendant(
+        of: knob,
+        matching: find.byTooltip('Reset to 1.00'),
+      );
+      final slider = find.descendant(of: knob, matching: find.byType(Slider));
+      final value = find.descendant(of: knob, matching: find.text('1.00'));
+      expect(value, findsOneWidget);
+      // The button is at the end of the label's line, clear of the slider.
+      final labelBox = tester.getRect(find.text(label));
+      final buttonBox = tester.getRect(button);
+      expect(buttonBox.center.dy, closeTo(labelBox.center.dy, 0.5));
+      expect(buttonBox.right, closeTo(labelBox.right, 0.5));
+      final box = tester.getRect(slider);
+      expect(buttonBox.bottom, lessThan(box.top));
+      await tester.tapAt(Offset(box.left + 0.9 * box.width, box.center.dy));
+      await settle();
+      expect(value, findsNothing);
+      await tester.tap(button);
+      await settle();
+      expect(value, findsOneWidget);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   // Tests run without Impeller, where GPU (mesh) is inactive.
   // integration_test/knobs_test.dart checks the Glow knob with it.
   testWidgets("Tube Shooter's Glow knob shows, off at first, with Canvas and "

@@ -39,24 +39,26 @@ const speedRange = (min: 0.0, max: 2.0);
 const flightSpeedRange = (min: 0.5, max: 2.0);
 
 /// Returns the Zoom knob: the camera's zoom, from 1 to 5, on a continuous
-/// slider.
+/// slider with a button that resets it to 1.
 double zoomKnob(BuildContext context) => context.knobs.onKnobAdded(
   _SliderKnob(
     label: 'Zoom',
     initialValue: 1,
     min: zoomRange.min,
     max: zoomRange.max,
+    reset: 1,
   ),
 )!;
 
 /// Returns the Speed knob: the game's speed, from 0 (standing still) to 2, on
-/// a continuous slider.
+/// a continuous slider with a button that resets it to 1.
 double speedKnob(BuildContext context) => context.knobs.onKnobAdded(
   _SliderKnob(
     label: 'Speed',
     initialValue: 1,
     min: speedRange.min,
     max: speedRange.max,
+    reset: 1,
   ),
 )!;
 
@@ -189,21 +191,65 @@ class _RendererField({
 ///
 /// Widgetbook's slider keeps one decimal by default, so its thumb jumps
 /// between tenths, whatever its divisions. This one shows its value in
-/// tabular figures.
+/// tabular figures. With a [reset] value, a button at the end of its label's
+/// line sets it to that value.
 class _SliderKnob({
   required super.label,
   required super.initialValue,
   required final double min,
   required final double max,
+  final double? reset,
 }) extends Knob<double?> {
+  /// Where the reset button's top is below the knob's, and its right edge
+  /// left of the knob's: centred on the label's line, at the end of it, in
+  /// Widgetbook's layout of a knob.
+  static const _resetTop = 10.0;
+  static const _resetRight = 24.0;
+
+  late final _field = _SliderField(
+    name: label,
+    initialValue: initialValue,
+    min: min,
+    max: max,
+  );
+
   @override
-  List<Field> get fields => [
-    _SliderField(name: label, initialValue: initialValue, min: min, max: max),
-  ];
+  List<Field> get fields => [_field];
 
   @override
   double? valueFromQueryGroup(Map<String, String> group) =>
       valueOf(label, group);
+
+  /// Builds Widgetbook's knob, with the reset button over its label's line,
+  /// so that the slider keeps its whole width.
+  @override
+  Widget buildFields(BuildContext context) {
+    final knob = super.buildFields(context);
+    final reset = this.reset;
+    if (reset == null) {
+      return knob;
+    }
+    return Stack(
+      children: [
+        knob,
+        Positioned(
+          top: _resetTop,
+          right: _resetRight,
+          child: IconButton(
+            icon: const Icon(Icons.restart_alt),
+            iconSize: 18,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 24, height: 24),
+            style: IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            tooltip: 'Reset to ${_field.codec.toParam(reset)}',
+            onPressed: () => _field.updateField(context, groupName, reset),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _SliderField({
