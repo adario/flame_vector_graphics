@@ -510,7 +510,7 @@ void main() {
     await tester.pumpWidget(story(SvgRenderer.rasterizer, speed: 0));
     await pumpFrames(tester, 1);
     final snapshot = game.snapshot;
-    expect(snapshot.balls.length + snapshot.svgBodies.length, 10);
+    expect(snapshot.balls.length + snapshot.svgBodies.length, 12);
 
     for (final renderer in [
       SvgRenderer.rasterizerCanvas,
