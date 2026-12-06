@@ -155,6 +155,29 @@ void main() {
     expect(kept.body.position, isNot(before));
   });
 
+  testWidgets('rocks pull no harder on resuming from speed 0', (tester) async {
+    final game = await pumpGame(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await pumpFrames(tester, 2);
+    final body = game.rocks.first.body;
+
+    // How much the rock's velocity changes in the next frame.
+    Future<double> nextChange() async {
+      final before = body.linearVelocity.clone();
+      await pumpFrames(tester, 1);
+      return (body.linearVelocity - before).length;
+    }
+
+    final normal = await nextChange();
+    expect(normal, greaterThan(0));
+    game.speed = 0;
+    await pumpFrames(tester, 100);
+    game.speed = 1;
+    // A frame's pull, not the 100 frames' that it stood still for.
+    expect(await nextChange(), lessThan(2 * normal));
+  });
+
   testWidgets('a finger sweeping round the castle turns the ship as much', (
     tester,
   ) async {

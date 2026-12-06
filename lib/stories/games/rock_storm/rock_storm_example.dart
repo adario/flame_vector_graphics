@@ -763,7 +763,11 @@ abstract class RockStormExample({
     _sounds?.nextFrame();
     final worldDt = dt * world.timeScale;
     if (isLoaded) {
-      _pull();
+      // Box2D adds up the forces until its next step, and a world that stands
+      // still takes none, so pulling then would fling the rocks on resuming.
+      if (worldDt > 0) {
+        _pull();
+      }
       _turnShip(worldDt);
       _fire(worldDt);
       _updateWave(worldDt);
