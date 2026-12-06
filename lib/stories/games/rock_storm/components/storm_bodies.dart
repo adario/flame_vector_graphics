@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flame_forge2d/flame_forge2d.dart' hide World;
+import 'package:flame_vector_graphics/commons/forge2d.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/rock_storm_example.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/storm_shapes.dart';
 
@@ -108,14 +109,19 @@ class BumperComponent(final Vector2 place, final Color color)
 }
 
 /// A rock of [size], outline [variant], which starts at [start] moving at
-/// [velocity] and turning at [spin] radians a second.
+/// [velocity] and turning at [spin] radians a second, or continues from a
+/// snapshot, if given.
 class RockComponent({
   required final RockSize size,
   required final int variant,
   required final Vector2 start,
   required final Vector2 velocity,
   required final double spin,
+  BodySnapshot? from,
 }) extends StormBody {
+  /// The snapshot that the rock continues from, if any.
+  final BodySnapshot? _from = from;
+
   /// The rocks' colors, by size.
   static const colors = {
     RockSize.large: Color(0xFF7C9CFF),
@@ -149,7 +155,7 @@ class RockComponent({
         ),
       );
     }
-    return body;
+    return body..goOnFrom(_from);
   }
 
   @override
@@ -227,18 +233,22 @@ class ShardComponent({
 
 /// A shot from the ship, which flies for [life] seconds and bounces off the
 /// walls and bumpers up to [maxBounces] times.
-class ShotComponent(final Vector2 start, final Vector2 velocity)
-    extends StormBody {
+class ShotComponent(
+  final Vector2 start,
+  final Vector2 velocity, {
+
+  /// How long it has flown, in seconds.
+  var double age = 0,
+
+  /// How many times it has bounced, which multiplies its score.
+  var int bounces = 0,
+}) extends StormBody {
   static const speed = 42.0;
   static const radius = 0.2;
   static const life = 1.4;
   static const maxBounces = 2;
   static const color = Color(0xFFE0F2FE);
 
-  double _age = 0;
-
-  /// How many times it has bounced, which multiplies its score.
-  int bounces = 0;
   late final PathComponent _drawing;
 
   @override
@@ -280,9 +290,9 @@ class ShotComponent(final Vector2 start, final Vector2 velocity)
   @override
   void update(double dt) {
     super.update(dt);
-    _age += dt;
+    age += dt;
     _aim();
-    if (_age >= life && !isRemoving) {
+    if (age >= life && !isRemoving) {
       dead = true;
       removeFromParent();
     }

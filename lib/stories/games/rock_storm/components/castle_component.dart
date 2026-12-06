@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flame_forge2d/flame_forge2d.dart' hide World;
+import 'package:flame_vector_graphics/commons/forge2d.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/components/storm_bodies.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/storm_shapes.dart';
 
@@ -12,7 +13,10 @@ import 'package:flame_vector_graphics/stories/games/rock_storm/storm_shapes.dart
 /// Rocks bounce off the segments. Each hard hit takes a segment's strength
 /// down by the rock's damage, and a segment with none left is gone, leaving a
 /// gap that rocks can reach the core through. [restore] brings them all back.
-class RingComponent(final double spin) extends StormBody {
+///
+/// It continues from a snapshot, if given: its turn, and each segment's hits
+/// and cooldown.
+class RingComponent(final double spin, {RingSnapshot? from}) extends StormBody {
   /// How many hits a segment takes.
   static const strength = 3;
 
@@ -46,8 +50,18 @@ class RingComponent(final double spin) extends StormBody {
     null,
   );
 
+  /// The snapshot that the ring continues from, if any.
+  final RingSnapshot? _from = from;
+
   /// How many segments are left.
   int get segmentsLeft => _left.where((left) => left > 0).length;
+
+  /// Its turn, and each segment's hits left and cooldown.
+  RingSnapshot get snapshot => (
+    body: body.snapshot,
+    left: List.of(_left),
+    cooldowns: List.of(_cooldowns),
+  );
 
   @override
   Body createBody() => world.createBody(
@@ -61,6 +75,18 @@ class RingComponent(final double spin) extends StormBody {
   Future<void> onLoad() async {
     await super.onLoad();
     restore();
+    if (_from case final from?) {
+      for (var i = 0; i < StormShapes.ringSegments; i++) {
+        _left[i] = from.left[i];
+        _cooldowns[i] = from.cooldowns[i];
+        if (_left[i] == 0) {
+          _remove(i);
+        } else {
+          _drawings[i]!.tint(colors[_left[i] - 1]);
+        }
+      }
+      body.goOnFrom(from.body);
+    }
   }
 
   /// Brings back every segment at full strength.
@@ -108,11 +134,16 @@ class RingComponent(final double spin) extends StormBody {
       _drawings[i]!.tint(colors[_left[i] - 1]);
       return false;
     }
+    _remove(i);
+    return true;
+  }
+
+  /// Takes segment [i]'s shape and drawing away.
+  void _remove(int i) {
     _shapes[i]?.destroy();
     _shapes[i] = null;
     _drawings[i]?.removeFromParent();
     _drawings[i] = null;
-    return true;
   }
 
   /// The angle that segment [shape] is at now, in the world.
@@ -176,3 +207,11 @@ class CoreComponent() extends StormBody {
     add(ship);
   }
 }
+
+/// What a [RingComponent] in a game with another renderer continues from: its
+/// body, and each segment's hits left and cooldown.
+typedef RingSnapshot = ({
+  BodySnapshot body,
+  List<int> left,
+  List<double> cooldowns,
+});

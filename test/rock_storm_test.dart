@@ -242,4 +242,80 @@ void main() {
     expect(game.wave, 1);
     expect(game.score, 0);
   });
+
+  // At speed 0, a new renderer's game has the same bodies and values.
+  testWidgets('a new renderer goes on from where the game was', (tester) async {
+    late RockStormExample game;
+    Widget story(SvgRenderer renderer, {double speed = 1}) => MaterialApp(
+      home: GameStory<RockStormExample, RockStormSnapshot>(
+        renderer: renderer,
+        create: (status, from) => game = RockStormExample.of(
+          renderer,
+          status,
+          random: math.Random(1),
+          from: from,
+        ),
+        snapshot: (game) => game.snapshot,
+        speed: speed,
+      ),
+    );
+    await tester.pumpWidget(story(SvgRenderer.rasterizer));
+    await pumpWhileLoading(tester, () => !game.isLoaded);
+    await pumpFrames(tester, 5);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await pumpFrames(tester, 2);
+    // Turn the ship while it fires.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+    await pumpFrames(tester, 10);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    game.shots.first.bounces = 2;
+    game.destroyRock(game.rocks.first, push: Vector2(10, 0));
+    // A life lost hides the ship while the core blinks.
+    game.hitCore(game.rocks.first);
+    final shapes = game.ring.body.shapes;
+    game.ring
+      ..hit(shapes[0], 10, 1)
+      ..hit(shapes[1], 10, RingComponent.strength);
+    await tester.pumpWidget(story(SvgRenderer.rasterizer, speed: 0));
+    await pumpFrames(tester, 1);
+    final snapshot = game.snapshot;
+    expect(snapshot.state, StormState.playing);
+    expect(snapshot.shots.map((shot) => shot.bounces), contains(2));
+    expect(snapshot.shipAngle, isNot(-math.pi / 2));
+    expect(snapshot.ring.left.where((left) => left == 0), hasLength(1));
+
+    for (final renderer in [
+      SvgRenderer.flameSvg,
+      SvgRenderer.rasterizerCanvas,
+    ]) {
+      final last = game;
+      await tester.pumpWidget(story(renderer, speed: 0));
+      await pumpWhileLoading(tester, () => !game.isLoaded);
+      expect(game, isNot(same(last)));
+      await pumpFrames(tester, 2);
+      final next = game.snapshot;
+      final reason = renderer.label;
+      expect(next.rocks, snapshot.rocks, reason: reason);
+      expect(next.shots, snapshot.shots, reason: reason);
+      expect(next.ring.body, snapshot.ring.body, reason: reason);
+      expect(next.ring.left, snapshot.ring.left, reason: reason);
+      expect(next.ring.cooldowns, snapshot.ring.cooldowns, reason: reason);
+      expect(game.ring.segmentsLeft, StormShapes.ringSegments - 1);
+      // The gone segment has no shape left for rocks to hit.
+      expect(game.ring.body.shapes, hasLength(StormShapes.ringSegments - 1));
+      expect(next.state, snapshot.state, reason: reason);
+      expect(next.score, snapshot.score, reason: reason);
+      expect(next.lives, snapshot.lives, reason: reason);
+      expect(next.wave, snapshot.wave, reason: reason);
+      expect(next.shipAngle, snapshot.shipAngle, reason: reason);
+      expect(next.fireWait, snapshot.fireWait, reason: reason);
+      expect(next.shield, snapshot.shield, reason: reason);
+      expect(next.banner, snapshot.banner, reason: reason);
+      expect(game.core.ship.scale.x, 0, reason: reason);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
 }

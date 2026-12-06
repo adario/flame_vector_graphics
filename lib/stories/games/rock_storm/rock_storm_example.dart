@@ -21,6 +21,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show KeyEventResult;
 
+part 'rock_storm_snapshot.dart';
+
 /// The game's sounds.
 enum StormSound(final String file, {final int size = 3}) {
   fire('fire', size: 7),
@@ -39,8 +41,11 @@ enum StormState() {
   over,
 }
 
-abstract class RockStormExample({required super.status, math.Random? random})
-    extends Forge2DExampleGame
+abstract class RockStormExample({
+  required super.status,
+  math.Random? random,
+  RockStormSnapshot? from,
+}) extends Forge2DExampleGame
     with
         KeyboardEvents,
         DragCallbacks,
@@ -52,12 +57,14 @@ abstract class RockStormExample({required super.status, math.Random? random})
     SvgRenderer renderer,
     ValueNotifier<String> status, {
     math.Random? random,
+    RockStormSnapshot? from,
   }) => renderer == SvgRenderer.flameSvg
-      ? FlameRockStormExample(status: status, random: random)
+      ? FlameRockStormExample(status: status, random: random, from: from)
       : RasterizerRockStormExample(
           status: status,
           renderer: renderer,
           random: random,
+          from: from,
         );
 
   static const description = '''
@@ -86,6 +93,9 @@ abstract class RockStormExample({required super.status, math.Random? random})
   ''';
 
   final math.Random random = random ?? math.Random();
+
+  /// The snapshot that the game continues from, if any.
+  final RockStormSnapshot? _from = from;
 
   /// The glow of the lines, 3 times as wide as the lines, where the renderer
   /// draws it.
@@ -266,19 +276,26 @@ abstract class RockStormExample({required super.status, math.Random? random})
       return;
     }
     _fit(size);
+    // Before the ring and the arena, which are the wave's level's.
+    if (_from case final from?) {
+      _goOnFrom(from);
+    }
     world.addAll([
-      ring = RingComponent(level.ringSpin),
+      ring = RingComponent(level.ringSpin, from: _from?.ring),
       core = CoreComponent(),
       _sparks,
     ]);
     _buildArena();
+    if (_from case final from?) {
+      _addBodiesFrom(from);
+    }
     camera.viewport.addAll([
       _levelText,
       _waveText,
       _livesText,
       _scoreText,
-      _banner,
-      _hint,
+      if (_from == null || _from.banner != null) _banner,
+      if (state != StormState.playing) _hint,
     ]);
     startStatus();
   }
@@ -1058,6 +1075,7 @@ class RasterizerRockStormExample({
   required super.status,
   @override required final SvgRenderer renderer,
   super.random,
+  super.from,
 }) extends RockStormExample
     with
         HasRasterizer,
@@ -1071,9 +1089,11 @@ class RasterizerRockStormExample({
   bool get rendererGlows => renderer == SvgRenderer.rasterizer;
 }
 
-class FlameRockStormExample({required super.status, super.random})
-    extends RockStormExample
-    with FlamePathComponents<Forge2DExampleWorld> {
+class FlameRockStormExample({
+  required super.status,
+  super.random,
+  super.from,
+}) extends RockStormExample with FlamePathComponents<Forge2DExampleWorld> {
   @override
   String get rendererText => 'Flame';
 

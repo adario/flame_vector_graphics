@@ -375,8 +375,8 @@ class const TubeRunnerStory({
 
 /// The Rock Storm game for [renderer], above a status bar.
 ///
-/// A new renderer creates a new game, which starts afresh. A new [zoom] or
-/// [speed] changes the running game.
+/// A new renderer creates a new game that continues with the same rocks,
+/// shots, ring and score. A new [zoom] or [speed] changes the running game.
 class const RockStormStory({
   required final SvgRenderer renderer,
 
@@ -395,10 +395,11 @@ class const RockStormStory({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return GameStory<RockStormExample, Never>(
+    return GameStory<RockStormExample, RockStormSnapshot>(
       renderer: renderer,
-      create: (status, _) =>
-          RockStormExample.of(renderer, status)..sound = sound,
+      create: (status, from) =>
+          RockStormExample.of(renderer, status, from: from)..sound = sound,
+      snapshot: (game) => game.snapshot,
       update: (game) => game.sound = sound,
       zoom: zoom,
       speed: speed,
