@@ -194,7 +194,7 @@ abstract class RockStormExample({
   static const _flashGlow = VectorRasterizerGlow.widths(_flashWidths);
 
   /// Creates the flash of a drawing of [path] with lines [width] wide, in
-  /// [color].
+  /// [color], with [cap] at the ends of open paths.
   ///
   /// The flash draws the line again over the drawing, with a glow: a halo
   /// round it, and a core that turns its middle nearly white. It's in [color]
@@ -205,21 +205,24 @@ abstract class RockStormExample({
     Path path,
     Color color, {
     double width = StormShapes.stroke,
+    StrokeCap cap = StrokeCap.butt,
   }) {
     if (rendererGlows) {
       return FlashComponent(color, [
-        FlashLine(_drawingOf(path, _stroke(color, width), glow: _flashGlow)),
+        FlashLine(
+          _drawingOf(path, _stroke(color, width, cap: cap), glow: _flashGlow),
+        ),
       ]);
     }
     return FlashComponent(color, [
       for (final band in _haloBands)
         FlashLine(
-          _drawingOf(path, _stroke(color, 2 * band.radius * width)),
+          _drawingOf(path, _stroke(color, 2 * band.radius * width, cap: cap)),
           halo: band.alpha,
         ),
       for (final band in _coreBands)
         FlashLine(
-          _drawingOf(path, _stroke(color, 2 * band.radius * width)),
+          _drawingOf(path, _stroke(color, 2 * band.radius * width, cap: cap)),
           hot: band.hot,
         ),
     ]);
@@ -254,10 +257,15 @@ abstract class RockStormExample({
     return t * t * (3 - 2 * t);
   }
 
-  static Paint _stroke(Color color, double width) => Paint()
+  static Paint _stroke(
+    Color color,
+    double width, {
+    StrokeCap cap = StrokeCap.butt,
+  }) => Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = width
     ..strokeJoin = StrokeJoin.round
+    ..strokeCap = cap
     ..color = color;
 
   /// Creates a component of the game's renderer that draws [path] with

@@ -69,6 +69,9 @@ class FlashComponent(Color color, final List<FlashLine> lines)
   late Color _color;
   double _left = 0;
 
+  /// Whether it's flashing, and so drawn.
+  bool get lit => _left > 0;
+
   /// [line]'s color in [color], at [alpha].
   static Color _colorOf(FlashLine line, Color color, double alpha) {
     final white = math.max(color.r, math.max(color.g, color.b));
@@ -147,7 +150,8 @@ class ArenaComponent(final List<Vector2> points, final Color color)
   /// don't sound. The game also plays each sound at most once a frame.
   static const soundingHit = 4.0;
 
-  late final FlashComponent _flash;
+  /// The flash of each wall, from the wall at [points] to the next point.
+  late final List<FlashComponent> _flashes;
 
   @override
   Body createBody() {
@@ -159,6 +163,7 @@ class ArenaComponent(final List<Vector2> points, final Color color)
           material: SurfaceMaterial(friction: 0.1, restitution: 0.9),
           filter: Filter(categoryBits: Category.wall),
           enableContactEvents: true,
+          userData: i,
         ),
       );
     }
@@ -171,14 +176,42 @@ class ArenaComponent(final List<Vector2> points, final Color color)
     final path = Path()
       ..addPolygon([for (final p in points) p.toOffset()], true);
     const width = 1.5 * StormShapes.stroke;
-    addAll([
-      gameRef.drawing(path, color, width: width),
-      _flash = gameRef.flashFor(path, color, width: width),
-    ]);
+    add(gameRef.drawing(path, color, width: width));
+    // Each wall flashes on its own, as the ring's segments do: a flash of the
+    // whole outline costs too much on the web. Round caps join the flashes
+    // of neighboring walls as the outline's round joins do.
+    addAll(
+      _flashes = [
+        for (var i = 0; i < points.length; i++)
+          _wallFlash(points[i], points[(i + 1) % points.length], width),
+      ],
+    );
+  }
+
+  /// The flash of the wall from [start] to [end], with lines [width] wide.
+  ///
+  /// Its path starts at its origin, placed at [start]: a straight wall's
+  /// bounds are 0 wide or high, so the drawing's anchor couldn't place a path
+  /// that starts elsewhere along that axis.
+  FlashComponent _wallFlash(Vector2 start, Vector2 end, double width) {
+    final to = end - start;
+    return gameRef.flashFor(
+      Path()
+        ..moveTo(0, 0)
+        ..lineTo(to.x, to.y),
+      color,
+      width: width,
+      cap: StrokeCap.round,
+    )..position = start;
   }
 
   @override
-  void glowFlash(Shape shape) => _flash.flash();
+  void glowFlash(Shape shape) {
+    final i = shape.userData;
+    if (i is int) {
+      _flashes[i].flash();
+    }
+  }
 }
 
 /// A pop bumper at [center], which kicks the rocks that hit it away.

@@ -141,6 +141,28 @@ void main() {
     expect(ring.segmentsLeft, segments - 1);
   });
 
+  testWidgets('a hit on a wall flashes only that wall', (tester) async {
+    // At READY, no rocks hit the walls.
+    final game = await pumpGame(tester);
+    final arena = game.world.children.whereType<ArenaComponent>().single;
+    final flashes = arena.children.whereType<FlashComponent>().toList();
+    expect(flashes, hasLength(arena.body.shapes.length));
+    // Each flash lies along its wall, straight ones included.
+    final points = arena.points;
+    for (final (i, flash) in flashes.indexed) {
+      final middle = (points[i] + points[(i + 1) % points.length]) / 2;
+      final drawn = flash.lines.first.drawing.absoluteCenter;
+      expect(drawn.distanceTo(middle), lessThan(1e-3));
+    }
+    arena.glowFlash(arena.body.shapes[2]);
+    expect(
+      [for (final flash in flashes) flash.lit],
+      [
+        for (var i = 0; i < flashes.length; i++) i == 2,
+      ],
+    );
+  });
+
   testWidgets('spent shots leave the list, so a resize can move the rest', (
     tester,
   ) async {
