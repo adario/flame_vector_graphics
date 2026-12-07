@@ -142,6 +142,11 @@ class FlashComponent(Color color, final List<FlashLine> lines)
 /// The arena's walls along [points], in meters, drawn in [color].
 class ArenaComponent(final List<Vector2> points, final Color color)
     extends StormBody {
+  /// The least approach speed of a rock's hit that sounds, in meters a
+  /// second, as in Revolute Pinball, so that rocks sliding along a wall
+  /// don't sound. The game also plays each sound at most once a frame.
+  static const soundingHit = 4.0;
+
   late final FlashComponent _flash;
 
   @override

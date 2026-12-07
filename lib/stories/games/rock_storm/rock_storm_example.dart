@@ -1173,6 +1173,10 @@ class RockStormWorld()
       _ringHit(a, shapeA, b, speed);
     } else if (b is RingComponent && a is RockComponent) {
       _ringHit(b, shapeB, a, speed);
+    } else if ((a is ArenaComponent && b is RockComponent ||
+            b is ArenaComponent && a is RockComponent) &&
+        speed >= ArenaComponent.soundingHit) {
+      gameRef.play(StormSound.bump);
     }
   }
 
