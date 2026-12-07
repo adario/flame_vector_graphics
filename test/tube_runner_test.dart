@@ -42,14 +42,27 @@ void main() {
     expect(ring.down.dot(ring.right), closeTo(0, 1e-9));
   });
 
-  test('a tube that ends on a ring has no ring across its end', () {
+  test('a tube has one ring across its end, on a ring or between rings, '
+      'unless the end ring is off', () {
     final view = TubeView()
       ..tube = Tubes.hexagon
       ..fit(720, 1);
-    final tube = EndlessTube()..advanceTo(0);
-    int quads(double until) =>
-        tube.quadsAt(0, view, until: until).tube.vertexCounts.length;
+    // Straight, so that nothing hides the end.
+    final tube = EndlessTube(
+      course: (bendFrom: 1000, bendTo: 2000, ease: ShooterMode.runEase),
+    )..advanceTo(0);
+    int quads(double until, {bool endRing = true}) => tube
+        .quadsAt(0, view, until: until, endRing: endRing)
+        .tube
+        .vertexCounts
+        .length;
     expect(quads(5), quads(5 - 1e-6));
+    for (final until in [5.0, 5.3]) {
+      expect(
+        quads(until),
+        quads(until, endRing: false) + Tubes.hexagon.laneCount,
+      );
+    }
   });
 
   test('a shape that flips turns round the corner onto the next lane', () {

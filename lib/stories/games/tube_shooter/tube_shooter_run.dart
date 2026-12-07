@@ -348,6 +348,8 @@ extension on ShooterMode {
       marks: [for (final blast in run.blasts) blast.mark],
       from: Tube.depth,
       until: math.min(until, run.exit),
+      // The tube grows during the drop, with no ring at its tip.
+      endRing: !dropping,
       next: run.rim - distance <= EndlessTube.ahead
           ? (tube: arriving ? view.tube : run.next.tube, rim: run.rim)
           : null,

@@ -317,9 +317,9 @@ class EndlessTube({var TubeCourse? course}) {
   /// says. With [halo], they also go to `boltHalo`, [halo] times as wide.
   ///
   /// The tube's lines start at [from] along the axis and end at [until],
-  /// with no ring across at either end, as Tube Shooter draws its far end
-  /// where this tube starts. The rings past [until] hide nothing, as the
-  /// tube ends there.
+  /// with no ring across at [from], as Tube Shooter draws its far end where
+  /// this tube starts, and a ring across at [until] unless [endRing] is
+  /// off. The rings past [until] hide nothing, as the tube ends there.
   ///
   /// The lines of a [next] tube go to `next`, drawn as Tube Shooter draws
   /// them: its rim, its far end and the lines between. The rings before
@@ -338,6 +338,7 @@ class EndlessTube({var TubeCourse? course}) {
     math.Random? random,
     double from = double.negativeInfinity,
     double until = double.infinity,
+    bool endRing = true,
     NextTube? next,
   }) {
     final tube = view.tube;
@@ -465,6 +466,23 @@ class EndlessTube({var TubeCourse? course}) {
               addFlash(flashLines, a, b);
             } else {
               (isLaneEdge(i) ? laneLines : lines).add(a, b, hiders: hiders);
+            }
+          }
+        }
+        // A ring across where the tube ends, wherever [until] falls, so that
+        // its lines don't stick out.
+        if (endRing && until > near && until <= near + step && until > from) {
+          final t = (until - near) / step;
+          for (var i = 0; i < tube.laneCount; i++) {
+            if (faces(k, i)) {
+              final j = tube.pointAfter(i);
+              final a = _lerp(outline[i], after[i], t);
+              final b = _lerp(outline[j], after[j], t);
+              if (i == flashLane) {
+                addFlash(flashLines, a, b);
+              } else {
+                (i == lane ? laneLines : lines).add(a, b, hiders: hiders);
+              }
             }
           }
         }
