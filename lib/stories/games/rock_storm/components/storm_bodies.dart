@@ -32,32 +32,94 @@ abstract class StormBody({super.priority})
     body.userData = this;
   }
 
-  /// Flashes after a rock hits its [shape], where the renderer draws glows.
+  /// Flashes after a rock hits its [shape].
   void glowFlash(Shape shape) {}
 }
 
-/// A glow that flashes over a drawing, as Tube Runner's enemies flash.
+/// One of the lines that a [FlashComponent] draws: its [drawing] of the
+/// flashing drawing's path, as a band of a glow's halo or core.
 ///
-/// Its [halo] draws the drawing's line again, with a glow. A flash fades it
-/// out over [RockStormExample.flashTime] with its opacity, back to the plain
-/// line under it, which doesn't import the path again. The renderer skips it
-/// while its opacity is 0. Add it after the drawing, so that it's drawn over
-/// it.
-class FlashComponent(final PathComponent halo) extends Component {
+/// A band of the halo has its [halo] alpha, the alpha that the halo has
+/// where the band is the innermost. A band of the core has none, and its
+/// color moves [hot] of the way toward white, as the mesh renderer's core
+/// does.
+class FlashLine(
+  final PathComponent drawing, {
+  final double? halo,
+  final double hot = 0,
+});
+
+/// A glow that flashes on a drawing, as Tube Runner's enemies flash.
+///
+/// Its [lines] draw the drawing's line again, over it. Where the renderer
+/// draws glows, one line has the glow. Elsewhere, bands of wider lines stand
+/// in for the glow's halo and narrower ones for its core, which shade as the
+/// mesh renderer's glow does. A flash lights them and fades them out over
+/// [RockStormExample.flashTime] with their opacity, which doesn't import the
+/// path again. It draws nothing while it's dark.
+class FlashComponent(Color color, final List<FlashLine> lines)
+    extends PositionComponent {
   this {
-    add(halo..opacity = 0);
+    for (final line in lines) {
+      add(line.drawing..paint.color = _colorOf(line, color, 0));
+    }
+    _color = color;
   }
 
+  late Color _color;
   double _left = 0;
 
-  /// Lights the halo, to fade out over the flash's time, in [color] if
-  /// given. A new color imports the path again.
+  /// [line]'s color in [color], at [alpha].
+  static Color _colorOf(FlashLine line, Color color, double alpha) {
+    final white = math.max(color.r, math.max(color.g, color.b));
+    final k = 0.9 * line.hot;
+    return Color.from(
+      alpha: alpha,
+      red: color.r + (white - color.r) * k,
+      green: color.g + (white - color.g) * k,
+      blue: color.b + (white - color.b) * k,
+    );
+  }
+
+  /// Lights the lines, to fade out over the flash's time, in [color] if
+  /// given. A new color imports the paths again.
   void flash([Color? color]) {
     _left = RockStormExample.flashTime;
-    if (color != null && color != halo.paint.color.withValues(alpha: 1)) {
-      halo.paint.color = color;
+    if (color != null && color != _color) {
+      _color = color;
+      for (final line in lines) {
+        line.drawing.paint.color = _colorOf(line, color, 0);
+      }
     }
-    halo.opacity = 1;
+    _fade();
+  }
+
+  /// Sets the lines' opacity for the flash's strength.
+  ///
+  /// The bands are stacked, each over the wider ones, so each band's own
+  /// alpha makes the stack's alpha the halo's where it's the innermost, and
+  /// the stack's color the core's faded by the strength, as the mesh renderer
+  /// fades it.
+  void _fade() {
+    final strength = _left / RockStormExample.flashTime;
+    var under = 0.0;
+    var hotUnder = 0.0;
+    for (final line in lines) {
+      final halo = line.halo;
+      if (halo == null) {
+        final hot = line.hot;
+        line.drawing.opacity = hot <= hotUnder
+            ? strength
+            : strength * (hot - hotUnder) / (hot - strength * hotUnder);
+        hotUnder = hot;
+        continue;
+      }
+      final alpha = halo * strength;
+      line.drawing.opacity = under >= 1
+          ? 0
+          : (1 - (1 - alpha) / (1 - under)).clamp(0.0, 1.0);
+      under = alpha;
+    }
   }
 
   @override
@@ -65,7 +127,14 @@ class FlashComponent(final PathComponent halo) extends Component {
     super.update(dt);
     if (_left > 0) {
       _left = math.max(0, _left - dt);
-      halo.opacity = _left / RockStormExample.flashTime;
+      _fade();
+    }
+  }
+
+  @override
+  void renderTree(Canvas canvas) {
+    if (_left > 0) {
+      super.renderTree(canvas);
     }
   }
 }
@@ -73,7 +142,8 @@ class FlashComponent(final PathComponent halo) extends Component {
 /// The arena's walls along [points], in meters, drawn in [color].
 class ArenaComponent(final List<Vector2> points, final Color color)
     extends StormBody {
-  FlashComponent? _flash;
+  late final FlashComponent _flash;
+
   @override
   Body createBody() {
     final body = world.createBody(BodyDef());
@@ -98,12 +168,12 @@ class ArenaComponent(final List<Vector2> points, final Color color)
     const width = 1.5 * StormShapes.stroke;
     addAll([
       gameRef.drawing(path, color, width: width),
-      ?_flash = gameRef.flashFor(path, color, width: width),
+      _flash = gameRef.flashFor(path, color, width: width),
     ]);
   }
 
   @override
-  void glowFlash(Shape shape) => _flash?.flash();
+  void glowFlash(Shape shape) => _flash.flash();
 }
 
 /// A pop bumper at [center], which kicks the rocks that hit it away.
@@ -112,15 +182,7 @@ class BumperComponent(final Vector2 place, final Color color)
   /// How fast a kick throws a rock away, in meters a second.
   static const kick = 9.0;
 
-  /// How long a bumper stays lit after a hit, in seconds.
-  static const flashTime = 0.15;
-
-  double _flash = 0;
-  late final PathComponent _drawing;
-
-  /// Its glow flash, which replaces the lit drawing where the renderer draws
-  /// glows.
-  FlashComponent? _glow;
+  late final FlashComponent _flash;
 
   @override
   Body createBody() => world.createBody(BodyDef(position: place))
@@ -137,35 +199,16 @@ class BumperComponent(final Vector2 place, final Color color)
   Future<void> onLoad() async {
     await super.onLoad();
     addAll([
-      _drawing = gameRef.drawing(StormShapes.bumper, color),
-      ?_glow = gameRef.flashFor(StormShapes.bumper, color),
+      gameRef.drawing(StormShapes.bumper, color),
+      _flash = gameRef.flashFor(StormShapes.bumper, color),
     ]);
   }
 
-  /// Lights the bumper for [flashTime], or flashes its glow where the
-  /// renderer draws glows.
-  void flash() {
-    if (_glow case final glow?) {
-      glow.flash();
-      return;
-    }
-    _flash = flashTime;
-    _drawing.tint(const Color(0xFFFFFFFF));
-  }
+  /// Flashes the bumper, after a hit.
+  void flash() => _flash.flash();
 
   @override
   void glowFlash(Shape shape) => flash();
-
-  @override
-  void update(double dt) {
-    super.update(dt);
-    if (_flash > 0) {
-      _flash -= dt;
-      if (_flash <= 0) {
-        _drawing.paint.colorFilter = null;
-      }
-    }
-  }
 }
 
 /// A rock of [size], outline [variant], which starts at [start] moving at
@@ -218,19 +261,19 @@ class RockComponent({
     return body..goOnFrom(_from);
   }
 
-  FlashComponent? _flash;
+  late final FlashComponent _flash;
 
   @override
   Future<void> onLoad() async {
     await super.onLoad();
     addAll([
       gameRef.drawing(shape.path, color),
-      ?_flash = gameRef.flashFor(shape.path, color),
+      _flash = gameRef.flashFor(shape.path, color),
     ]);
   }
 
   @override
-  void glowFlash(Shape shape) => _flash?.flash();
+  void glowFlash(Shape shape) => _flash.flash();
 }
 
 /// An edge of something destroyed, which flies apart as the lines of an

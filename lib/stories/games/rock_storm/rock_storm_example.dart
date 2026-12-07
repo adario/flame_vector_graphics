@@ -176,26 +176,71 @@ abstract class RockStormExample({
   /// enemy flash does.
   static const flashTime = 2.0;
 
-  /// The glow of a collision's flash, 4 times as wide as the lines.
-  static const _flashGlow = VectorRasterizerGlow.widths(4);
+  /// How many times as wide as the lines a collision flash's glow is.
+  static const _flashWidths = 4.0;
 
-  /// Creates the flash over a drawing of [path] with lines [width] wide, in
-  /// [color], where the renderer draws glows, or returns null elsewhere.
+  /// The glow of a collision's flash.
+  static const _flashGlow = VectorRasterizerGlow.widths(_flashWidths);
+
+  /// Creates the flash of a drawing of [path] with lines [width] wide, in
+  /// [color].
   ///
-  /// The flash draws the line again with a glow: a halo round it, and a core
-  /// that turns its middle nearly white. It's in [color] rather than tinted,
-  /// as a tint would color the core too.
-  FlashComponent? flashFor(
+  /// The flash draws the line again over the drawing, with a glow: a halo
+  /// round it, and a core that turns its middle nearly white. It's in [color]
+  /// rather than tinted, as a tint would color the core too. Where the
+  /// renderer doesn't draw glows, bands of lines stand in for the halo and
+  /// the core, shaded as the mesh renderer shades them.
+  FlashComponent flashFor(
     Path path,
     Color color, {
     double width = StormShapes.stroke,
   }) {
-    if (!rendererGlows) {
-      return null;
+    if (rendererGlows) {
+      return FlashComponent(color, [
+        FlashLine(_drawingOf(path, _stroke(color, width), glow: _flashGlow)),
+      ]);
     }
-    return FlashComponent(
-      _drawingOf(path, _stroke(color, width), glow: _flashGlow),
-    );
+    return FlashComponent(color, [
+      for (final band in _haloBands)
+        FlashLine(
+          _drawingOf(path, _stroke(color, 2 * band.radius * width)),
+          halo: band.alpha,
+        ),
+      for (final band in _coreBands)
+        FlashLine(
+          _drawingOf(path, _stroke(color, 2 * band.radius * width)),
+          hot: band.hot,
+        ),
+    ]);
+  }
+
+  /// The bands of lines that stand in for a flash's halo, from the widest:
+  /// each band's half width in line widths, and the halo's alpha in the
+  /// band's outer half step.
+  static final _haloBands = [
+    for (var radius = _flashWidths; radius > 0.5; radius -= 0.5)
+      (radius: radius, alpha: _haloAlphaAt(radius - 0.25)),
+  ];
+
+  /// The bands of lines that stand in for a flash's core, from the widest:
+  /// each band's half width in line widths, and how far its color moves
+  /// toward white in the band's outer half step.
+  static final _coreBands = [
+    for (var radius = 0.5; radius > 0; radius -= 0.125)
+      (radius: radius, hot: _smoothstep(0, 0.85, 1.125 - 2 * radius)),
+  ];
+
+  /// The mesh renderer's halo alpha at [distance] line widths from the
+  /// line's middle, as `ra_mesh_glow.frag` shades it.
+  static double _haloAlphaAt(double distance) {
+    final glow = (_flashWidths - distance) / (_flashWidths - 0.5);
+    final alpha = 0.6 * glow * glow;
+    return alpha + (1 - alpha) * _smoothstep(0.8, 1, glow);
+  }
+
+  static double _smoothstep(double from, double to, double x) {
+    final t = ((x - from) / (to - from)).clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
   }
 
   static Paint _stroke(Color color, double width) => Paint()

@@ -118,15 +118,13 @@ class RingComponent(final double spin, {RingSnapshot? from}) extends StormBody {
             width: StormShapes.castleStroke,
           )..angle = angle,
         );
-        final flash = _flashes[i] = gameRef.flashFor(
-          StormShapes.segment.path,
-          colors.last,
-          width: StormShapes.castleStroke,
+        add(
+          _flashes[i] = gameRef.flashFor(
+            StormShapes.segment.path,
+            colors.last,
+            width: StormShapes.castleStroke,
+          )..angle = angle,
         );
-        if (flash != null) {
-          flash.halo.angle = angle;
-          add(flash);
-        }
       }
       _left[i] = strength;
       _cooldowns[i] = 0;
@@ -198,10 +196,10 @@ class CoreComponent() extends StormBody {
   final ship = PositionComponent();
   late final PathComponent _flame;
   late final PathComponent _core;
-  FlashComponent? _flash;
+  late final FlashComponent _flash;
 
   @override
-  void glowFlash(Shape shape) => _flash?.flash();
+  void glowFlash(Shape shape) => _flash.flash();
 
   /// Whether the ship shows its flame, while it fires.
   set firing(bool value) => _flame.opacity = value ? 1 : 0;
@@ -228,7 +226,7 @@ class CoreComponent() extends StormBody {
     const width = StormShapes.castleStroke;
     addAll([
       _core = gameRef.drawing(StormShapes.core, color, width: width),
-      ?_flash = gameRef.flashFor(StormShapes.core, color, width: width),
+      _flash = gameRef.flashFor(StormShapes.core, color, width: width),
     ]);
     ship.addAll([
       gameRef.drawing(StormShapes.ship.path, color, width: width),
