@@ -154,7 +154,11 @@ void main() {
       final drawn = flash.lines.first.drawing.absoluteCenter;
       expect(drawn.distanceTo(middle), lessThan(1e-3));
     }
-    arena.glowFlash(arena.body.shapes[2]);
+    // Box2D lists a body's shapes newest first, so the wall's shape is the one
+    // with its index.
+    arena.glowFlash(
+      arena.body.shapes.firstWhere((shape) => shape.userData == 2),
+    );
     expect(
       [for (final flash in flashes) flash.lit],
       [
