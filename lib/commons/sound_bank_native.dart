@@ -33,14 +33,29 @@ class SoundBank._(final Map<String, SoundPool> _pools) {
 
 /// A few players of the same sound, which are reused rather than created
 /// each time the sound plays.
-class SoundPool._(final List<AudioPlayer> _players) {
+class SoundPool._(
+  final List<AudioPlayer> _players,
+
+  /// How long the sound lasts, if the platform tells.
+  final Duration? _length,
+) {
   /// Mixes the sounds with other audio, without taking the audio focus.
   static final _audioContext = AudioContextConfig(
     focus: AudioContextConfigFocus.mixWithOthers,
   ).build();
 
+  /// How long after its sound's end a player that still counts as playing is
+  /// taken as stuck.
+  static const _stuckMargin = Duration(milliseconds: 500);
+
+  /// The clock that times the plays.
+  static final _clock = Stopwatch()..start();
+
   /// The players that were asked to play and haven't started yet.
   final Set<AudioPlayer> _starting = {};
+
+  /// When each player was last asked to play, on [_clock].
+  final Map<AudioPlayer, Duration> _started = {};
 
   /// Loads the sound at [path] into [size] players.
   ///
@@ -60,11 +75,12 @@ class SoundPool._(final List<AudioPlayer> _players) {
         await player.setReleaseMode(ReleaseMode.stop);
         await player.setSource(AssetSource(path));
       }
+      final length = players.isEmpty ? null : await players.first.getDuration();
+      return SoundPool._(players, length);
     } on Object {
-      await SoundPool._(players).dispose();
+      await SoundPool._(players, null).dispose();
       rethrow;
     }
-    return SoundPool._(players);
   }
 
   /// Plays the sound with an idle player, or skips it when they're all busy.
@@ -73,14 +89,32 @@ class SoundPool._(final List<AudioPlayer> _players) {
     if (player == null) {
       return;
     }
+    // An idle player that counts as playing is stuck: on iOS and macOS,
+    // audioplayers misses the end of a sound that starts while the player
+    // rewinds after its last one. Stopping it rewinds it and resets its
+    // state.
+    final stuck = player.state == PlayerState.playing;
     // The player counts as busy until it starts or fails to start. A sound
     // that fails to start is skipped.
     _starting.add(player);
-    player.resume().whenComplete(() => _starting.remove(player)).ignore();
+    _started[player] = _clock.elapsed;
+    (stuck ? player.stop().then((_) => player.resume()) : player.resume())
+        .whenComplete(() => _starting.remove(player))
+        .ignore();
   }
 
   bool _isBusy(AudioPlayer player) =>
-      _starting.contains(player) || player.state == PlayerState.playing;
+      _starting.contains(player) ||
+      (player.state == PlayerState.playing && !_isStuck(player));
+
+  /// Whether [player] still counts as playing well after its sound ended.
+  bool _isStuck(AudioPlayer player) {
+    final length = _length;
+    final started = _started[player];
+    return length != null &&
+        started != null &&
+        _clock.elapsed - started > length + _stuckMargin;
+  }
 
   /// Releases the players, which can't be used anymore.
   Future<void> dispose() {
