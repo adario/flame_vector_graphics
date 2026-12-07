@@ -6,6 +6,8 @@ import 'package:flame_vector_graphics/commons/renderer_knob.dart';
 import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_graphics/stories/games/revolute_pinball/revolute_pinball_example.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/rock_storm_example.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/storm_level.dart'
+    as storm;
 import 'package:flame_vector_graphics/stories/games/svg_shooter/svg_shooter_example.dart';
 import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_example.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
@@ -130,6 +132,21 @@ WidgetbookComponent gamesStories() {
           final glows = renderer == SvgRenderer.rasterizer;
           return RockStormStory(
             renderer: renderer,
+            firstLevel: context.knobs.object.dropdown(
+              label: _levelLabel,
+              options: [for (var i = 0; i < storm.levels.length; i++) i],
+              initialOption: 0,
+              labelBuilder: _stormLevelName,
+            ),
+            onLevel: (level) {
+              if (context.mounted) {
+                WidgetbookState.of(context).updateQueryField(
+                  group: 'knobs',
+                  field: _levelLabel,
+                  value: _stormLevelName(level),
+                );
+              }
+            },
             zoom: zoomKnob(context),
             speed: speedKnob(context),
             glow: glows && context.knobs.boolean(label: 'Glow'),
@@ -199,6 +216,10 @@ const _levelLabel = 'Level';
 /// Returns the Level knob's entry for the level at [index] in [levels]: the
 /// name of its tube, which no other level's tube has.
 String _levelName(int index) => levels[index].tube.name;
+
+/// Returns Rock Storm's Level knob entry for the level at [index] in its
+/// levels: the level's name.
+String _stormLevelName(int index) => storm.levels[index].name;
 
 /// The Tube Shooter game for [renderer], above a status bar.
 ///
@@ -400,9 +421,18 @@ class const TubeRunnerStory({
 /// The Rock Storm game for [renderer], above a status bar.
 ///
 /// A new renderer creates a new game that continues with the same rocks,
-/// shots, ring and score. A new [zoom] or [speed] changes the running game.
+/// shots, ring and score. A new [firstLevel] creates a new game at that
+/// level, unless it's the current wave's level, which the game reports to
+/// [onLevel]. The other knobs change the running game.
 class const RockStormStory({
   required final SvgRenderer renderer,
+
+  /// The level that a new game starts at.
+  final int firstLevel = 0,
+
+  /// Called with the wave's level each time it changes, so that the Level
+  /// knob can show it.
+  final void Function(int level)? onLevel,
 
   /// The camera's zoom.
   final double zoom = 1,
@@ -429,27 +459,65 @@ class const RockStormStory({
   /// How many lines tall the status bar is.
   final int statusLines = 2,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
+  @override
+  State<RockStormStory> createState() => _RockStormStoryState();
+}
+
+class _RockStormStoryState() extends State<RockStormStory> {
+  /// The key of the game's story: a new value replaces the game with a new
+  /// one.
+  int _game = 0;
+
+  /// The wave's level, as the game last reported it.
+  late int _level = widget.firstLevel;
+
+  @override
+  void didUpdateWidget(RockStormStory oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.firstLevel != _level) {
+      _game++;
+      _level = widget.firstLevel;
+    }
+  }
+
+  void _onLevel(int level) {
+    if (level != _level) {
+      _level = level;
+      widget.onLevel?.call(level);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final glow = this.glow
-        ? VectorRasterizerGlow.widths(glowWidth, strength: glowStrength)
+    final glow = widget.glow
+        ? VectorRasterizerGlow.widths(
+            widget.glowWidth,
+            strength: widget.glowStrength,
+          )
         : null;
     return GameStory<RockStormExample, RockStormSnapshot>(
-      renderer: renderer,
+      key: ValueKey(_game),
+      renderer: widget.renderer,
       create: (status, from) =>
-          RockStormExample.of(renderer, status, from: from)
-            ..square = square
-            ..sound = sound
-            ..lineGlow = glow,
+          RockStormExample.of(
+              widget.renderer,
+              status,
+              firstLevel: widget.firstLevel,
+              from: from,
+            )
+            ..square = widget.square
+            ..sound = widget.sound
+            ..lineGlow = glow
+            ..onLevel = _onLevel,
       snapshot: (game) => game.snapshot,
       update: (game) => game
-        ..square = square
-        ..sound = sound
+        ..square = widget.square
+        ..sound = widget.sound
         ..lineGlow = glow,
-      zoom: zoom,
-      speed: speed,
-      statusLines: statusLines,
+      zoom: widget.zoom,
+      speed: widget.speed,
+      statusLines: widget.statusLines,
     );
   }
 }

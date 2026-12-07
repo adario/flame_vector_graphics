@@ -14,10 +14,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'pump_while_loading.dart';
 
-/// Pumps the game with [renderer], and waits for it to load.
+/// Pumps the game with [renderer], from [firstLevel], and waits for it to
+/// load.
 Future<RockStormExample> pumpGame(
   WidgetTester tester, {
   SvgRenderer renderer = SvgRenderer.rasterizer,
+  int firstLevel = 0,
 }) async {
   late RockStormExample game;
   await tester.pumpWidget(
@@ -28,6 +30,7 @@ Future<RockStormExample> pumpGame(
           renderer,
           status,
           random: math.Random(1),
+          firstLevel: firstLevel,
         ),
       ),
     ),
@@ -211,6 +214,43 @@ void main() {
     }
   });
 
+  testWidgets('a game from the last level goes round to the first, with '
+      'more rocks, and a new game goes on from there', (tester) async {
+    final last = levels.length - 1;
+    final game = await pumpGame(tester, firstLevel: last);
+    final reported = <int>[];
+    game.onLevel = reported.add;
+    expect(game.level, levels[last]);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await pumpFrames(tester, 2);
+    expect(game.wave, 1);
+    expect(game.rocks, hasLength(levels[last].rocks));
+    for (final rock in [...game.rocks]) {
+      game.destroyRock(rock, split: false);
+    }
+    for (var i = 0; i < 300 && game.wave == 1; i++) {
+      await pumpFrames(tester, 1);
+    }
+    expect(game.wave, 2);
+    expect(game.level, levels.first);
+    expect(game.rocks, hasLength(levels.first.rocks + 2));
+    expect(reported, [last, 0]);
+    for (var i = 0; i < 10 && game.state != StormState.over; i++) {
+      game.hitCore(game.rocks.first);
+      await pumpFrames(tester, 100);
+    }
+    expect(game.state, StormState.over);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await pumpFrames(tester, 2);
+    expect(game.state, StormState.playing);
+    expect(game.wave, 2);
+    expect(game.level, levels.first);
+    expect(game.rocks, hasLength(levels.first.rocks + 2));
+    expect(reported, [last, 0, 0]);
+  });
+
   testWidgets('spent shots leave the list, so a resize can move the rest', (
     tester,
   ) async {
@@ -368,12 +408,14 @@ void main() {
       await pumpFrames(tester, 100);
     }
     expect(game.state, StormState.over);
+    final reached = game.wave;
     await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
     await pumpFrames(tester, 2);
     expect(game.state, StormState.playing);
     expect(game.lives, RockStormExample.startLives);
-    expect(game.wave, 1);
+    // The new game starts at the wave that the last one reached.
+    expect(game.wave, reached);
     expect(game.score, 0);
   });
 
@@ -387,6 +429,8 @@ void main() {
           renderer,
           status,
           random: math.Random(1),
+          // The later games take the first level from the snapshot.
+          firstLevel: from == null ? 2 : 0,
           from: from,
         ),
         snapshot: (game) => game.snapshot,
@@ -444,6 +488,8 @@ void main() {
       expect(next.score, snapshot.score, reason: reason);
       expect(next.lives, snapshot.lives, reason: reason);
       expect(next.wave, snapshot.wave, reason: reason);
+      expect(next.firstLevel, 2, reason: reason);
+      expect(game.levelIndex, 2, reason: reason);
       expect(next.shipAngle, snapshot.shipAngle, reason: reason);
       expect(next.fireWait, snapshot.fireWait, reason: reason);
       expect(next.shield, snapshot.shield, reason: reason);

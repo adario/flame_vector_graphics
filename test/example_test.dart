@@ -6,6 +6,9 @@ import 'package:flame/game.dart';
 import 'package:flame_vector_graphics/commons/material.dart';
 import 'package:flame_vector_graphics/main.dart';
 import 'package:flame_vector_graphics/stories/games/games.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/rock_storm_example.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/storm_level.dart'
+    as storm;
 import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
@@ -327,6 +330,65 @@ void main() {
     await pumpWhileLoading(tester, () => !picked.isLoaded);
     expect(picked.shooter.round, 1);
     expect(picked.shooter.levelIndex, 3);
+    expect(knob(), 3);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("Rock Storm's Level knob follows the waves, and a picked level "
+      'starts a new game', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1280, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const FlameVectorGraphics(initialRoute: '/?path=games/rock-storm'),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    RockStormExample game() => tester
+        .widget<GameWidget<RockStormExample>>(
+          find.byWidgetPredicate((w) => w is GameWidget),
+        )
+        .game!;
+    int knob() => tester
+        .widget<DropdownMenu<int>>(find.byType(DropdownMenu<int>))
+        .initialSelection!;
+
+    await settle();
+    final first = game();
+    await pumpWhileLoading(tester, () => !first.isLoaded);
+    expect(first.levelIndex, 0);
+    expect(knob(), 0);
+    // With its rocks gone, the first wave ends, and the next level's comes
+    // after a delay.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await settle();
+    expect(first.wave, 1);
+    for (final rock in [...first.rocks]) {
+      first.destroyRock(rock, split: false);
+    }
+    for (var i = 0; i < 100 && first.wave < 2; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(first.levelIndex, 1);
+    await settle();
+    expect(knob(), 1);
+    expect(game(), same(first));
+
+    await tester.tap(find.byType(DropdownMenu<int>));
+    await settle();
+    await tester.tap(find.text(storm.levels[3].name).last);
+    await settle();
+    final picked = game();
+    expect(picked, isNot(same(first)));
+    await pumpWhileLoading(tester, () => !picked.isLoaded);
+    expect(picked.wave, 0);
+    expect(picked.levelIndex, 3);
     expect(knob(), 3);
     await tester.pumpWidget(const SizedBox());
   });

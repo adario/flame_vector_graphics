@@ -52,6 +52,9 @@ enum StormState() {
 abstract class RockStormExample({
   required super.status,
   math.Random? random,
+
+  /// Which of the levels the first wave plays.
+  final int firstLevel = 0,
   RockStormSnapshot? from,
 }) extends Forge2DExampleGame
     with
@@ -61,17 +64,28 @@ abstract class RockStormExample({
         PathComponents<Forge2DExampleWorld> {
   this : super(world: RockStormWorld());
 
+  /// Creates the game for [renderer], using Flame's `PathComponent` for Flame
+  /// SVG.
+  ///
+  /// Given [from], the game continues from it, with its first level.
   factory RockStormExample.of(
     SvgRenderer renderer,
     ValueNotifier<String> status, {
     math.Random? random,
+    int firstLevel = 0,
     RockStormSnapshot? from,
   }) => renderer == SvgRenderer.flameSvg
-      ? FlameRockStormExample(status: status, random: random, from: from)
+      ? FlameRockStormExample(
+          status: status,
+          random: random,
+          firstLevel: from?.firstLevel ?? firstLevel,
+          from: from,
+        )
       : RasterizerRockStormExample(
           status: status,
           renderer: renderer,
           random: random,
+          firstLevel: from?.firstLevel ?? firstLevel,
           from: from,
         );
 
@@ -92,7 +106,9 @@ abstract class RockStormExample({
     smaller ones, until the smallest shatter. Only the rocks that the
     shots destroy score. When a wave's rocks are gone, the ring comes back
     whole and the next wave comes, from the next arena. After the last
-    arena, the waves start again, faster and with more rocks.
+    arena, the waves start again, faster and with more rocks. The Level
+    knob shows the wave's arena, and starts a new game at the arena it
+    picks. After Game Over, a new game starts at the wave reached.
 
     Everything in the game, text included, is a Flutter Path, drawn with
     the renderer that the Renderer knob picks, and with Flame's own
@@ -374,10 +390,21 @@ abstract class RockStormExample({
   /// The wave being played, from 1, or 0 at READY.
   int wave = 0;
 
-  StormLevel get level => levels[math.max(0, wave - 1) % levels.length];
+  /// How many levels the wave is past the first one, through all the loops
+  /// round them: the first wave plays [firstLevel].
+  int get _levelCount => firstLevel + math.max(0, wave - 1);
+
+  /// The index in [levels] of the wave's level.
+  int get levelIndex => _levelCount % levels.length;
+
+  StormLevel get level => levels[levelIndex];
+
+  /// Called with [levelIndex] each time a wave starts, so that a Level knob
+  /// can show it.
+  void Function(int levelIndex)? onLevel;
 
   /// How many times the waves went round all the levels.
-  int get _loop => math.max(0, wave - 1) ~/ levels.length;
+  int get _loop => _levelCount ~/ levels.length;
 
   /// How much faster each loop round the levels is.
   double get _pace => 1 + 0.15 * _loop;
@@ -512,7 +539,9 @@ abstract class RockStormExample({
     );
   }
 
-  /// Starts the first wave from READY, or a new game after Game Over.
+  /// Starts the first wave from READY, or a new game after Game Over, which
+  /// starts at the wave that the last game reached, at that wave's pace, as
+  /// Tube Shooter does.
   void _start() {
     if (state == StormState.playing ||
         !isLoaded ||
@@ -530,7 +559,8 @@ abstract class RockStormExample({
       shots.clear();
       score = 0;
       lives = startLives;
-      wave = 0;
+      // The next wave is the one that the last game reached.
+      wave--;
       _shield = 0;
       _waveDelay = null;
       core
@@ -564,6 +594,7 @@ abstract class RockStormExample({
     _spawnRocks(level.rocks + 2 * _loop);
     _showBanner('WAVE $wave', 2);
     play(StormSound.wave);
+    onLevel?.call(levelIndex);
   }
 
   void _showBanner(String text, double time) {
@@ -1274,6 +1305,7 @@ class RasterizerRockStormExample({
   required super.status,
   @override required final SvgRenderer renderer,
   super.random,
+  super.firstLevel,
   super.from,
 }) extends RockStormExample
     with
@@ -1291,6 +1323,7 @@ class RasterizerRockStormExample({
 class FlameRockStormExample({
   required super.status,
   super.random,
+  super.firstLevel,
   super.from,
 }) extends RockStormExample with FlamePathComponents<Forge2DExampleWorld> {
   @override

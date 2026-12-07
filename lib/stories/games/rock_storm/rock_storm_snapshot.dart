@@ -12,6 +12,7 @@ typedef RockStormSnapshot = ({
   StormState state,
   int score,
   int lives,
+  int firstLevel,
   int wave,
   RingSnapshot ring,
   List<({RockSize size, int variant, BodySnapshot body})> rocks,
@@ -29,6 +30,7 @@ extension RockStormSnapshots on RockStormExample {
     state: state,
     score: score,
     lives: lives,
+    firstLevel: firstLevel,
     wave: wave,
     ring: ring.snapshot,
     rocks: [
