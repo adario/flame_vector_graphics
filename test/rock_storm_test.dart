@@ -123,12 +123,21 @@ void main() {
     final shapes = ring.body.shapes;
     const speed = RingComponent.hardHit;
     final segments = ring.segmentsLeft;
-    expect(ring.hit(shapes[0], speed - 0.1, RockSize.large.damage), isFalse);
-    expect(ring.hit(shapes[0], speed, RockSize.large.damage), isFalse);
+    expect(
+      ring.hit(shapes[0], speed - 0.1, RockSize.large.damage),
+      RingHit.none,
+    );
+    expect(
+      ring.hit(shapes[0], speed, RockSize.large.damage),
+      RingHit.damaged,
+    );
     // A hit right after another one does nothing.
-    expect(ring.hit(shapes[0], speed, RockSize.small.damage), isFalse);
+    expect(ring.hit(shapes[0], speed, RockSize.small.damage), RingHit.none);
     await pumpFrames(tester, 8);
-    expect(ring.hit(shapes[0], speed, RockSize.small.damage), isTrue);
+    expect(
+      ring.hit(shapes[0], speed, RockSize.small.damage),
+      RingHit.destroyed,
+    );
     expect(ring.segmentsLeft, segments - 1);
   });
 

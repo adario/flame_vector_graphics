@@ -7,6 +7,18 @@ import 'package:flame_vector_graphics/commons/forge2d.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/components/storm_bodies.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/storm_shapes.dart';
 
+/// What a rock's hit did to a ring segment.
+enum RingHit() {
+  /// Nothing: the hit was too soft, or came during the segment's cooldown.
+  none,
+
+  /// It took some of the segment's strength, and the segment is still there.
+  damaged,
+
+  /// It took the segment's last strength, and the segment is gone.
+  destroyed,
+}
+
 /// The shield ring round the castle's core: [StormShapes.ringSegments]
 /// segments on a turning kinematic body, as in Cinematronics' Star Castle.
 ///
@@ -133,20 +145,20 @@ class RingComponent(final double spin, {RingSnapshot? from}) extends StormBody {
   }
 
   /// Takes [damage] hits off the segment whose shape is [shape], after a hit
-  /// at [speed] meters a second, and returns whether it's now gone.
-  bool hit(Shape shape, double speed, int damage) {
+  /// at [speed] meters a second, and returns what the hit did.
+  RingHit hit(Shape shape, double speed, int damage) {
     final i = shape.userData;
     if (i is! int || _left[i] == 0 || _cooldowns[i] > 0 || speed < hardHit) {
-      return false;
+      return RingHit.none;
     }
     _cooldowns[i] = hitCooldown;
     _left[i] = math.max(0, _left[i] - damage);
     if (_left[i] > 0) {
       _drawings[i]!.tint(colors[_left[i] - 1]);
-      return false;
+      return RingHit.damaged;
     }
     _remove(i);
-    return true;
+    return RingHit.destroyed;
   }
 
   /// Takes segment [i]'s shape and drawing away.

@@ -29,6 +29,7 @@ enum StormSound(final String file, {final int size = 3}) {
   explosion('explosion', size: 6),
   crash('crash'),
   bump('bump'),
+  spike('spike'),
   wave('zoom');
 
   String get path => 'assets/audio/$file.wav';
@@ -1194,19 +1195,24 @@ class RockStormWorld()
       rock.body.applyLinearImpulse(out);
     }
     final angle = ring.angleOf(shape);
-    if (ring.hit(shape, speed, rock.size.damage)) {
-      final place = Vector2(StormShapes.ringRadius, 0)..rotate(angle);
-      gameRef
-        ..shatter(
-          StormShapes.segment,
-          at: Vector2.zero(),
-          angle: angle,
-          color: RingComponent.colors.first,
-          spin: ring.body.angularVelocity,
-          speed: 4,
-        )
-        ..sparks(place, RingComponent.colors.first, count: 24)
-        ..play(StormSound.bump);
+    switch (ring.hit(shape, speed, rock.size.damage)) {
+      case RingHit.none:
+        break;
+      case RingHit.damaged:
+        gameRef.play(StormSound.spike);
+      case RingHit.destroyed:
+        final place = Vector2(StormShapes.ringRadius, 0)..rotate(angle);
+        gameRef
+          ..shatter(
+            StormShapes.segment,
+            at: Vector2.zero(),
+            angle: angle,
+            color: RingComponent.colors.first,
+            spin: ring.body.angularVelocity,
+            speed: 4,
+          )
+          ..sparks(place, RingComponent.colors.first, count: 24)
+          ..play(StormSound.bump);
     }
   }
 }
