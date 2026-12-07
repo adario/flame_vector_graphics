@@ -7,6 +7,7 @@ import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/components/castle_component.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/components/storm_bodies.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/rock_storm_example.dart';
+import 'package:flame_vector_graphics/stories/games/rock_storm/storm_level.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/storm_shapes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -165,6 +166,24 @@ void main() {
         for (var i = 0; i < flashes.length; i++) i == 2,
       ],
     );
+  });
+
+  test('each level fills the arena, with its bumpers inside it', () {
+    for (final level in levels) {
+      for (final square in [false, true]) {
+        final outline = level.outline(square: square);
+        final reason = '${level.name}, square: $square';
+        final xs = [for (final point in outline) point.dx];
+        final ys = [for (final point in outline) point.dy];
+        expect(xs.reduce(math.min), closeTo(-1, 1e-9), reason: reason);
+        expect(xs.reduce(math.max), closeTo(1, 1e-9), reason: reason);
+        expect(ys.reduce(math.min), closeTo(-1, 1e-9), reason: reason);
+        expect(ys.reduce(math.max), closeTo(1, 1e-9), reason: reason);
+        for (final bumper in level.bumpers) {
+          expect(_inside(bumper, outline), isTrue, reason: reason);
+        }
+      }
+    }
   });
 
   testWidgets('a square arena makes the octagon regular', (tester) async {
@@ -433,4 +452,18 @@ void main() {
     }
     await tester.pumpWidget(const SizedBox());
   });
+}
+
+/// Whether [point] is inside [outline], by the crossings of a ray from it.
+bool _inside(Offset point, List<Offset> outline) {
+  var inside = false;
+  for (var i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    final a = outline[i];
+    final b = outline[j];
+    if ((a.dy > point.dy) != (b.dy > point.dy) &&
+        point.dx < (b.dx - a.dx) * (point.dy - a.dy) / (b.dy - a.dy) + a.dx) {
+      inside = !inside;
+    }
+  }
+  return inside;
 }

@@ -49,9 +49,46 @@ List<Offset> _polygon(int sides, {double start = 0}) => [
     ),
 ];
 
+/// Returns the points of a regular polygon of [sides] with a corner at the
+/// top, moved and stretched so that its bounds reach the arena's edges.
+List<Offset> _filling(int sides) {
+  final points = _polygon(sides, start: -math.pi / 2);
+  var left = double.infinity;
+  var top = double.infinity;
+  var right = double.negativeInfinity;
+  var bottom = double.negativeInfinity;
+  for (final point in points) {
+    left = math.min(left, point.dx);
+    top = math.min(top, point.dy);
+    right = math.max(right, point.dx);
+    bottom = math.max(bottom, point.dy);
+  }
+  return [
+    for (final point in points)
+      Offset(
+        (2 * point.dx - left - right) / (right - left),
+        (2 * point.dy - top - bottom) / (bottom - top),
+      ),
+  ];
+}
+
+/// Where the bumpers of a [_filling] polygon's level are: toward the
+/// [arena]'s [corners], or all its corners, [reach] of the way out.
+List<Offset> _bumpersOf(
+  List<Offset> arena, {
+  List<int>? corners,
+  double reach = 0.72,
+}) => [
+  for (final corner in corners ?? [for (var i = 0; i < arena.length; i++) i])
+    arena[corner] * reach,
+];
+
 /// The half side of the regular octagon that fills a square arena, with its
 /// straight sides along the arena's edges.
 const _octagonSide = math.sqrt2 - 1;
+
+final _heptagon = _filling(7);
+final _pentagon = _filling(5);
 
 /// The levels, in order. After the last, the waves start again at the first,
 /// faster.
@@ -88,6 +125,16 @@ final levels = [
     color: Color(0xFF38BDF8),
   ),
   StormLevel(
+    name: 'HEPTAGON',
+    arena: _heptagon,
+    // A triangle of bumpers, toward the top corner and the third ones on
+    // each side from it.
+    bumpers: _bumpersOf(_heptagon, corners: const [0, 2, 5]),
+    color: const Color(0xFF2DD4BF),
+    pull: 2.2,
+    ringSpin: -0.55,
+  ),
+  StormLevel(
     name: 'HEXAGON',
     // Stretched so that its flat top and bottom reach the arena's edges.
     arena: [
@@ -104,6 +151,15 @@ final levels = [
     rocks: 5,
     pull: 2.4,
     ringSpin: -0.6,
+  ),
+  StormLevel(
+    name: 'PENTAGON',
+    arena: _pentagon,
+    bumpers: _bumpersOf(_pentagon),
+    color: const Color(0xFFA3E635),
+    rocks: 5,
+    pull: 2.6,
+    ringSpin: 0.65,
   ),
   const StormLevel(
     name: 'CROSS',
