@@ -268,6 +268,10 @@ class EndlessTube({var TubeCourse? course}) {
     }
   }
 
+  /// Drops all the rings, so that the next [advanceTo] makes them again, as
+  /// after a change of [course].
+  void restart() => _rings.clear();
+
   /// Returns the ring at the ship, [distance] along the axis.
   ///
   /// The last [advanceTo] must have made the rings for that distance.
@@ -324,7 +328,9 @@ class EndlessTube({var TubeCourse? course}) {
   /// The lines of a [next] tube go to `next`, drawn as Tube Shooter draws
   /// them: its rim, its far end and the lines between. The rings before
   /// [until] hide them. The [next] tube must be past the [course]'s end, and
-  /// so must the last ring that [advanceTo] made.
+  /// so must the last ring that [advanceTo] made. With [nextGoesOn], the
+  /// next tube goes on to the last ring instead, with a ring across every
+  /// [ringSpacing] and no far end, as this tube does.
   TubeQuads quadsAt(
     double distance,
     TubeView view, {
@@ -340,6 +346,7 @@ class EndlessTube({var TubeCourse? course}) {
     double until = double.infinity,
     bool endRing = true,
     NextTube? next,
+    bool nextGoesOn = false,
   }) {
     final tube = view.tube;
     final ship = ringAt(distance);
@@ -572,14 +579,30 @@ class EndlessTube({var TubeCourse? course}) {
         ship,
       );
       final (tube: nextTube, :rim) = next;
-      final far = rim + Tube.depth;
-      for (final point in nextTube.points) {
-        nextLines.add(seenOn(rim, point), seenOn(far, point), hiders: hiders);
+      final far = nextGoesOn ? lastAt : rim + Tube.depth;
+      final across = nextGoesOn
+          ? [
+              for (
+                var at = (rim / ringSpacing).ceil() * ringSpacing;
+                at <= far;
+                at += ringSpacing
+              )
+                at,
+            ]
+          : [rim, far];
+      if (far > rim) {
+        for (final point in nextTube.points) {
+          nextLines.add(
+            seenOn(rim, point),
+            seenOn(far, point),
+            hiders: hiders,
+          );
+        }
       }
       for (var i = 0; i < nextTube.laneCount; i++) {
         final point = nextTube.points[i];
         final after = nextTube.points[nextTube.pointAfter(i)];
-        for (final at in [rim, far]) {
+        for (final at in across) {
           nextLines.add(seenOn(at, point), seenOn(at, after), hiders: hiders);
         }
       }

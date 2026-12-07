@@ -127,33 +127,59 @@ class ShipComponent({final ShipSnapshot? from})
   /// Moves it onto the view's tube and places it there, on the step nearest
   /// the angle round the axis that it had on [from], its previous tube.
   void switchFrom(Tube from) {
+    step = _nearestStep(from, step, gameRef.view.tube);
+    _partStep = 0;
+    place();
+  }
+
+  /// The tube it glides onto, if any, and how far it has glided, from 0 to
+  /// 1, as when a lap ends: see [place].
+  Tube? glideTube;
+  double glide = 0;
+
+  /// Places it on the ring at the ship, at the angle of
+  /// [PlayerComponent.headingOn].
+  ///
+  /// With a [glideTube], it goes [glide] of the way to where it would be on
+  /// that tube's nearest step.
+  void place() {
+    final view = gameRef.view;
+    final tube = view.tube;
+    var at = _pointAt(tube, step) * view.rimScale;
+    var heading = PlayerComponent.headingOn(tube, step);
+    var size = tube.laneWidth * view.rimScale;
+    if (glideTube case final to? when glide > 0) {
+      final toStep = _nearestStep(tube, step, to);
+      at = Offset.lerp(at, _pointAt(to, toStep) * view.rimScale, glide)!;
+      var turn =
+          (PlayerComponent.headingOn(to, toStep) - heading) % (2 * math.pi);
+      if (turn > math.pi) {
+        turn -= 2 * math.pi;
+      }
+      heading += turn * glide;
+      size += (to.laneWidth * view.rimScale - size) * glide;
+    }
+    position.setValues(at.dx, at.dy);
+    angle = heading;
+    scale.splat(size);
+  }
+
+  /// Returns the step round [to] whose angle round the axis is nearest to
+  /// that of [step] round [from].
+  static int _nearestStep(Tube from, int step, Tube to) {
     final angle = _pointAt(from, step).direction;
-    final tube = gameRef.view.tube;
     var nearest = 0;
     var least = double.infinity;
-    for (var i = 0; i < stepsPerLane * tube.laneCount; i++) {
+    for (var i = 0; i < stepsPerLane * to.laneCount; i++) {
       final turn =
-          (_pointAt(tube, i).direction - angle + math.pi) % (2 * math.pi);
+          (_pointAt(to, i).direction - angle + math.pi) % (2 * math.pi);
       final off = (turn - math.pi).abs();
       if (off < least) {
         nearest = i;
         least = off;
       }
     }
-    step = nearest;
-    _partStep = 0;
-    place();
-  }
-
-  /// Places it on the ring at the ship, at the angle of
-  /// [PlayerComponent.headingOn].
-  void place() {
-    final view = gameRef.view;
-    final tube = view.tube;
-    final at = _pointAt(tube, step) * view.rimScale;
-    position.setValues(at.dx, at.dy);
-    angle = PlayerComponent.headingOn(tube, step);
-    scale.splat(tube.laneWidth * view.rimScale);
+    return nearest;
   }
 
   /// Returns where [step] is on [tube]'s outline, in tube units.

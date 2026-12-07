@@ -90,6 +90,15 @@ WidgetbookComponent gamesStories() {
           return TubeRunnerStory(
             renderer: renderer,
             tube: tube,
+            onTube: (tube) {
+              if (context.mounted) {
+                WidgetbookState.of(context).updateQueryField(
+                  group: 'knobs',
+                  field: 'Tube',
+                  value: tube.name,
+                );
+              }
+            },
             // Off: the game uses the default stars.
             // stars: starsKnob(context),
             sound: sound,
@@ -377,6 +386,10 @@ class const TubeRunnerStory({
   /// the hexagon by default.
   final Tube? tube,
 
+  /// Called with the next tube each time a lap ends: see
+  /// [TubeRunnerExample.onTube].
+  final void Function(Tube tube)? onTube,
+
   /// How many stars there are: see [TubeHost.starCount].
   final int stars = TubeHost.defaultStarCount,
 
@@ -404,10 +417,12 @@ class const TubeRunnerStory({
           TubeRunnerExample.of(renderer, status, tube: tube, from: from)
             ..starCount = stars
             ..sound = sound
-            ..flightSpeed = flightSpeed,
+            ..flightSpeed = flightSpeed
+            ..onTube = onTube,
       snapshot: (game) => game.snapshot,
       update: (game) => game
         ..tube = tube ?? Tubes.hexagon
+        ..onTube = onTube
         ..starCount = stars
         ..sound = sound
         ..flightSpeed = flightSpeed,

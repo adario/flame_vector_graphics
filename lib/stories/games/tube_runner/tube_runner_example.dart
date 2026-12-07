@@ -12,8 +12,13 @@ import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 
 /// What the game resumes from when it switches to another renderer: its
-/// runner's snapshot, the score and the lives.
-typedef TubeRunnerSnapshot = ({RunnerSnapshot runner, int score, int lives});
+/// runner's snapshot, the score, the lives and the laps done.
+typedef TubeRunnerSnapshot = ({
+  RunnerSnapshot runner,
+  int score,
+  int lives,
+  int laps,
+});
 
 /// A prototype of an endless runner, where running is flying: see
 /// [description].
@@ -36,6 +41,7 @@ abstract class TubeRunnerExample({
     if (from != null) {
       score = from.score;
       lives = from.lives;
+      _laps = from.laps;
     }
   }
 
@@ -44,7 +50,25 @@ abstract class TubeRunnerExample({
 
   /// What a game with another renderer resumes from.
   TubeRunnerSnapshot get snapshot =>
-      (runner: runner.snapshot, score: score, lives: lives);
+      (runner: runner.snapshot, score: score, lives: lives, laps: _laps);
+
+  /// How long the ship must survive in a tube to go on to the next one, in
+  /// seconds of play: [firstLapTime] at first, [lapTimeStep] more for each
+  /// lap done, up to [maxLapTime].
+  static const firstLapTime = 60.0;
+  static const lapTimeStep = 30.0;
+  static const maxLapTime = 180.0;
+
+  /// How many laps the ship has done since the game began.
+  int _laps = 0;
+
+  /// How long the ship must survive in this tube, in seconds of play.
+  double get lapTime =>
+      math.min(firstLapTime + lapTimeStep * _laps, maxLapTime);
+
+  /// Called with the next tube each time a lap ends, so that the Tube knob
+  /// can show it.
+  void Function(Tube tube)? onTube;
 
   /// Creates the game for [renderer], using Flame's `PathComponent` for
   /// Flame SVG.
@@ -89,9 +113,10 @@ abstract class TubeRunnerExample({
     and iOS, a finger that circles round the tube's centre moves it instead.
     Fire down its lane with the space bar, or while dragging. The Tube knob
     picks one of Tube Shooter's tubes, and the ship switches to it without
-    stopping. On an open tube, the ship stops at the ends. Where the tube
-    bends, its nearer lanes hide what's beyond them, as a closed tube's walls
-    do. The ship's lane shows in the ship's colour, as in Tube Shooter.
+    stopping, with the lap's time starting again. On an open tube, the ship
+    stops at the ends. Where the tube bends, its nearer lanes hide what's
+    beyond them, as a closed tube's walls do. The ship's lane shows in the
+    ship's colour, as in Tube Shooter.
 
     READY shows until a tap or a key starts the game. The first enemy comes
     3 seconds later, and the next ones every 4 seconds. Each enemy that the
@@ -126,6 +151,15 @@ abstract class TubeRunnerExample({
     only while it crosses a lane. All these times are those of Tube
     Shooter's first level.
 
+    Each tube is a lap, which lasts 60 seconds of play in the first tube, and
+    30 seconds more in each next one, up to 3 minutes. As a Tube Shooter run
+    ends, the tube eases out of its bends and ends where the ship gets as the
+    lap's time runs out, and no enemy comes from past that end. Past a short
+    gap, the next of Tube Shooter's tubes comes, in the order of its levels,
+    straight at first. The ship glides onto it across the gap, and it takes
+    over at its rim, where the Tube knob follows it and enemies come again as
+    after READY. A new game starts again with a 60-second lap.
+
     The ship's shots fly ahead of it as fast as Tube Shooter's, and go up to
     8 units ahead of the ship, or until the tube bends them out of sight.
     They hit only what shows. As in Tube Shooter, a shot destroys a seeder
@@ -137,11 +171,11 @@ abstract class TubeRunnerExample({
     edge-walker on an edge of the ship's lane, or a bolt down that lane. The
     enemies, spikes and shots disappear, and READY shows again. When the
     lives run out, Game Over stops the game until a tap or Enter starts a
-    new one. The bottom left shows the tube's name and how long the game has
-    been played in that tube, and the bottom right the lives left and the
-    score. The game plays Tube Shooter's sounds for the same events, and the
-    Sound knob turns them on and off. A new renderer's game continues with
-    the same ship, enemies, spikes and shots, from where they were.
+    new one. The bottom left shows the tube's name and LAP, the time left in
+    the lap, and the bottom right the lives left and the score. The game
+    plays Tube Shooter's sounds for the same events, and the Sound knob turns
+    them on and off. A new renderer's game continues with the same ship,
+    enemies, spikes, shots and lap, from where they were.
 
     The game makes the tube's quads again every frame. The mesh renderer fills
     each quad on its own, as a fan of triangles, rather than their union. The
@@ -193,7 +227,13 @@ abstract class TubeRunnerExample({
   bool get isOver => runner.isOver;
 
   @override
-  void endWait() => runner.endWait();
+  void endWait() {
+    if (runner.isOver) {
+      // A lap that is still ending brings the new game's first tube.
+      _laps = runner.isEndingLap ? -1 : 0;
+    }
+    runner.endWait();
+  }
 
   @override
   void moveShipBy(double lanes) => runner.moveShipBy(lanes);
@@ -201,11 +241,39 @@ abstract class TubeRunnerExample({
   @override
   int get shipStep => runner.shipStep;
 
+  /// Flies the ship, and sets the lap's end with the next of the [tubes]
+  /// where the ship will be when the lap's time is up, once that's no
+  /// farther than [RunnerMode.lapLead]: see [RunnerMode.endLap].
   @override
-  void advance(double dt) => runner.advance(dt);
+  void advance(double dt) {
+    final from = tube;
+    runner.advance(dt);
+    if (tube != from) {
+      _laps++;
+      onTube?.call(tube);
+    } else if (!runner.isEndingLap) {
+      final ahead = (lapTime - runner.tubeTime) * runner.speed;
+      if (ahead <= RunnerMode.lapLead) {
+        runner.endLap(
+          tubes[(tubes.indexOf(tube) + 1) % tubes.length],
+          at: runner.flown + ahead,
+        );
+      }
+    }
+  }
 
+  /// Shows how long the ship must still survive in this tube: once the
+  /// lap's end is set, how long until it gets there at its speed.
   @override
-  void afterUpdate(double dt) => runner.afterUpdate(dt);
+  void afterUpdate(double dt) {
+    final end = runner.lapEnd;
+    final left = end == null
+        ? lapTime - runner.tubeTime
+        : (end.exit - runner.flown) / runner.speed;
+    final seconds = math.max(0, left.ceil());
+    roundText.text =
+        'LAP ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+  }
 }
 
 /// The example with flame_vector_rasterizer: [RasterizerPathComponent]s draw

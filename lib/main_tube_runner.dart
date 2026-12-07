@@ -30,9 +30,10 @@ class const TubeRunnerApp({
       // With Flame SVG, Flame's own components draw its paths.
       svgs: false,
       settings: TubeRunnerSettings(sound: sound),
-      builder: (renderer, settings, _) => TubeRunnerStory(
+      builder: (renderer, settings, onChanged) => TubeRunnerStory(
         renderer: renderer,
         tube: settings.tube,
+        onTube: (tube) => onChanged(settings.copyWith(tube: tube)),
         sound: settings.sound,
         flightSpeed: settings.flightSpeed,
         statusLines: 0,

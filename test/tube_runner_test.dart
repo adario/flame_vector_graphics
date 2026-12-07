@@ -65,6 +65,37 @@ void main() {
     }
   });
 
+  test('a next tube that goes on has a ring across every ring spacing up to '
+      'the last ring, and no far end', () {
+    final next = Tubes.octagon;
+    final view = TubeView()
+      ..tube = Tubes.hexagon
+      ..fit(720, 1);
+    // Straight, so that nothing hides the next tube.
+    final tube = EndlessTube(
+      course: (bendFrom: 1000, bendTo: 2000, ease: ShooterMode.runEase),
+    )..advanceTo(0);
+    int quads({required bool goesOn}) => tube
+        .quadsAt(
+          0,
+          view,
+          until: 3,
+          next: (tube: next, rim: 5),
+          nextGoesOn: goesOn,
+        )
+        .next
+        .vertexCounts
+        .length;
+    // Its rim and its far end.
+    expect(quads(goesOn: false), next.points.length + 2 * next.laneCount);
+    // From its rim to the last ring, as far ahead as the tube goes.
+    const rings = EndlessTube.ahead - 5 + 1;
+    expect(
+      quads(goesOn: true),
+      next.points.length + rings.toInt() * next.laneCount,
+    );
+  });
+
   test('a shape that flips turns round the corner onto the next lane', () {
     final tube = Tubes.hexagon;
     final view = TubeView()
@@ -410,6 +441,7 @@ void main() {
 
   _snapshotTests();
   _starsTests();
+  _lapTests();
 
   testWidgets("on a phone, the ship follows a finger round the tube's near "
       'end', (tester) async {
@@ -745,6 +777,108 @@ void _starsTests() {
     expect(
       distances,
       everyElement(inInclusiveRange(TubeView.near, StarFieldComponent.far)),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+/// Checks that a lap ends once its time is up, and the next tube takes over.
+void _lapTests() {
+  testWidgets('a lap ends as its time runs out: the tube straightens out and '
+      'ends where the ship is then, no enemy comes past its end, and within '
+      '3 seconds the ship glides onto the next tube, which takes over at its '
+      'rim with a longer lap, even with a new renderer on the way', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_story(SvgRenderer.rasterizerCanvas));
+    var game = await _gameOf(tester);
+    var runner = game.runner..spawning = false;
+    final tubes = TubeRunnerExample.tubes;
+    final first = game.tube;
+    final next = tubes[(tubes.indexOf(first) + 1) % tubes.length];
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.roundText.text, 'LAP 1:00');
+    const frame = Duration(milliseconds: 100);
+    Future<void> pumpUntil(bool Function() done) async {
+      for (var i = 0; i < 2000 && !done(); i++) {
+        await tester.pump(frame);
+      }
+      expect(done(), isTrue);
+    }
+
+    // The lap's end is set where the ship will be when the lap's time is up,
+    // once that's no farther ahead than the lead.
+    await pumpUntil(() => runner.isEndingLap);
+    final end = runner.lapEnd!;
+    final ahead =
+        (TubeRunnerExample.firstLapTime - runner.tubeTime) * runner.speed;
+    expect(
+      ahead,
+      inInclusiveRange(
+        RunnerMode.lapLead - runner.speed * 0.1,
+        RunnerMode.lapLead,
+      ),
+    );
+    expect(end.exit, closeTo(runner.flown + ahead, 1e-9));
+    expect(end.tube, next);
+    expect(runner.endlessTube.course!.bendTo, end.exit);
+    final course = runner.endlessTube.course;
+
+    // A new renderer goes on with the lap's end.
+    await tester.pumpWidget(_story(SvgRenderer.flameSvg, speed: 0));
+    game = await _gameOf(tester);
+    runner = game.runner..spawning = false;
+    final reported = <Tube>[];
+    game.onTube = reported.add;
+    expect(runner.lapEnd, end);
+    expect(runner.endlessTube.course, course);
+    await tester.pumpWidget(_story(SvgRenderer.flameSvg));
+
+    // Once the farthest ring is past the tube's end, no enemy comes.
+    await pumpUntil(
+      () =>
+          runner.flown + EndlessTube.ahead > end.exit + EndlessTube.ringSpacing,
+    );
+    runner.spawning = true;
+    // The ship gets to the tube's end as the lap's time runs out, where the
+    // tube goes straight.
+    await pumpUntil(() => runner.flown >= end.exit);
+    expect(runner.tubeTime, closeTo(TubeRunnerExample.firstLapTime, 0.15));
+    expect(game.roundText.text, 'LAP 0:00');
+    expect(runner.enemies, isEmpty);
+    expect(
+      runner.endlessTube.bendAt(runner.flown, EndlessTube.ahead),
+      closeTo(0, 1e-9),
+    );
+    // The ship glides onto the next tube across the gap.
+    var seconds = 0.0;
+    var glided = false;
+    while (game.tube == first && seconds < 10) {
+      final glide = runner.ship.glide;
+      glided |= runner.ship.glideTube == next && glide > 0 && glide < 1;
+      await tester.pump(frame);
+      seconds += 0.1;
+    }
+    expect(seconds, lessThanOrEqualTo(3));
+    expect(glided, isTrue);
+    // The next tube takes over, with a longer lap.
+    expect(game.tube, next);
+    expect(reported, [next]);
+    expect(runner.isEndingLap, isFalse);
+    expect(runner.ship.glideTube, isNull);
+    expect(runner.tubeTime, lessThan(0.1));
+    expect(game.snapshot.laps, 1);
+    expect(
+      game.lapTime,
+      TubeRunnerExample.firstLapTime + TubeRunnerExample.lapTimeStep,
+    );
+    await tester.pump(frame);
+    expect(game.roundText.text, 'LAP 1:30');
+    // It goes on straight, as far ahead as it showed as the next tube.
+    expect(
+      runner.endlessTube.bendAt(runner.flown, EndlessTube.ahead),
+      closeTo(0, 1e-9),
     );
     await tester.pumpWidget(const SizedBox());
   });

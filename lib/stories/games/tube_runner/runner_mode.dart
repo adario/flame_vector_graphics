@@ -106,7 +106,14 @@ typedef RunnerSnapshot = ({
   List<RunnerEnemySnapshot> enemies,
   List<RunnerShotSnapshot> shots,
   List<RunnerShotSnapshot> enemyShots,
+  TubeCourse? course,
+  double tubeStart,
+  LapEnd? lapEnd,
 });
+
+/// Where a lap ends: the current tube's `exit`, and the `rim` of the next
+/// `tube`, along the axis in tube units.
+typedef LapEnd = ({double exit, double rim, Tube tube});
 
 /// Tube Runner's rules, and the components that play by them.
 ///
@@ -179,7 +186,91 @@ class RunnerMode({
   /// comes, with the renderers that don't draw glows.
   static const haloAlpha = 0.3;
 
-  final EndlessTube endlessTube = run?.tube ?? EndlessTube();
+  final EndlessTube endlessTube =
+      run?.tube ?? EndlessTube(course: _firstCourse);
+
+  /// The course of the first tube: it bends from the start, until a lap
+  /// ends.
+  ///
+  /// It starts far enough back that its bends match those with no course:
+  /// 280 units is a whole number of periods of both [EndlessTube.bends].
+  static const TubeCourse _firstCourse = (
+    bendFrom: -280 - ShooterMode.runEase / 2,
+    bendTo: double.infinity,
+    ease: ShooterMode.runEase,
+  );
+
+  /// Where the current tube starts along the axis, in tube units, outside a
+  /// [run].
+  double _tubeStart = double.negativeInfinity;
+
+  /// Where the current lap ends, once its time is up, outside a [run].
+  LapEnd? _lapEnd;
+
+  /// Whether the current lap's end is set: see [endLap].
+  bool get isEndingLap => _lapEnd != null;
+
+  /// Where the current lap ends, once [endLap] has set it.
+  LapEnd? get lapEnd => _lapEnd;
+
+  /// How far ahead of the ship a lap's end must be when [endLap] sets it, in
+  /// tube units: far enough for the tube to ease out of its bends past the
+  /// rings already made.
+  static const lapLead =
+      EndlessTube.ahead + 2 * EndlessTube.step + ShooterMode.runEase;
+
+  /// Sets the lap's end, outside a [run], [at] along the axis, or farther if
+  /// it's less than [lapLead] ahead.
+  ///
+  /// As a Tube Shooter run ends, the tube eases out of its bends and ends
+  /// there, and no enemy comes from past that end. Past a gap just long
+  /// enough to leave the tube's end behind the eye, [next] starts at its
+  /// rim. The ship glides onto [next] across the gap, and [next] becomes the
+  /// current tube at its rim.
+  void endLap(Tube next, {required double at}) {
+    const step = EndlessTube.step;
+    const ease = ShooterMode.runEase;
+    const spacing = EndlessTube.ringSpacing;
+    final course = endlessTube.course!;
+    final lastRing = ((_flown + EndlessTube.ahead) / step).ceil() * step;
+    final exit = math.max(
+      at,
+      math.max(lastRing + ease, course.bendFrom + 2 * ease),
+    );
+    final rim =
+        ((exit + Tube.eye + TubeView.near + step) / spacing).ceil() * spacing;
+    endlessTube.course = (bendFrom: course.bendFrom, bendTo: exit, ease: ease);
+    _lapEnd = (exit: exit, rim: rim, tube: next);
+  }
+
+  /// Returns [t], from 0 to 1, eased in and out, as Tube Shooter's ship
+  /// glides onto the next round's rim.
+  static double _eased(double t) => t * t * t * (t * (6 * t - 15) + 10);
+
+  /// Makes the lap's next tube the current one, as the ship reaches its rim.
+  ///
+  /// The new tube goes straight on for as far as the tube shows ahead, as
+  /// the next tube showed before, then eases into its bends. Enemies come
+  /// again as when play begins.
+  void _beginTube(LapEnd end) {
+    final from = view.tube;
+    view.tube = end.tube;
+    switchTube(from);
+    ship.glideTube = null;
+    _lapEnd = null;
+    // Just short of the rim, so that the rim's ring still shows.
+    _tubeStart = end.rim - 1e-6;
+    endlessTube
+      ..course = (
+        bendFrom: end.rim + EndlessTube.ahead + EndlessTube.step,
+        bendTo: double.infinity,
+        ease: ShooterMode.runEase,
+      )
+      ..restart();
+    _untilEnemy = firstEnemy;
+    _spawned = 0;
+    _lastKind = null;
+  }
 
   /// The game's view of the tube.
   TubeView get view => gameRef.view;
@@ -407,6 +498,9 @@ class RunnerMode({
     enemies: [for (final enemy in _enemies) enemy.snapshot],
     shots: [for (final shot in _shots) shot.snapshot],
     enemyShots: [for (final shot in _enemyShots) shot.snapshot],
+    course: endlessTube.course,
+    tubeStart: _tubeStart,
+    lapEnd: _lapEnd,
   );
 
   /// Resumes from the state, times, spikes, enemies and shots in [from], and
@@ -426,6 +520,10 @@ class RunnerMode({
       ..addAll(from.queue);
     if (run != null) {
       _endRunAt(from.playEnd);
+    } else {
+      endlessTube.course = from.course;
+      _tubeStart = from.tubeStart;
+      _lapEnd = from.lapEnd;
     }
     _pulseClock = from.pulseClock;
     for (final (:lane, :far, :near) in from.spikes) {
@@ -518,6 +616,17 @@ class RunnerMode({
       _flown += speed * dt;
     }
     _step(dt);
+    if (_lapEnd case final end?) {
+      if (_flown >= end.rim) {
+        _beginTube(end);
+      } else {
+        ship
+          ..glideTube = end.tube
+          ..glide = _eased(
+            ((_flown - end.exit) / (end.rim - end.exit)).clamp(0.0, 1.0),
+          );
+      }
+    }
     endlessTube.advanceTo(_flown);
     _updateTube();
   }
@@ -951,11 +1060,18 @@ class RunnerMode({
       halo: gameRef.rendererGlows ? null : 2 * laneGlowWidths,
       bolts: bolts,
       random: _boltRandom,
-      from: run?.from ?? double.negativeInfinity,
-      until: run?.exit ?? double.infinity,
-      next: run != null && run.next.rim - _flown <= EndlessTube.ahead
-          ? run.next
-          : null,
+      from: run?.from ?? _tubeStart,
+      until: run?.exit ?? _lapEnd?.exit ?? double.infinity,
+      next: switch ((run, _lapEnd)) {
+        (final run?, _) when run.next.rim - _flown <= EndlessTube.ahead =>
+          run.next,
+        (null, final end?) when end.rim - _flown <= EndlessTube.ahead => (
+          tube: end.tube,
+          rim: end.rim,
+        ),
+        _ => null,
+      },
+      nextGoesOn: run == null,
     );
     _quads =
         quads.tube.vertexCounts.length +
@@ -1036,7 +1152,7 @@ class RunnerMode({
         if (spawning && _farRing <= run.playEnd && _queue.isNotEmpty) {
           addEnemy(_queue.removeAt(0), random.nextInt(tube.laneCount));
         }
-      } else if (spawning) {
+      } else if (spawning && _farRing <= (_lapEnd?.exit ?? double.infinity)) {
         // The first ones are seeders. After them, each enemy is of another
         // kind than the last one, except that seeders can follow seeders.
         final last = _lastKind;
@@ -1123,7 +1239,7 @@ class RunnerMode({
       lane,
       _flown + speed * flashTime,
       view,
-      until: run?.exit ?? double.infinity,
+      until: run?.exit ?? _lapEnd?.exit ?? double.infinity,
     );
     final far = math.min(
       _farRing,
