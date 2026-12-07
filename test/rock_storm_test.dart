@@ -186,6 +186,38 @@ void main() {
     expect(kept.body.position, isNot(before));
   });
 
+  testWidgets('a new arena takes the shots away, but not the shards', (
+    tester,
+  ) async {
+    final game = await pumpGame(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+    await pumpFrames(tester, 2);
+    final arena = game.level;
+    // The rocks shatter whole, so the next wave comes after its delay.
+    for (final rock in [...game.rocks]) {
+      game.destroyRock(rock, split: false);
+    }
+    await pumpFrames(tester, 2);
+    expect(game.rocks, isEmpty);
+    final shards = [...game.shards];
+    expect(shards, isNotEmpty);
+    // A shot fired late enough in the delay to outlive it.
+    await pumpFrames(tester, 40);
+    final shot = ShotComponent(Vector2(20, 0), Vector2.zero());
+    game.shots.add(shot);
+    game.world.add(shot);
+    for (var i = 0; i < 120 && game.wave == 1; i++) {
+      await pumpFrames(tester, 1);
+    }
+    expect(game.wave, 2);
+    expect(game.level, isNot(arena));
+    await pumpFrames(tester, 1);
+    expect(shot.isRemoved, isTrue);
+    expect(game.shots, isEmpty);
+    expect(game.shards, containsAll(shards));
+  });
+
   testWidgets('rocks pull no harder on resuming from speed 0', (tester) async {
     final game = await pumpGame(tester);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);

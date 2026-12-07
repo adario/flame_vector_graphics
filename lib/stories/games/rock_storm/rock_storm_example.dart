@@ -515,11 +515,17 @@ abstract class RockStormExample({
   /// Seconds left until the next wave, after a wave is cleared.
   double? _waveDelay;
 
-  /// Starts the next wave: the next level's arena if it changed, the ring
-  /// whole again, and the wave's rocks.
+  /// Starts the next wave: the next level's arena if it changed, without the
+  /// shots still flying, the ring whole again, and the wave's rocks.
   void _nextWave() {
     wave++;
     if (level != _arenaLevel) {
+      for (final shot in shots) {
+        shot
+          ..dead = true
+          ..removeFromParent();
+      }
+      shots.clear();
       _buildArena();
     }
     ring
