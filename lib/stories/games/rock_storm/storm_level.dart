@@ -20,6 +20,9 @@ class const StormLevel({
   /// The arena's line color.
   required final Color color,
 
+  /// The arena's outline when the arena is square, if it isn't [arena].
+  final List<Offset>? squareArena,
+
   /// How many large rocks the level's wave has, the first time round the
   /// levels. Each time after, it has 2 more.
   final int rocks = 4,
@@ -30,7 +33,11 @@ class const StormLevel({
   /// How fast the shield ring turns, in radians a second. Its sign is the
   /// direction.
   final double ringSpin = 0.5,
-});
+}) {
+  /// The arena's outline, [squareArena] if the arena is [square].
+  List<Offset> outline({required bool square}) =>
+      square ? squareArena ?? arena : arena;
+}
 
 /// Returns the points of a regular polygon of [sides], starting at [start]
 /// radians.
@@ -41,6 +48,10 @@ List<Offset> _polygon(int sides, {double start = 0}) => [
       math.sin(start + 2 * math.pi * i / sides),
     ),
 ];
+
+/// The half side of the regular octagon that fills a square arena, with its
+/// straight sides along the arena's edges.
+const _octagonSide = math.sqrt2 - 1;
 
 /// The levels, in order. After the last, the waves start again at the first,
 /// faster.
@@ -56,6 +67,17 @@ final levels = [
       Offset(-0.7, 1),
       Offset(-1, 0.6),
       Offset(-1, -0.6),
+    ],
+    // Regular: all its sides are the same length.
+    squareArena: [
+      Offset(-_octagonSide, -1),
+      Offset(_octagonSide, -1),
+      Offset(1, -_octagonSide),
+      Offset(1, _octagonSide),
+      Offset(_octagonSide, 1),
+      Offset(-_octagonSide, 1),
+      Offset(-1, _octagonSide),
+      Offset(-1, -_octagonSide),
     ],
     bumpers: [
       Offset(-0.55, -0.55),

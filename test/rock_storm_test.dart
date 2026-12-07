@@ -167,6 +167,31 @@ void main() {
     );
   });
 
+  testWidgets('a square arena makes the octagon regular', (tester) async {
+    final game = await pumpGame(tester);
+    expect(game.level.name, 'OCTAGON');
+    List<double> sides() {
+      final points = game.world.children
+          .whereType<ArenaComponent>()
+          .single
+          .points;
+      return [
+        for (var i = 0; i < points.length; i++)
+          points[i].distanceTo(points[(i + 1) % points.length]),
+      ];
+    }
+
+    final wide = sides();
+    expect(wide[1], isNot(closeTo(wide[0], 0.1)));
+    game.square = true;
+    await pumpFrames(tester, 2);
+    expect(game.halfArena.x, game.halfArena.y);
+    final square = sides();
+    for (final side in square) {
+      expect(side, closeTo(square.first, 1e-6));
+    }
+  });
+
   testWidgets('spent shots leave the list, so a resize can move the rest', (
     tester,
   ) async {

@@ -333,12 +333,18 @@ abstract class RockStormExample({
       _square = value;
       if (isLoaded) {
         _fit(size);
-        if (_arenaHalf != halfArena) {
+        if (_arenaHalf != halfArena || _arenaOutline != _outline) {
           _buildArena();
         }
       }
     }
   }
+
+  /// Whether the arena is square: [square] in [landscape].
+  bool get _squareArena => _square && landscape(size.x, size.y);
+
+  /// The level's arena outline, for a [_squareArena] or not.
+  List<Offset> get _outline => level.outline(square: _squareArena);
 
   /// Fits the arena in the whole game, under the HUD's band, at the zoom
   /// that fits it above the band.
@@ -351,7 +357,7 @@ abstract class RockStormExample({
     final x = width / 2 / metersToPixels;
     final y = math.max(1.0, size.y - 2 * _gap) / 2 / metersToPixels;
     halfArena.setValues(
-      math.min(x, (_square && landscape(size.x, size.y) ? 1 : _maxAspect) * y),
+      math.min(x, (_squareArena ? 1 : _maxAspect) * y),
       math.min(y, _maxAspect * x),
     );
     // The arena's middle is the world's origin, in the middle of the game.
@@ -392,6 +398,7 @@ abstract class RockStormExample({
   ArenaComponent? _arena;
   var _bumpers = <BumperComponent>[];
   StormLevel? _arenaLevel;
+  List<Offset>? _arenaOutline;
   final _arenaHalf = Vector2.zero();
   late final RingComponent ring;
   late final CoreComponent core;
@@ -460,7 +467,7 @@ abstract class RockStormExample({
     _fit(size);
     final cap = math.min(VectorTextComponent.maxCapHeight, size.y / 8);
     _banner.scale.setAll(cap / VectorFont.capHeight);
-    if (isLoaded && _arenaHalf != halfArena) {
+    if (isLoaded && (_arenaHalf != halfArena || _arenaOutline != _outline)) {
       _buildArena();
     }
   }
@@ -483,7 +490,9 @@ abstract class RockStormExample({
     }
     _arenaHalf.setFrom(halfArena);
     final level = this.level;
+    final outline = _outline;
     _arenaLevel = level;
+    _arenaOutline = outline;
     _arena?.removeFromParent();
     for (final bumper in _bumpers) {
       bumper.removeFromParent();
@@ -492,7 +501,7 @@ abstract class RockStormExample({
         Vector2(unit.dx * halfArena.x, unit.dy * halfArena.y);
     world.add(
       _arena = ArenaComponent([
-        for (final point in level.arena) place(point),
+        for (final point in outline) place(point),
       ], level.color)..priority = -1,
     );
     world.addAll(
@@ -589,8 +598,7 @@ abstract class RockStormExample({
   /// The distance from the arena's middle to its walls along [direction].
   double _edgeDistance(Vector2 direction) {
     final points = [
-      for (final p in level.arena)
-        Vector2(p.dx * halfArena.x, p.dy * halfArena.y),
+      for (final p in _outline) Vector2(p.dx * halfArena.x, p.dy * halfArena.y),
     ];
     var least = double.infinity;
     for (var i = 0; i < points.length; i++) {
