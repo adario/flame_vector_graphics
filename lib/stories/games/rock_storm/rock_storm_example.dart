@@ -24,12 +24,19 @@ import 'package:flutter/widgets.dart' show KeyEventResult;
 part 'rock_storm_snapshot.dart';
 
 /// The game's sounds.
-enum StormSound(final String file, {final int size = 3}) {
+enum StormSound(
+  final String file, {
+  final int size = 3,
+
+  /// The shortest time between two starts, if any: the short sounds that a
+  /// pile of rocks starts in every frame would buzz.
+  final Duration? gap,
+}) {
   fire('fire', size: 7),
   explosion('explosion', size: 6),
   crash('crash'),
-  bump('bump'),
-  spike('spike'),
+  bump('bump', gap: Duration(milliseconds: 60)),
+  spike('spike', gap: Duration(milliseconds: 60)),
   wave('zoom');
 
   String get path => 'assets/audio/$file.wav';
@@ -137,6 +144,9 @@ abstract class RockStormExample({
       (_sounds = GameSounds(
         [for (final sound in StormSound.values) sound.path],
         sizes: {for (final sound in StormSound.values) sound.path: sound.size},
+        gaps: {
+          for (final sound in StormSound.values) sound.path: ?sound.gap,
+        },
       )).load();
     }
   }
