@@ -801,7 +801,7 @@ abstract class RockStormExample({
   /// How fast the ship turns to its aim, and with the keys, in radians a
   /// second.
   static const _aimTurn = 14.0;
-  static const _keyTurn = 4.5;
+  static const _keyTurn = 8.0;
 
   /// Whether a finger turns the ship as much as it sweeps round the castle,
   /// as on Android and iOS, instead of aiming the ship at it.
