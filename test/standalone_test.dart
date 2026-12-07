@@ -155,8 +155,10 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Rock Storm runs on its own, paused while the dialog shows, '
-      'which switches its renderer, starting afresh', (tester) async {
+  testWidgets('Rock Storm runs on its own, square in landscape, paused while '
+      'the dialog shows, which switches its renderer, starting afresh', (
+    tester,
+  ) async {
     tester.view
       ..physicalSize = const Size(1000, 700)
       ..devicePixelRatio = 1;
@@ -167,17 +169,26 @@ void main() {
     final game = gameOf<RockStormExample>(tester);
     expect(game.isLoaded, isTrue);
     expect(game.sound, isFalse);
+    expect(game.square, isTrue);
+    expect(game.halfArena.x, game.halfArena.y);
     expectBars(tester, 'Rock Storm', game);
+    Finder switchOf(String label) => find.byWidgetPredicate(
+      (widget) => widget is SettingSwitch && widget.label == label,
+    );
     // Rock Storm draws no SVGs, so Flame SVG shows Flame.
     await pick(
       tester,
       'Flame',
       then: () async {
         expect(game.isPaused, isTrue);
-        expect(
-          tester.widget<SettingSwitch>(find.byType(SettingSwitch)).value,
-          isFalse,
+        expect(tester.widget<SettingSwitch>(switchOf('Sound')).value, isFalse);
+        await tester.tap(
+          find.descendant(
+            of: switchOf('Square'),
+            matching: find.byType(Switch),
+          ),
         );
+        await pumpFrames(tester, 30);
       },
     );
     final flameGame = gameOf<RockStormExample>(tester);
@@ -185,6 +196,8 @@ void main() {
     expect(flameGame.isLoaded, isTrue);
     expect(flameGame.isPaused, isFalse);
     expect(flameGame.sound, isFalse);
+    expect(flameGame.square, isFalse);
+    expect(flameGame.halfArena.x, greaterThan(flameGame.halfArena.y));
     expectBars(tester, 'Rock Storm', flameGame, renderer: 'Flame');
     await tester.pumpWidget(const SizedBox());
   });

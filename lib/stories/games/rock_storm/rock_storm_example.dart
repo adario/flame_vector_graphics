@@ -319,6 +319,27 @@ abstract class RockStormExample({
   /// Half the arena's width and height, in meters.
   final halfArena = Vector2.all(arenaShort / 2);
 
+  /// Whether a game of [width] by [height] is in landscape, where [square]
+  /// applies.
+  static bool landscape(double width, double height) => width >= height;
+
+  /// Whether an arena in a [landscape] game is only as wide as it is high,
+  /// in the game's middle.
+  bool get square => _square;
+  bool _square = false;
+
+  set square(bool value) {
+    if (value != _square) {
+      _square = value;
+      if (isLoaded) {
+        _fit(size);
+        if (_arenaHalf != halfArena) {
+          _buildArena();
+        }
+      }
+    }
+  }
+
   /// Fits the arena in the whole game, under the HUD's band, at the zoom
   /// that fits it above the band.
   void _fit(Vector2 size) {
@@ -330,7 +351,7 @@ abstract class RockStormExample({
     final x = width / 2 / metersToPixels;
     final y = math.max(1.0, size.y - 2 * _gap) / 2 / metersToPixels;
     halfArena.setValues(
-      math.min(x, _maxAspect * y),
+      math.min(x, (_square && landscape(size.x, size.y) ? 1 : _maxAspect) * y),
       math.min(y, _maxAspect * x),
     );
     // The arena's middle is the world's origin, in the middle of the game.

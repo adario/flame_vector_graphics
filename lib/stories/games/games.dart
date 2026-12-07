@@ -416,6 +416,10 @@ class const RockStormStory({
   /// Whether the lines glow, where the renderer draws the glow.
   final bool glow = true,
 
+  /// Whether an arena in landscape is square: see
+  /// [RockStormExample.square].
+  final bool square = false,
+
   /// How far the lines' glow reaches, in line widths.
   final double glowWidth = 2.5,
 
@@ -435,10 +439,12 @@ class const RockStormStory({
       renderer: renderer,
       create: (status, from) =>
           RockStormExample.of(renderer, status, from: from)
+            ..square = square
             ..sound = sound
             ..lineGlow = glow,
       snapshot: (game) => game.snapshot,
       update: (game) => game
+        ..square = square
         ..sound = sound
         ..lineGlow = glow,
       zoom: zoom,
