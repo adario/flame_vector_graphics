@@ -160,27 +160,69 @@ abstract class RockStormExample({
     double width = StormShapes.stroke,
     bool glow = true,
   }) {
-    final bounds = path.getBounds();
     final glows = glow && rendererGlows;
-    final component = pathComponent(
+    final component = _drawingOf(
       path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeJoin = StrokeJoin.round
-        ..color = color,
-      anchor: Anchor(
-        bounds.width == 0 ? 0 : -bounds.left / bounds.width,
-        bounds.height == 0 ? 0 : -bounds.top / bounds.height,
-      ),
-      // At a device pixel ratio of up to 3, zoomed in by up to 1.5.
-      maxSize: 4.5 * metersToPixels * math.max(bounds.width, bounds.height),
+      _stroke(color, width),
       glow: glows ? lineGlow : null,
     );
     if (glows) {
       _glowing[component] = true;
     }
     return component;
+  }
+
+  /// How long a rock's collision flash lasts, in seconds, as Tube Runner's
+  /// enemy flash does.
+  static const flashTime = 2.0;
+
+  /// The glow of a collision's flash, 4 times as wide as the lines.
+  static const _flashGlow = VectorRasterizerGlow.widths(4);
+
+  /// Creates the flash over a drawing of [path] with lines [width] wide, in
+  /// [color], where the renderer draws glows, or returns null elsewhere.
+  ///
+  /// The flash draws the line again with a glow: a halo round it, and a core
+  /// that turns its middle nearly white. It's in [color] rather than tinted,
+  /// as a tint would color the core too.
+  FlashComponent? flashFor(
+    Path path,
+    Color color, {
+    double width = StormShapes.stroke,
+  }) {
+    if (!rendererGlows) {
+      return null;
+    }
+    return FlashComponent(
+      _drawingOf(path, _stroke(color, width), glow: _flashGlow),
+    );
+  }
+
+  static Paint _stroke(Color color, double width) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeJoin = StrokeJoin.round
+    ..color = color;
+
+  /// Creates a component of the game's renderer that draws [path] with
+  /// [paint], about the path's origin.
+  PathComponent _drawingOf(
+    Path path,
+    Paint paint, {
+    VectorRasterizerGlow? glow,
+  }) {
+    final bounds = path.getBounds();
+    return pathComponent(
+      path,
+      paint,
+      anchor: Anchor(
+        bounds.width == 0 ? 0 : -bounds.left / bounds.width,
+        bounds.height == 0 ? 0 : -bounds.top / bounds.height,
+      ),
+      // At a device pixel ratio of up to 3, zoomed in by up to 1.5.
+      maxSize: 4.5 * metersToPixels * math.max(bounds.width, bounds.height),
+      glow: glow,
+    );
   }
 
   @override
@@ -1020,9 +1062,27 @@ class RockStormWorld()
   void _begin(Shape shapeA, Shape shapeB) {
     final a = _of(shapeA);
     final b = _of(shapeB);
-    if (a != null && b != null && !_contact(a, b)) {
+    if (a == null || b == null) {
+      return;
+    }
+    _flash(a, shapeA, b, shapeB);
+    if (!_contact(a, b)) {
       _contact(b, a);
     }
+  }
+
+  /// Flashes a rock and what it hit, except for the shots that destroy it
+  /// and the shards of destroyed things.
+  void _flash(StormBody a, Shape shapeA, StormBody b, Shape shapeB) {
+    if ((a is! RockComponent && b is! RockComponent) ||
+        a is ShotComponent ||
+        b is ShotComponent ||
+        a is ShardComponent ||
+        b is ShardComponent) {
+      return;
+    }
+    a.glowFlash(shapeA);
+    b.glowFlash(shapeB);
   }
 
   /// Handles a contact that begins between [first] and [second], and returns

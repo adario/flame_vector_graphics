@@ -49,6 +49,10 @@ class RingComponent(final double spin, {RingSnapshot? from}) extends StormBody {
     StormShapes.ringSegments,
     null,
   );
+  final _flashes = List<FlashComponent?>.filled(
+    StormShapes.ringSegments,
+    null,
+  );
 
   /// The snapshot that the ring continues from, if any.
   final RingSnapshot? _from = from;
@@ -114,6 +118,15 @@ class RingComponent(final double spin, {RingSnapshot? from}) extends StormBody {
             width: StormShapes.castleStroke,
           )..angle = angle,
         );
+        final flash = _flashes[i] = gameRef.flashFor(
+          StormShapes.segment.path,
+          colors.last,
+          width: StormShapes.castleStroke,
+        );
+        if (flash != null) {
+          flash.halo.angle = angle;
+          add(flash);
+        }
       }
       _left[i] = strength;
       _cooldowns[i] = 0;
@@ -144,6 +157,17 @@ class RingComponent(final double spin, {RingSnapshot? from}) extends StormBody {
     _shapes[i] = null;
     _drawings[i]?.removeFromParent();
     _drawings[i] = null;
+    _flashes[i]?.removeFromParent();
+    _flashes[i] = null;
+  }
+
+  /// Flashes the segment whose shape is [shape], in its color.
+  @override
+  void glowFlash(Shape shape) {
+    final i = shape.userData;
+    if (i is int && _left[i] > 0) {
+      _flashes[i]?.flash(colors[_left[i] - 1]);
+    }
   }
 
   /// The angle that segment [shape] is at now, in the world.
@@ -174,6 +198,10 @@ class CoreComponent() extends StormBody {
   final ship = PositionComponent();
   late final PathComponent _flame;
   late final PathComponent _core;
+  FlashComponent? _flash;
+
+  @override
+  void glowFlash(Shape shape) => _flash?.flash();
 
   /// Whether the ship shows its flame, while it fires.
   set firing(bool value) => _flame.opacity = value ? 1 : 0;
@@ -198,7 +226,10 @@ class CoreComponent() extends StormBody {
   Future<void> onLoad() async {
     await super.onLoad();
     const width = StormShapes.castleStroke;
-    add(_core = gameRef.drawing(StormShapes.core, color, width: width));
+    addAll([
+      _core = gameRef.drawing(StormShapes.core, color, width: width),
+      ?_flash = gameRef.flashFor(StormShapes.core, color, width: width),
+    ]);
     ship.addAll([
       gameRef.drawing(StormShapes.ship.path, color, width: width),
       _flame = gameRef.drawing(StormShapes.flame, flameColor, width: width)

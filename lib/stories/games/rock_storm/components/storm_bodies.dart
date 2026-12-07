@@ -31,11 +31,49 @@ abstract class StormBody({super.priority})
     renderBody = false;
     body.userData = this;
   }
+
+  /// Flashes after a rock hits its [shape], where the renderer draws glows.
+  void glowFlash(Shape shape) {}
+}
+
+/// A glow that flashes over a drawing, as Tube Runner's enemies flash.
+///
+/// Its [halo] draws the drawing's line again, with a glow. A flash fades it
+/// out over [RockStormExample.flashTime] with its opacity, back to the plain
+/// line under it, which doesn't import the path again. The renderer skips it
+/// while its opacity is 0. Add it after the drawing, so that it's drawn over
+/// it.
+class FlashComponent(final PathComponent halo) extends Component {
+  this {
+    add(halo..opacity = 0);
+  }
+
+  double _left = 0;
+
+  /// Lights the halo, to fade out over the flash's time, in [color] if
+  /// given. A new color imports the path again.
+  void flash([Color? color]) {
+    _left = RockStormExample.flashTime;
+    if (color != null && color != halo.paint.color.withValues(alpha: 1)) {
+      halo.paint.color = color;
+    }
+    halo.opacity = 1;
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    if (_left > 0) {
+      _left = math.max(0, _left - dt);
+      halo.opacity = _left / RockStormExample.flashTime;
+    }
+  }
 }
 
 /// The arena's walls along [points], in meters, drawn in [color].
 class ArenaComponent(final List<Vector2> points, final Color color)
     extends StormBody {
+  FlashComponent? _flash;
   @override
   Body createBody() {
     final body = world.createBody(BodyDef());
@@ -57,8 +95,15 @@ class ArenaComponent(final List<Vector2> points, final Color color)
     await super.onLoad();
     final path = Path()
       ..addPolygon([for (final p in points) p.toOffset()], true);
-    add(gameRef.drawing(path, color, width: 1.5 * StormShapes.stroke));
+    const width = 1.5 * StormShapes.stroke;
+    addAll([
+      gameRef.drawing(path, color, width: width),
+      ?_flash = gameRef.flashFor(path, color, width: width),
+    ]);
   }
+
+  @override
+  void glowFlash(Shape shape) => _flash?.flash();
 }
 
 /// A pop bumper at [center], which kicks the rocks that hit it away.
@@ -72,6 +117,10 @@ class BumperComponent(final Vector2 place, final Color color)
 
   double _flash = 0;
   late final PathComponent _drawing;
+
+  /// Its glow flash, which replaces the lit drawing where the renderer draws
+  /// glows.
+  FlashComponent? _glow;
 
   @override
   Body createBody() => world.createBody(BodyDef(position: place))
@@ -87,14 +136,25 @@ class BumperComponent(final Vector2 place, final Color color)
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    add(_drawing = gameRef.drawing(StormShapes.bumper, color));
+    addAll([
+      _drawing = gameRef.drawing(StormShapes.bumper, color),
+      ?_glow = gameRef.flashFor(StormShapes.bumper, color),
+    ]);
   }
 
-  /// Lights the bumper for [flashTime].
+  /// Lights the bumper for [flashTime], or flashes its glow where the
+  /// renderer draws glows.
   void flash() {
+    if (_glow case final glow?) {
+      glow.flash();
+      return;
+    }
     _flash = flashTime;
     _drawing.tint(const Color(0xFFFFFFFF));
   }
+
+  @override
+  void glowFlash(Shape shape) => flash();
 
   @override
   void update(double dt) {
@@ -158,11 +218,19 @@ class RockComponent({
     return body..goOnFrom(_from);
   }
 
+  FlashComponent? _flash;
+
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    add(gameRef.drawing(shape.path, color));
+    addAll([
+      gameRef.drawing(shape.path, color),
+      ?_flash = gameRef.flashFor(shape.path, color),
+    ]);
   }
+
+  @override
+  void glowFlash(Shape shape) => _flash?.flash();
 }
 
 /// An edge of something destroyed, which flies apart as the lines of an
