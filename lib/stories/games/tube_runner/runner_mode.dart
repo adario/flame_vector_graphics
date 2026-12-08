@@ -152,7 +152,7 @@ class RunnerMode({
 
   /// How much faster the ship flies for each enemy its shots destroyed, as a
   /// fraction of [flightSpeed], until the ship is lost, up to [topSpeed].
-  static const speedUp = 0.05;
+  static const speedUp = 0.03;
 
   /// The fastest the ship flies, in tube units a second: over an enemy's
   /// [RunnerEnemyComponent.flashTime], it flies no farther than the farthest
@@ -251,7 +251,7 @@ class RunnerMode({
   ///
   /// The new tube goes straight on for as far as the tube shows ahead, as
   /// the next tube showed before, then eases into its bends. Enemies come
-  /// again as when play begins.
+  /// again as when play begins, and the ship flies at [flightSpeed] again.
   void _beginTube(LapEnd end) {
     final from = view.tube;
     view.tube = end.tube;
@@ -270,6 +270,7 @@ class RunnerMode({
     _untilEnemy = firstEnemy;
     _spawned = 0;
     _lastKind = null;
+    _kills = 0;
   }
 
   /// The game's view of the tube.
@@ -406,8 +407,8 @@ class RunnerMode({
   static const endSpawns = 2;
   static const endMargin = 2.0;
 
-  /// How many enemies the ship's shots destroyed since the game or the run
-  /// began, or since the ship was last lost.
+  /// How many enemies the ship's shots destroyed since the game, the run or
+  /// the tube began, or since the ship was last lost.
   int _kills = 0;
 
   /// How fast the ship flies now, in tube units a second.

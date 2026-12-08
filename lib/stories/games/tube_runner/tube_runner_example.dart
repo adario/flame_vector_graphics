@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flame/components.dart';
 import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/renderer_knob.dart';
 import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_graphics/commons/vector_text_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_runner/runner_mode.dart';
@@ -66,6 +67,18 @@ abstract class TubeRunnerExample({
   double get lapTime =>
       math.min(firstLapTime + lapTimeStep * _laps, maxLapTime);
 
+  /// How much faster the ship flies at first for each lap done, in tube units
+  /// a second, up to the top of [flightSpeedRange].
+  static const lapSpeedUp = 0.05;
+
+  /// The Flight speed knob's value, plus [lapSpeedUp] for each lap done, up
+  /// to the knob's top.
+  @override
+  double get flightSpeed => math.min(
+    super.flightSpeed + lapSpeedUp * math.max(_laps, 0),
+    math.max(super.flightSpeed, flightSpeedRange.max),
+  );
+
   /// Called with the next tube each time a lap ends, so that the Tube knob
   /// can show it.
   void Function(Tube tube)? onTube;
@@ -118,22 +131,22 @@ abstract class TubeRunnerExample({
     beyond them, as a closed tube's walls do. The ship's lane shows in the
     ship's colour, as in Tube Shooter.
 
-    READY shows until a tap or a key starts the game. The first enemy comes
-    3 seconds later, and the next ones every 4 seconds. Each enemy that the
-    ship's shots destroy makes the ship fly faster, by 5% of its first speed,
-    until the ship is lost, and up to the speed at which it flies the length
-    of the tube ahead over an enemy's flash. The enemies then come more
-    often, so that they stay as far apart along the tube. After each READY,
-    the first two enemies are seeders. After them, each enemy's kind is
-    picked at random among the five, never the same kind twice in a row,
-    except for seeders. Each enemy comes on a lane picked at random. For 2
-    seconds, its lane flashes in the enemy's colour and fades back; in the
-    ship's lane, the enemy's colour adds to the ship's. The lane, a seeder's
-    spike and the enemy glow as they flash: the mesh renderer draws the glow
-    with VectorRasterizerGlow, and the other renderers draw wider, see-through
-    copies of them instead. The enemy starts just beyond where the bending
-    tube hides its lane, so that it comes into sight as the flash ends, or at
-    the farthest ring across the tube if the lane shows that far.
+    READY shows until a tap or a key starts the game. The first enemy comes 3
+    seconds later, and the next ones every 4 seconds. Each enemy that the ship's
+    shots destroy makes the ship fly faster, by 3% of its first speed, until the
+    ship is lost or the next tube comes, and up to the speed at which it flies
+    the length of the tube ahead over an enemy's flash. The enemies then come
+    more often, so that they stay as far apart along the tube. After each READY,
+    the first two enemies are seeders. After them, each enemy's kind is picked
+    at random among the five, never the same kind twice in a row, except for
+    seeders. Each enemy comes on a lane picked at random. For 2 seconds, its
+    lane flashes in the enemy's colour and fades back; in the ship's lane, the
+    enemy's colour adds to the ship's. The lane, a seeder's spike and the enemy
+    glow as they flash: the mesh renderer draws the glow with
+    VectorRasterizerGlow, and the other renderers draw wider, see-through copies
+    of them instead. The enemy starts just beyond where the bending tube hides
+    its lane, so that it comes into sight as the flash ends, or at the farthest
+    ring across the tube if the lane shows that far.
 
     Enemies climb their lanes toward the ship, and disappear when they pass
     it. A seeder lays a spike behind it, which disappears when all of it has
@@ -158,7 +171,10 @@ abstract class TubeRunnerExample({
     gap, the next of Tube Shooter's tubes comes, in the order of its levels,
     straight at first. The ship glides onto it across the gap, and it takes
     over at its rim, where the Tube knob follows it and enemies come again as
-    after READY. A new game starts again with a 60-second lap.
+    after READY. There, the ship flies at its first speed again, and that
+    speed is 0.05 units a second faster for each lap done, up to 2 units a
+    second, the top of the Flight speed knob. A new game starts again with a
+    60-second lap, at the knob's speed.
 
     The ship's shots fly ahead of it as fast as Tube Shooter's, and go up to
     8 units ahead of the ship, or until the tube bends them out of sight.
