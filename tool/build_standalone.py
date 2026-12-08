@@ -203,8 +203,14 @@ def main():
         'flutter', 'build', subcommand, '--' + args.mode,
         '-t', 'lib/main_%s.dart' % args.game,
     ]
-    if args.archive and args.platform == 'macos':
-        command.append('--config-only')
+    if args.platform == 'macos':
+        # Inside Xcode's build, font-subset writes the trimmed icon font but
+        # never exits, and the build hangs, so macOS builds keep the whole
+        # icon fonts, about 1.6MB more. With --config-only, the setting goes
+        # in the generated xcconfig, for the archive below.
+        command.append('--no-tree-shake-icons')
+        if args.archive:
+            command.append('--config-only')
     env = dict(os.environ)
     # Build settings for xcodebuild, over the defaults in
     # ios/Flutter/*.xcconfig and macos/Runner/Configs/AppInfo.xcconfig.
