@@ -234,7 +234,7 @@ class RasterizerRevoluteJointExample({
   super.from,
 }) extends RevoluteJointSvgsExample
     with
-        HasRasterizer,
+        HasVectorRasterizer,
         ExampleRasterizer,
         RasterizerSvgs,
         RasterizerPathComponents {

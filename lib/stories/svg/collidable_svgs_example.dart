@@ -426,7 +426,7 @@ class RasterizerCollidableExample({
   super.random,
   super.from,
 }) extends CollidableSvgsExample
-    with HasRasterizer, ExampleRasterizer, RasterizerSvgs {
+    with HasVectorRasterizer, ExampleRasterizer, RasterizerSvgs {
   this {
     VectorRasterizer.forceCanvas = forceCanvas;
   }

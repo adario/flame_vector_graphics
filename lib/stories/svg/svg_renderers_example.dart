@@ -316,7 +316,7 @@ class RasterizerRenderersExample(
   required super.status,
   super.from,
 }) extends SvgRenderersExample
-    with HasRasterizer, ExampleRasterizer, RasterizerSvgs {
+    with HasVectorRasterizer, ExampleRasterizer, RasterizerSvgs {
   this {
     VectorRasterizer.forceCanvas = forceCanvas;
   }

@@ -169,7 +169,7 @@ class RasterizerTubeShooterExample({
   super.from,
 }) extends TubeShooterExample
     with
-        HasRasterizer,
+        HasVectorRasterizer,
         ExampleRasterizer,
         RasterizerPathComponents<ExampleWorld>,
         RasterizerTubeHost {

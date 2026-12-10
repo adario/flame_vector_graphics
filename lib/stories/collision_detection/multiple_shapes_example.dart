@@ -709,7 +709,7 @@ class RasterizerMultipleShapesExample({
   super.random,
   super.from,
 }) extends MultipleShapesExample
-    with HasRasterizer, ExampleRasterizer, RasterizerSvgs {
+    with HasVectorRasterizer, ExampleRasterizer, RasterizerSvgs {
   this {
     VectorRasterizer.forceCanvas = forceCanvas;
   }

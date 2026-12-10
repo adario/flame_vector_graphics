@@ -411,7 +411,7 @@ class RasterizerSvgShooterExample({
   super.random,
   super.from,
 }) extends SvgShooterExample
-    with HasRasterizer, ExampleRasterizer, RasterizerSvgs {
+    with HasVectorRasterizer, ExampleRasterizer, RasterizerSvgs {
   this {
     VectorRasterizer.forceCanvas = forceCanvas;
   }

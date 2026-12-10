@@ -302,7 +302,7 @@ class RasterizerTubeRunnerExample({
   super.from,
 }) extends TubeRunnerExample
     with
-        HasRasterizer,
+        HasVectorRasterizer,
         ExampleRasterizer,
         RasterizerPathComponents<ExampleWorld>,
         RasterizerTubeHost {

@@ -1309,7 +1309,7 @@ class RasterizerRockStormExample({
   super.from,
 }) extends RockStormExample
     with
-        HasRasterizer,
+        HasVectorRasterizer,
         ExampleRasterizer,
         RasterizerPathComponents<Forge2DExampleWorld> {
   this {

@@ -980,7 +980,7 @@ class RasterizerRevolutePinballExample({
   @override required final SvgRenderer renderer,
 }) extends RevolutePinballExample
     with
-        HasRasterizer,
+        HasVectorRasterizer,
         ExampleRasterizer,
         RasterizerSvgs,
         RasterizerPathComponents {

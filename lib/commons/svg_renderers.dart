@@ -116,8 +116,8 @@ enum SvgRenderer(final String label) {
       this == flameSvg && !svgs ? 'Flame' : text;
 
   /// The GPU renderer that flame_vector_rasterizer tries for this entry, as
-  /// [HasRasterizer.rasterizerGpu]: the atlas renderer for [rasterizerAtlas],
-  /// and the mesh renderer for the other entries.
+  /// [HasVectorRasterizer.rasterizerGpu]: the atlas renderer for
+  /// [rasterizerAtlas], and the mesh renderer for the other entries.
   VectorRasterizerBackend get gpu => this == rasterizerAtlas
       ? VectorRasterizerBackend.gpu
       : VectorRasterizerBackend.mesh;
@@ -245,7 +245,8 @@ mixin ExampleSvgs<W extends World> on StoryGame<W> {
 /// `VectorRasterizer.forceCanvas` from it in its constructor, before the game's
 /// renderer and its SVGs' imports exist, so that they all use the same
 /// backend. The status names the renderer that draws and shows its numbers.
-mixin ExampleRasterizer<W extends World> on StoryGame<W>, HasRasterizer<W> {
+mixin ExampleRasterizer<W extends World>
+    on StoryGame<W>, HasVectorRasterizer<W> {
   /// What draws: [SvgRenderer.rasterizer], [SvgRenderer.rasterizerAtlas] or
   /// [SvgRenderer.rasterizerCanvas].
   SvgRenderer get renderer;
