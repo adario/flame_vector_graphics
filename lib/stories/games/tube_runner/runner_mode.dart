@@ -745,6 +745,15 @@ class RunnerMode({
   void _updateShots(double dt) {
     for (final shot in _shots) {
       shot.fly(dt, speed);
+      // It fades as it goes, down to [RunnerShotComponent.fadeTo] at its
+      // range.
+      if (shot.isLoaded) {
+        shot.drawing.opacity =
+            1 -
+            (1 - RunnerShotComponent.fadeTo) *
+                (shot.at - _flown) /
+                RunnerShotComponent.range;
+      }
     }
     _shots.removeWhere((shot) {
       final gone =

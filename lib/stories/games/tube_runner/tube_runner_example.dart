@@ -177,7 +177,8 @@ abstract class TubeRunnerExample({
     60-second lap, at the knob's speed.
 
     The ship's shots fly ahead of it as fast as Tube Shooter's, and go up to
-    8 units ahead of the ship, or until the tube bends them out of sight.
+    8 units ahead of the ship, or until the tube bends them out of sight,
+    fading to half their opacity as they go.
     They hit only what shows. As in Tube Shooter, a shot destroys a seeder
     for 50 points and leaves its spike, cuts a spike back from its near end
     for 2 points, destroys a climber for 100, a zapper for 200 or an

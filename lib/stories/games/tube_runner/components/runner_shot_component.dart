@@ -30,6 +30,9 @@ class RunnerShotComponent(final int lane, var double at)
   /// How far ahead of the ship it goes, in tube units.
   static const range = 8.0;
 
+  /// The opacity it fades to as it gets to its [range].
+  static const fadeTo = 0.5;
+
   /// Where it was along the axis before it last flew.
   late double previousAt = at;
 
