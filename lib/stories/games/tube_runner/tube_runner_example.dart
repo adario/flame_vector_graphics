@@ -131,8 +131,8 @@ abstract class TubeRunnerExample({
     beyond them, as a closed tube's walls do. The ship's lane shows in the
     ship's colour, as in Tube Shooter.
 
-    READY shows until a tap or a key starts the game. The first enemy comes 3
-    seconds later, and the next ones every 4 seconds. Each enemy that the ship's
+    READY shows until a tap or a key starts the game. The first enemy comes 2
+    seconds later, and the next ones every 3 seconds. Each enemy that the ship's
     shots destroy makes the ship fly faster, by 3% of its first speed, until the
     ship is lost or the next tube comes, and up to the speed at which it flies
     the length of the tube ahead over an enemy's flash. The enemies then come

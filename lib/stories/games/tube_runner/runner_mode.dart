@@ -165,7 +165,7 @@ class RunnerMode({
   static const firstSeeders = 2;
 
   /// When the first enemy comes, in seconds of the game.
-  static const firstEnemy = 3.0;
+  static const firstEnemy = 2.0;
 
   /// The kinds of enemy that come, except on a [run].
   static const enemyKinds = [
@@ -420,7 +420,7 @@ class RunnerMode({
   /// than [flightSpeed], so the enemies stay the same distance apart along
   /// the tube.
   double get enemyPeriod => firstEnemyPeriod * flightSpeed / speed;
-  static const firstEnemyPeriod = 4.0;
+  static const firstEnemyPeriod = 3.0;
 
   /// The inputs of the last time the tube's paths were made: how far the
   /// ship had flown, the view's version, the ship's lane and its colour, the
