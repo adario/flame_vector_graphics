@@ -633,7 +633,11 @@ void main() {
     await pumpFrames(tester, 1);
     expect(game.shooter.state, TubeState.run);
     expect(game.gameOverText.isMounted, isTrue);
-    expect(game.world.timeScale, 0);
+    // The runner's ship flies on.
+    expect(game.world.timeScale, 1);
+    final overFlown = runner.flown;
+    await pumpFrames(tester, 2);
+    expect(runner.flown, greaterThan(overFlown));
     await pressKey(tester, LogicalKeyboardKey.enter);
     await pumpFrames(tester, 2);
     expect(game.shooter.state, TubeState.zoom);

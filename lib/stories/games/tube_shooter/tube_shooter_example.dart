@@ -130,6 +130,9 @@ abstract class TubeShooterExample({
   bool get isOver => shooter.isOver;
 
   @override
+  bool get standsStill => shooter.standsStill;
+
+  @override
   void endWait() => shooter.endWait();
 
   @override

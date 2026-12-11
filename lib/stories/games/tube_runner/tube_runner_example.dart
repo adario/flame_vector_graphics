@@ -187,12 +187,13 @@ abstract class TubeRunnerExample({
     in the ship's lane destroys the ship and takes a life. So does an
     edge-walker on an edge of the ship's lane, or a bolt down that lane. The
     enemies, spikes and shots disappear, and READY shows again. When the
-    lives run out, Game Over stops the game until a tap or Enter starts a
-    new one. The bottom left shows the tube's name and LAP, the time left in
-    the lap, and the bottom right the lives left and the score. The game
-    plays Tube Shooter's sounds for the same events, and the Sound knob turns
-    them on and off. A new renderer's game continues with the same ship,
-    enemies, spikes, shots and lap, from where they were.
+    lives run out, Game Over shows until a tap or Enter starts a new one,
+    while the ship flies on. If the lap's end is set, it brakes to a stop 8
+    units short of it. The bottom left shows the tube's name and LAP, the
+    time left in the lap, and the bottom right the lives left and the score.
+    The game plays Tube Shooter's sounds for the same events, and the Sound
+    knob turns them on and off. A new renderer's game continues with the same
+    ship, enemies, spikes, shots and lap, from where they were.
 
     The game makes the tube's quads again every frame. The mesh renderer fills
     each quad on its own, as a fan of triangles, rather than their union. The

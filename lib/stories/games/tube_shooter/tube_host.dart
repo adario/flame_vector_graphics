@@ -142,9 +142,11 @@ abstract class TubeHost({required super.status, math.Random? random})
 
   /// Whether the game is over.
   ///
-  /// Enter then ends the wait, and the world stands still whatever [speed]
-  /// is.
+  /// Enter then ends the wait.
   bool get isOver;
+
+  /// Whether the world stands still at Game Over, whatever [speed] is.
+  bool get standsStill => false;
 
   /// Ends a wait: starts a new game if the game is over, or else starts
   /// play.
@@ -180,7 +182,7 @@ abstract class TubeHost({required super.status, math.Random? random})
   void afterUpdate(double dt) {}
 
   /// The Speed knob's value. It sets the world's time scale, except while the
-  /// game is over and the world stands still.
+  /// world [standsStill].
   @override
   double get speed => _speed;
   double _speed = 1;
@@ -188,7 +190,7 @@ abstract class TubeHost({required super.status, math.Random? random})
   @override
   set speed(double value) {
     _speed = value;
-    if (!isOver) {
+    if (!standsStill) {
       world.timeScale = value;
     }
   }

@@ -974,15 +974,21 @@ void _snapshotTests() {
     final over = await _gameOf(tester);
     await tester.pump(const Duration(milliseconds: 16));
     expect(over.runner.isOver, isTrue);
-    expect(over.world.timeScale, 0);
     expect(over.gameOverText.isMounted, isTrue);
     expect(over.runner.ship.isVisible, isFalse);
+    // The ship flies on, and the Speed knob still sets the world's pace.
+    expect(over.world.timeScale, 1);
+    final flown = over.runner.flown;
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(over.runner.flown, greaterThan(flown));
+    await tester.pumpWidget(_story(SvgRenderer.rasterizerCanvas, speed: 0.5));
+    expect(over.world.timeScale, 0.5);
     // Enter starts a new game, at READY.
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump(const Duration(milliseconds: 16));
     expect(over.runner.isReady, isTrue);
     expect(over.lives, TubeHost.startLives);
-    expect(over.world.timeScale, 1);
+    expect(over.world.timeScale, 0.5);
     await tester.pumpWidget(const SizedBox());
   });
 }

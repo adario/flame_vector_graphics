@@ -275,11 +275,14 @@ class ShooterMode({
       _state == TubeState.ready ||
       (_state == TubeState.run && _run!.runner.isReady);
 
-  /// Whether the game is over, in a round or on a run, and the world stands
-  /// still.
+  /// Whether the game is over, in a round, where the world stands still, or
+  /// on a run, where the runner's ship flies on.
   bool get isOver =>
       _state == TubeState.over ||
       (_state == TubeState.run && _run!.runner.isOver);
+
+  /// Whether the world stands still at a round's Game Over.
+  bool get standsStill => _state == TubeState.over;
 
   /// The Runs knob's value, on by default.
   ///

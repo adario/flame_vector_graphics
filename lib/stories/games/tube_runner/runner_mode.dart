@@ -594,7 +594,6 @@ class RunnerMode({
     if (from == null) {
       _waitForPlayer();
     } else if (isOver) {
-      gameRef.world.timeScale = 0;
       gameRef.camera.viewport.add(gameRef.gameOverText);
     }
     _updateTube();
@@ -611,9 +610,11 @@ class RunnerMode({
   }
 
   /// Flies the ship, then applies the game's rules. On a [run], the ship
-  /// flies only while the game is on.
+  /// flies only while the game is on, or over: see [_overFlight].
   void advance(double dt) {
-    if (run == null || _state == RunnerState.play) {
+    if (_state == RunnerState.over) {
+      _flown += _overFlight(dt);
+    } else if (run == null || _state == RunnerState.play) {
       _flown += speed * dt;
     }
     _step(dt);
@@ -630,6 +631,26 @@ class RunnerMode({
     }
     endlessTube.advanceTo(_flown);
     _updateTube();
+  }
+
+  /// How far short of where the tube's play ends the ship stops at Game
+  /// Over, in tube units: see [_overFlight].
+  static const overStop = EndlessTube.ahead / 2;
+
+  /// Returns how far the ship flies over [dt] seconds of Game Over.
+  ///
+  /// It flies at its [speed], except that it brakes evenly to a stop
+  /// [overStop] short of where the [run]'s play or the lap ends, so that it
+  /// never gets to the next tube. It starts braking [overStop] before that
+  /// stop.
+  double _overFlight(double dt) {
+    final end = run?.playEnd ?? _lapEnd?.exit ?? double.infinity;
+    final left = end - overStop - _flown;
+    if (left <= 0) {
+      return 0;
+    }
+    final pace = math.min(1.0, math.sqrt(left / overStop));
+    return math.min(left, speed * pace * dt);
   }
 
   /// Shows the time in the tube, after the components have updated.
@@ -956,10 +977,9 @@ class RunnerMode({
     _setState(RunnerState.play);
   }
 
-  /// Stops the world, whatever the game's speed is, and shows Game Over
-  /// until a tap or Enter.
+  /// Shows Game Over until a tap or Enter, while the tube and the stars fly
+  /// on: see [_overFlight].
   void _gameOver() {
-    gameRef.world.timeScale = 0;
     _setState(RunnerState.over);
     ship.isVisible = false;
     gameRef.camera.viewport.add(gameRef.gameOverText);
@@ -967,8 +987,8 @@ class RunnerMode({
 
   /// Starts a new game in this mode, waiting at READY.
   ///
-  /// The explosions go, the lives are full, the time in the tube and the
-  /// score start from 0, and the world runs at the game's speed again.
+  /// The explosions go, the lives are full, and the time in the tube and the
+  /// score start from 0.
   void _newGame() {
     explosionGroup.removeAll(explosionGroup.children.toList());
     _blasts.clear();
@@ -976,7 +996,6 @@ class RunnerMode({
     _tubeTime = 0;
     gameRef.score = 0;
     gameRef.gameOverText.removeFromParent();
-    gameRef.world.timeScale = gameRef.speed;
     ship.revive();
     _waitForPlayer();
   }
