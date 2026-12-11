@@ -1066,14 +1066,13 @@ class RunnerMode({
     ];
     final run = this.run;
     final tubeColor = run?.color ?? _colorOf(view.tube);
-    // On a run, the ship's lane fades in as it does in Tube Shooter's play.
-    final laneColor = run == null
-        ? TubeColors.ship
-        : Color.lerp(
-            tubeColor,
-            TubeColors.ship,
-            math.min(1.0, _tubeTime / ShooterMode.laneFadeTime),
-          )!;
+    // In each tube, the ship's lane fades in as it does in Tube Shooter's
+    // play.
+    final laneColor = Color.lerp(
+      tubeColor,
+      TubeColors.ship,
+      math.min(1.0, _tubeTime / ShooterMode.laneFadeTime),
+    )!;
     if (_flown == _tubeFlown &&
         view.version == _tubeVersion &&
         lane == _tubeLane &&

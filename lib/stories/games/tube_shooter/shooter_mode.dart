@@ -107,7 +107,8 @@ class ShooterMode({
   /// in seconds of the game.
   static const arriveTime = 4.0;
 
-  /// How long the ship's lane takes to fade in on a run, in seconds.
+  /// How long the ship's lane takes to fade in on a run, or in each of Tube
+  /// Runner's tubes, in seconds.
   static const laneFadeTime = 0.3;
 
   /// How long PURGE shows after the purge is used, in seconds.
