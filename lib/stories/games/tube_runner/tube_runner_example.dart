@@ -54,18 +54,24 @@ abstract class TubeRunnerExample({
       (runner: runner.snapshot, score: score, lives: lives, laps: _laps);
 
   /// How long the ship must survive in a tube to go on to the next one, in
-  /// seconds of play: [firstLapTime] at first, [lapTimeStep] more for each
-  /// lap done, up to [maxLapTime].
-  static const firstLapTime = 60.0;
-  static const lapTimeStep = 30.0;
-  static const maxLapTime = 180.0;
+  /// seconds of play: each of [lapTimes] in turn, then the last one.
+  static const firstLapTime = 45.0;
+  static const lapTimes = [
+    firstLapTime,
+    60.0,
+    75.0,
+    90.0,
+    110.0,
+    130.0,
+    150.0,
+    180.0,
+  ];
 
   /// How many laps the ship has done since the game began.
   int _laps = 0;
 
   /// How long the ship must survive in this tube, in seconds of play.
-  double get lapTime =>
-      math.min(firstLapTime + lapTimeStep * _laps, maxLapTime);
+  double get lapTime => lapTimes[math.min(_laps, lapTimes.length - 1)];
 
   /// How much faster the ship flies at first for each lap done, in tube units
   /// a second, up to the top of [flightSpeedRange].
@@ -164,8 +170,9 @@ abstract class TubeRunnerExample({
     only while it crosses a lane. All these times are those of Tube
     Shooter's first level.
 
-    Each tube is a lap, which lasts 60 seconds of play in the first tube, and
-    30 seconds more in each next one, up to 3 minutes. As a Tube Shooter run
+    Each tube is a lap, which lasts 45 seconds of play in the first tube, then
+    15 seconds more in each next one up to 90, 20 more up to 150, and 30 more
+    up to 3 minutes. As a Tube Shooter run
     ends, the tube eases out of its bends and ends where the ship gets as the
     lap's time runs out, and no enemy comes from past that end. Past a short
     gap, the next of Tube Shooter's tubes comes, in the order of its levels,

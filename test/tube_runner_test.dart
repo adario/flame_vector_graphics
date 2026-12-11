@@ -798,7 +798,7 @@ void _lapTests() {
     final next = tubes[(tubes.indexOf(first) + 1) % tubes.length];
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump(const Duration(milliseconds: 16));
-    expect(game.roundText.text, 'LAP 1:00');
+    expect(game.roundText.text, 'LAP 0:45');
     const frame = Duration(milliseconds: 100);
     Future<void> pumpUntil(bool Function() done) async {
       for (var i = 0; i < 2000 && !done(); i++) {
@@ -869,12 +869,9 @@ void _lapTests() {
     expect(runner.ship.glideTube, isNull);
     expect(runner.tubeTime, lessThan(0.1));
     expect(game.snapshot.laps, 1);
-    expect(
-      game.lapTime,
-      TubeRunnerExample.firstLapTime + TubeRunnerExample.lapTimeStep,
-    );
+    expect(game.lapTime, TubeRunnerExample.lapTimes[1]);
     await tester.pump(frame);
-    expect(game.roundText.text, 'LAP 1:30');
+    expect(game.roundText.text, 'LAP 1:00');
     // It goes on straight, as far ahead as it showed as the next tube.
     expect(
       runner.endlessTube.bendAt(runner.flown, EndlessTube.ahead),
