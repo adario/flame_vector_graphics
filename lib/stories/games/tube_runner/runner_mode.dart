@@ -854,6 +854,7 @@ class RunnerMode({
         case final RunnerEnemyComponent enemy:
           destroyEnemy(enemy);
         case final RunnerEnemyShotComponent enemyShot:
+          _burst(enemyShot.mark, TubeColors.shot);
           _enemyShots.remove(enemyShot);
           enemyShot.removeFromParent();
       }
@@ -876,6 +877,10 @@ class RunnerMode({
       destroyEnemy(seeder);
       return;
     }
+    _burst(
+      (lane: spike.lane, at: spike.near, flip: null, across: null),
+      TubeColors.spikes,
+    );
     spike.near = math.min(spike.near + ShooterMode.spikeHit, spike.far);
     gameRef.score += ShooterMode.spikeScore;
     gameRef.play(Sound.spike);
@@ -905,6 +910,15 @@ class RunnerMode({
       _enemies.remove(enemy);
       enemy.removeFromParent();
     }
+  }
+
+  /// Adds a small explosion in [color] at [mark], which stays there as the
+  /// tube flies by, for a spike or a climber's shot that a shot hits.
+  void _burst(TubeMark mark, Color color) {
+    final blast = PlacedExplosionComponent(mark, color: color, small: true);
+    _blasts.add(blast);
+    explosionGroup.add(blast);
+    _tubeFlown = double.nan;
   }
 
   /// Removes the enemies' explosions.

@@ -592,10 +592,17 @@ class ShooterMode({
         spikes.shorten(shot.lane, spikeHit);
         gameRef.score += spikeScore;
         gameRef.play(Sound.spike);
+        _explode(shot, shot.depth, color: TubeColors.spikes, small: true);
         discard(shot);
         continue;
       }
       if (enemyShot != null) {
+        _explode(
+          enemyShot,
+          enemyShot.depth,
+          color: TubeColors.shot,
+          small: true,
+        );
         discard(enemyShot);
         discard(shot);
         continue;
@@ -731,12 +738,14 @@ class ShooterMode({
   }
 
   /// Adds an explosion with [component]'s position, angle and scale, [depth]
-  /// deep in the tube, with its flying rays in [rayColor].
+  /// deep in the tube, with its flying rays in [rayColor]. A [small] one is
+  /// half the size.
   void _explode(
     PositionComponent component,
     double depth, {
     Color? color,
     Color? rayColor,
+    bool small = false,
   }) {
     explosionGroup.add(
       ExplosionComponent(
@@ -746,6 +755,7 @@ class ShooterMode({
         depth: depth,
         color: color ?? TubeColors.explosion,
         rayColor: rayColor,
+        small: small,
       ),
     );
   }

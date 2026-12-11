@@ -16,6 +16,8 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart'
 /// Eight more rays in [rayColor], between those, fly out from its middle for
 /// twice as long and fade out over the second half. It removes itself after
 /// [lifetime].
+///
+/// A [small] one is half the size, flying rays included.
 class RunnerExplosionComponent({
   super.position,
   super.angle,
@@ -25,6 +27,10 @@ class RunnerExplosionComponent({
   /// The colour of its flying rays, such as that of what it destroyed, or
   /// null for [color].
   final Color? rayColor,
+
+  /// Whether it's a small burst, such as for a spike or a climber's shot
+  /// that a shot hits.
+  final bool small = false,
 }) extends PositionComponent with HasGameRef<TubeHost> {
   static const duration = 0.5;
 
@@ -40,6 +46,9 @@ class RunnerExplosionComponent({
 
   @override
   Future<void> onLoad() async {
+    if (small) {
+      scale.scale(0.5);
+    }
     _drawings.add(
       gameRef.shapeComponent(Shapes.burst, color)
         ..add(OpacityEffect.fadeOut(EffectController(duration: duration))),
@@ -86,11 +95,15 @@ class RunnerExplosionComponent({
 /// The game places it with [placeAt] where the tube says it shows.
 class PlacedExplosionComponent(
   @override final TubeMark mark, {
+  final Color color = TubeColors.explosion,
   final Color? rayColor,
+  final bool small = false,
 }) extends PositionComponent with HasVisibility, TubePlaced {
   @override
   Future<void> onLoad() async {
-    add(RunnerExplosionComponent(rayColor: rayColor));
+    add(
+      RunnerExplosionComponent(color: color, rayColor: rayColor, small: small),
+    );
     add(RemoveEffect(delay: RunnerExplosionComponent.lifetime));
   }
 }

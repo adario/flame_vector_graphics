@@ -14,6 +14,8 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart'
 /// Unless it's deeper than [farDepth], 8 more rays in [rayColor] fly out from
 /// its middle, angled between the burst's rays. They fly for twice as long and
 /// fade out over the second half. Then it removes itself.
+///
+/// A [small] one is half the size, flying rays included.
 class ExplosionComponent({
   required super.position,
   required super.angle,
@@ -26,6 +28,10 @@ class ExplosionComponent({
   /// The colour of its flying rays, such as the colour of what was destroyed,
   /// or null to use [color].
   final Color? rayColor,
+
+  /// Whether it's a small burst, such as for a spike or a climber's shot
+  /// that a shot hits.
+  final bool small = false,
 }) extends PositionComponent with HasGameRef<TubeHost> {
   static const duration = 0.5;
 
@@ -41,6 +47,9 @@ class ExplosionComponent({
 
   @override
   Future<void> onLoad() async {
+    if (small) {
+      scale.scale(0.5);
+    }
     _drawings.add(
       gameRef.shapeComponent(Shapes.burst, color)
         ..add(OpacityEffect.fadeOut(EffectController(duration: duration))),

@@ -183,9 +183,10 @@ abstract class TubeRunnerExample({
     for 50 points and leaves its spike, cuts a spike back from its near end
     for 2 points, destroys a climber for 100, a zapper for 200 or an
     edge-walker for 250, splits a splitter for 150, and destroys a climber's
-    shot. An enemy, a spike or a climber's shot that reaches the ship's ring
-    in the ship's lane destroys the ship and takes a life. So does an
-    edge-walker on an edge of the ship's lane, or a bolt down that lane. The
+    shot. A hit on a spike or a climber's shot explodes, small, in its colour.
+    An enemy, a spike or a climber's shot that reaches the ship's ring in the
+    ship's lane destroys the ship and takes a life. So does an edge-walker
+    on an edge of the ship's lane, or a bolt down that lane. The
     enemies, spikes and shots disappear, and READY shows again. When the
     lives run out, Game Over shows until a tap or Enter starts a new one,
     while the ship flies on. If the lap's end is set, it brakes to a stop 8
