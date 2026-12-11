@@ -921,6 +921,17 @@ class RunnerMode({
     _tubeFlown = double.nan;
   }
 
+  /// The colour of [tube]'s level in Tube Shooter, as on a run, or the
+  /// tube's usual colour if no level has it.
+  static Color _colorOf(Tube tube) {
+    for (final level in levels) {
+      if (level.tube == tube) {
+        return level.color;
+      }
+    }
+    return TubeColors.tube;
+  }
+
   /// Removes the enemies' explosions.
   void _clearBlasts() {
     for (final blast in _blasts) {
@@ -1054,7 +1065,7 @@ class RunnerMode({
           (lane: enemy.lane, far: enemy.at),
     ];
     final run = this.run;
-    final tubeColor = run?.color ?? TubeColors.tube;
+    final tubeColor = run?.color ?? _colorOf(view.tube);
     // On a run, the ship's lane fades in as it does in Tube Shooter's play.
     final laneColor = run == null
         ? TubeColors.ship
@@ -1130,7 +1141,11 @@ class RunnerMode({
     // the others, as a glow would.
     _tube = _replaceQuads(_tube, quads.tube, tubeColor);
     _lane = _replaceQuads(_lane, quads.lane, laneColor);
-    _next = _replaceQuads(_next, quads.next, run?.nextColor ?? TubeColors.tube);
+    _next = _replaceQuads(
+      _next,
+      quads.next,
+      run?.nextColor ?? _colorOf(_lapEnd?.tube ?? view.tube),
+    );
     _spikesDrawing = _replaceQuads(
       _spikesDrawing,
       quads.spikes,

@@ -134,8 +134,9 @@ abstract class TubeRunnerExample({
     picks one of Tube Shooter's tubes, and the ship switches to it without
     stopping, with the lap's time starting again. On an open tube, the ship
     stops at the ends. Where the tube bends, its nearer lanes hide what's
-    beyond them, as a closed tube's walls do. The ship's lane shows in the
-    ship's colour, as in Tube Shooter.
+    beyond them, as a closed tube's walls do. Each tube shows in the colour of
+    its Tube Shooter level, as on a run, and the ship's lane in the ship's
+    colour, as in Tube Shooter.
 
     READY shows until a tap or a key starts the game. The first enemy comes 2
     seconds later, and the next ones every 3 seconds. Each enemy that the ship's
