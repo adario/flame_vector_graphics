@@ -526,6 +526,17 @@ class TubeView() {
     return path;
   }
 
+  /// Returns a ring round the tube at [depth], as quads like [tubePath]'s.
+  Path ringPath(double depth) {
+    final path = Path();
+    for (var i = 0; i < tube.laneCount; i++) {
+      final point = tube.points[i];
+      final next = tube.points[tube.pointAfter(i)];
+      _addLine(path, point, depth, next, depth);
+    }
+    return path;
+  }
+
   /// Returns the 4 lines round [lane], as quads like [tubePath]'s.
   Path lanePath(int lane) {
     final point = tube.points[lane];

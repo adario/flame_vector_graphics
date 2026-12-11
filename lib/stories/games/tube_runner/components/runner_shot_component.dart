@@ -31,7 +31,7 @@ class RunnerShotComponent(final int lane, var double at)
   static const range = 8.0;
 
   /// The opacity it fades to as it gets to its [range].
-  static const fadeTo = 0.5;
+  static const fadeTo = 1.0 / 3.0;
 
   /// Where it was along the axis before it last flew.
   late double previousAt = at;

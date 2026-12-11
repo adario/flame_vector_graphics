@@ -5,7 +5,8 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.da
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 
 /// Draws the tube's lines, with the ship's [lane] over them in the ship's
-/// colour.
+/// colour, and a ring round the tube at the depth of the enemy nearest the
+/// rim, while there are enemies.
 ///
 /// While the ship arrives from a run, this draws neither, because the run
 /// draws them.
@@ -28,8 +29,10 @@ class TubeComponent()
 
   PathComponent? _tube;
   PathComponent? _lane;
+  PathComponent? _ring;
   int _version = -1;
   int? _shownLane;
+  double? _shownRing;
   bool _hidden = false;
 
   @override
@@ -55,6 +58,24 @@ class TubeComponent()
         lane == null ? null : view.lanePath(lane),
         TubeColors.ship,
         priority: 1,
+      );
+    }
+    // A ring round the tube at the depth of the enemy nearest the rim, if
+    // any.
+    double? ring;
+    if (!hidden) {
+      for (final enemy in shooter.enemies) {
+        if (ring == null || enemy.depth < ring) {
+          ring = enemy.depth;
+        }
+      }
+    }
+    if (changed || ring != _shownRing) {
+      _shownRing = ring;
+      _ring = shooter.replacePath(
+        _ring,
+        ring == null ? null : view.ringPath(ring),
+        shooter.level.color,
       );
     }
   }

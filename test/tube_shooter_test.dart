@@ -171,7 +171,7 @@ Future<TubeShooterExample> playing(
 }
 
 /// Returns the path components of the tube group: the tube, the ship's lane,
-/// and the spikes and the bolts while there are any.
+/// and the enemies' ring, the spikes and the bolts while there are any.
 Iterable<PathComponent> tubePathsOf(TubeShooterExample game) =>
     game.shooter.tubeGroup.children.whereType<PathComponent>();
 
@@ -1207,10 +1207,11 @@ void main() {
       TubeHost.tubeGlow,
       TubeHost.tubeGlow,
       TubeHost.tubeGlow,
+      TubeHost.tubeGlow,
     ];
 
     /// Returns [game]'s lines after two frames: the ship, [climber], the tube,
-    /// the ship's lane and the spikes.
+    /// the ring at [climber]'s depth, the ship's lane and the spikes.
     Future<List<RasterizerPathComponent>> linesOf(
       WidgetTester tester,
       TubeShooterExample game,
@@ -1222,7 +1223,7 @@ void main() {
         climber.drawing,
         ...tubePathsOf(game),
       ].cast<RasterizerPathComponent>();
-      expect(lines, hasLength(5));
+      expect(lines, hasLength(6));
       return lines;
     }
 
