@@ -173,12 +173,12 @@ class EndlessTube({var TubeCourse? course}) {
   /// Like the [bends]' periods, these periods and `every` divide 280 units,
   /// so the whole axis still repeats every 280 units.
   static const bursts = (
-    across: (amplitude: 0.6, period: 14.0),
-    down: (amplitude: 0.5, period: 20.0),
+    across: (amplitude: 0.5, period: 14.0),
+    down: (amplitude: 0.42, period: 20.0),
     every: 70.0,
     from: 35.0,
-    length: 14.0,
-    ease: 4.0,
+    length: 16.0,
+    ease: 6.0,
   );
 
   /// The rings from [behind] the ship to [ahead] of it, by index.
