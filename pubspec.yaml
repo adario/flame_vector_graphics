@@ -14,12 +14,11 @@ dependencies:
   flame_audio: ^2.13.0-dev.1
   flame_forge2d: ^0.21.0-dev.1
   flame_svg: ^3.0.0-dev.1
-  # From the branch of Flame PR #4289, until it's merged.
   flame_vector_rasterizer:
     git:
-      url: https://github.com/adario/flame
+      url: https://github.com/flame-engine/flame
       path: packages/flame_vector_rasterizer
-      ref: feat/flame-rasterizer
+      ref: main
   flutter:
     sdk: flutter
   url_launcher: ^6.3.3
@@ -46,9 +45,8 @@ flutter:
   shaders:
     - shaders/glow.frag
 
-# Flame's main, which flame_vector_rasterizer asks for as flame ^2.0.0-dev.1,
-# with its lints, flame_lint ^1.5.0-dev.1, and flame_audio, flame_forge2d and
-# flame_svg. Remove these once flame 2.0, flame_lint 1.5, flame_audio 2.13,
+# Flame's main, which flame_vector_rasterizer asks for as flame ^2.0.0-dev.1.
+# Remove these once flame 2.0, flame_lint 1.5, flame_audio 2.13,
 # flame_forge2d 0.21 and flame_svg 3.0 are on pub.dev.
 dependency_overrides:
   flame:
