@@ -1,6 +1,6 @@
 # flame_vector_graphics
 
-[flame_vector_rasterizer](https://github.com/adario/flame/tree/feat/flame-rasterizer/packages/flame_vector_rasterizer)'s
+[flame_vector_rasterizer](https://github.com/flame-engine/flame/tree/main/packages/flame_vector_rasterizer)'s
 example app. It shows flame_vector_rasterizer's SVGs next to flame_svg's, in a
 [Widgetbook](https://pub.dev/packages/widgetbook) laid out as Flame's own examples are. Run it with
 `flutter run -d <macos | chrome | iPhone/Android ID | Simulator/emulator ID | linux | windows>`. On an iPhone, pick your development
@@ -18,8 +18,7 @@ symlinks Flutter makes to the app's plugins: see Flutter's
 [Windows setup](https://docs.flutter.dev/platform-integration/windows/setup).
 
 The example runs on Flame's main branch: flame 2.0.0-dev, flame_audio 2.13.0-dev, flame_svg 3.0.0-dev and
-flame_forge2d 0.21.0-dev, through the dependency overrides in its `pubspec.yaml`, as Flame's examples do. It gets
-flame_vector_rasterizer from the branch of [Flame PR #4289](https://github.com/flame-engine/flame/pull/4289), and
+flame_forge2d 0.21.0-dev, through the dependency overrides in its `pubspec.yaml`, as Flame's examples do; It gets
 [vector_rasterizer](https://pub.dev/packages/vector_rasterizer) from pub.dev. On web, flame_vector_rasterizer draws with
 the canvas renderer.
 
