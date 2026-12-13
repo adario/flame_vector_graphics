@@ -110,6 +110,10 @@ typedef TubeQuads = ({
 /// them over the last `ease` units. Before and after, it goes straight.
 typedef TubeCourse = ({double bendFrom, double bendTo, double ease});
 
+/// A wave that an [EndlessTube]'s axis bends by: how far, and how long a
+/// stretch one full bend back and forth takes, in tube units.
+typedef _Wave = ({double amplitude, double period});
+
 /// A Tube Shooter tube that continues straight on along an [EndlessTube]'s
 /// axis, with its rim `rim` along the axis, in tube units.
 ///
@@ -159,6 +163,24 @@ class EndlessTube({var TubeCourse? course}) {
     down: (amplitude: 3.0, period: 56.0),
   );
 
+  /// Shorter bends that the axis also takes in bursts, as far across and
+  /// down as [bends] says, where the bends are steeper for a while.
+  ///
+  /// A burst lasts `length` units of the bends, every `every` units, the
+  /// first one `from` units into them. It eases in over its first `ease`
+  /// units and out over its last `ease` units.
+  ///
+  /// Like the [bends]' periods, these periods and `every` divide 280 units,
+  /// so the whole axis still repeats every 280 units.
+  static const bursts = (
+    across: (amplitude: 0.6, period: 14.0),
+    down: (amplitude: 0.5, period: 20.0),
+    every: 70.0,
+    from: 35.0,
+    length: 14.0,
+    ease: 4.0,
+  );
+
   /// The rings from [behind] the ship to [ahead] of it, by index.
   final _rings = <Ring>[];
 
@@ -171,10 +193,10 @@ class EndlessTube({var TubeCourse? course}) {
   /// Returns where the axis is, [distance] along it, when it is [bent] far
   /// into its [bends].
   static Point3 _axisOf(double distance, double bent) {
-    final (:across, :down) = bends;
+    final burst = _burstAt(bent).level;
     return Point3(
-      across.amplitude * math.sin(2 * math.pi * bent / across.period),
-      down.amplitude * math.cos(2 * math.pi * bent / down.period),
+      _sine(bends.across, bent) + burst * _sine(bursts.across, bent),
+      _cosine(bends.down, bent) + burst * _cosine(bursts.down, bent),
       distance,
     );
   }
@@ -183,14 +205,50 @@ class EndlessTube({var TubeCourse? course}) {
   /// and goes into them at [rate] times the distance along it.
   static Point3 _forwardOf(double bent, double rate) {
     final (:across, :down) = bends;
-    final acrossRate = 2 * math.pi / across.period;
-    final downRate = 2 * math.pi / down.period;
+    final (:level, :slope) = _burstAt(bent);
     return Point3(
-      across.amplitude * acrossRate * math.cos(acrossRate * bent) * rate,
-      -down.amplitude * downRate * math.sin(downRate * bent) * rate,
+      (_sineSlope(across, bent) +
+              level * _sineSlope(bursts.across, bent) +
+              slope * _sine(bursts.across, bent)) *
+          rate,
+      (_cosineSlope(down, bent) +
+              level * _cosineSlope(bursts.down, bent) +
+              slope * _cosine(bursts.down, bent)) *
+          rate,
       1,
     ).normalized;
   }
+
+  /// Returns how strong the [bursts] are when the axis is [bent] far into
+  /// its bends, from 0 to 1, and how fast that changes for each unit of
+  /// [bent].
+  static ({double level, double slope}) _burstAt(double bent) {
+    final length = bursts.length;
+    final ease = bursts.ease;
+    final into = (bent - bursts.from) % bursts.every;
+    if (into >= length) {
+      return (level: 0, slope: 0);
+    }
+    final rises = into < length / 2;
+    final t = math.min(1.0, (rises ? into : length - into) / ease);
+    final slope = _easedSlope(t) / ease;
+    return (level: _eased(t), slope: rises ? slope : -slope);
+  }
+
+  /// Returns [wave] as a sine, and as a cosine, [at] along it, and how fast
+  /// each changes there.
+  static double _sine(_Wave wave, double at) =>
+      wave.amplitude * math.sin(_angleOf(wave, at));
+  static double _cosine(_Wave wave, double at) =>
+      wave.amplitude * math.cos(_angleOf(wave, at));
+  static double _sineSlope(_Wave wave, double at) =>
+      2 * math.pi / wave.period * _cosine(wave, at);
+  static double _cosineSlope(_Wave wave, double at) =>
+      -2 * math.pi / wave.period * _sine(wave, at);
+
+  /// Returns the angle of [wave], in radians, [at] along it.
+  static double _angleOf(_Wave wave, double at) =>
+      2 * math.pi * at / wave.period;
 
   /// Returns where the axis is, [distance] along it, along its [course].
   Point3 _axisAt(double distance) => _axisOf(distance, _bentAt(distance));
@@ -244,6 +302,9 @@ class EndlessTube({var TubeCourse? course}) {
   /// Returns [t], from 0 to 1, eased in and out with no jump in its slope or
   /// in its curvature: Ken Perlin's smootherstep.
   static double _eased(double t) => t * t * t * (t * (6 * t - 15) + 10);
+
+  /// Returns how fast [_eased] changes at [t].
+  static double _easedSlope(double t) => 30 * t * t * (t - 1) * (t - 1);
 
   /// Returns the area under [_eased] from 0 to [t].
   static double _easedArea(double t) => t * t * t * t * (t * (t - 3) + 2.5);
