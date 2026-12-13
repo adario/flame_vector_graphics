@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:flame/extensions.dart';
 import 'package:flame_vector_graphics/stories/games/tube_runner/endless_tube.dart';
+import 'package:flame_vector_graphics/stories/games/tube_runner/runner_mode.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/components/player_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
@@ -35,9 +36,10 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart'
 /// across the axis turn, not their distances from the eye.
 ///
 /// Stars are invisible at the farthest distance and fully bright from
-/// [bright] inward. [show] fades them in over [fadeTime]. When
-/// [TubeHost.starCount] changes, stars are removed or added at once, the new
-/// ones at random distances, as at the start.
+/// [bright] inward. [show] fades them in over [fadeTime]. There are
+/// [TubeHost.starCount] of them, or on a run, [RunnerMode.starCount]. When
+/// that count changes, stars are removed or added at once, the new ones at
+/// random distances, as at the start.
 ///
 /// It sits in the camera's backdrop, under the world, so that the camera's
 /// post process (the Glow knob's [TubeGlow]) leaves the stars out. Even so, it
@@ -137,10 +139,14 @@ class StarFieldComponent(
   /// a run.
   void shiftEye(double by) => _eyeShift += by;
 
-  /// Adds or removes stars so that there are [TubeHost.starCount]. It removes
-  /// the last ones and adds new ones at random distances.
+  /// Adds or removes stars so that there are [TubeHost.starCount], or on a
+  /// run, [RunnerMode.starCount]. It removes the last ones and adds new ones
+  /// at random distances.
   void _matchCount() {
-    final count = gameRef.starCount;
+    final runner = shooter.state == TubeState.run ? shooter.runner : null;
+    final count = runner != null && runner.isMounted
+        ? runner.starCount
+        : gameRef.starCount;
     if (stars.length > count) {
       removeAll(stars.sublist(count));
       stars.removeRange(count, stars.length);
@@ -231,7 +237,7 @@ class StarFieldComponent(
 
   /// Updates it and the stars at the world's time scale, as the world updates
   /// its components, so not at all while the world is paused. Even then, it
-  /// adds or removes stars when [TubeHost.starCount] changes.
+  /// adds or removes stars when their count changes.
   @override
   void updateSubtree(double dt) {
     if (_shown) {

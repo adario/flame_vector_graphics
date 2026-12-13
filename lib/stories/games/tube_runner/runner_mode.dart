@@ -428,6 +428,19 @@ class RunnerMode({
   /// How fast the ship flies now, in tube units a second.
   double get speed => math.min(flightSpeed * (1 + speedUp * _kills), topSpeed);
 
+  /// How many stars fly by: [TubeHost.starCount], and [starsUp] of that
+  /// count more for each enemy whose destruction made the ship faster.
+  ///
+  /// Like [speed], it goes back to [TubeHost.starCount] when the ship is
+  /// lost.
+  int get starCount {
+    final toTop = ((topSpeed / flightSpeed - 1) / speedUp).ceil();
+    final speedUps = math.min(_kills, math.max(toTop, 0));
+    return (gameRef.starCount * (1 + starsUp * speedUps)).round();
+  }
+
+  static const starsUp = 0.1;
+
   /// How long after an enemy the next one comes, at the ship's [speed].
   ///
   /// It is shorter than [firstEnemyPeriod] by as much as the ship is faster

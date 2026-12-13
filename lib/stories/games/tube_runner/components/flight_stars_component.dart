@@ -20,7 +20,7 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart'
 /// stars do on a run: see [StarFieldComponent.bendTurnOver]. Nearer stars
 /// turn more, as with parallax.
 ///
-/// There are [TubeHost.starCount] of them. When that count changes, stars
+/// There are [RunnerMode.starCount] of them. When that count changes, stars
 /// go, or new ones come at random distances, as at the start.
 ///
 /// It sits in the camera's backdrop, as Tube Shooter's stars do. It still
@@ -41,10 +41,10 @@ class FlightStarsComponent(
     _matchCount();
   }
 
-  /// Adds or removes stars, so that there are [TubeHost.starCount]: the last
-  /// ones go, and new ones come at random distances.
+  /// Adds or removes stars, so that there are [RunnerMode.starCount]: the
+  /// last ones go, and new ones come at random distances.
   void _matchCount() {
-    final count = gameRef.starCount;
+    final count = runner.starCount;
     if (stars.length > count) {
       removeAll(stars.sublist(count));
       stars.removeRange(count, stars.length);
@@ -82,7 +82,7 @@ class FlightStarsComponent(
 
   /// Updates it and the stars at the world's time scale, as the world
   /// updates its components, so not at all in a still world. Even then, it
-  /// adds or removes stars as [TubeHost.starCount] changes.
+  /// adds or removes stars as [RunnerMode.starCount] changes.
   @override
   void updateSubtree(double dt) {
     if (isLoaded) {
