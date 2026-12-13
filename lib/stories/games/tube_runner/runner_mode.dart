@@ -83,6 +83,7 @@ class RunnerRun({
 /// - the time in the tube, and how far the ship has flown;
 /// - the seconds since the ship's last shot, and until the next enemy comes;
 /// - how many enemies came, and the kind of the last one;
+/// - the ship's lane, and how many enemies came while it stayed there;
 /// - how many enemies the ship's shots destroyed;
 /// - on a run, the enemies still to come, and where its play ends;
 /// - the zappers' pulse clock;
@@ -97,6 +98,8 @@ typedef RunnerSnapshot = ({
   double untilEnemy,
   int spawned,
   EnemyKind? lastKind,
+  int? stayLane,
+  int staySpawns,
   int kills,
   List<EnemyKind> queue,
   double playEnd,
@@ -270,6 +273,8 @@ class RunnerMode({
     _untilEnemy = firstEnemy;
     _spawned = 0;
     _lastKind = null;
+    _stayLane = null;
+    _staySpawns = 0;
     _kills = 0;
   }
 
@@ -396,6 +401,15 @@ class RunnerMode({
   int _spawned = 0;
   EnemyKind? _lastKind;
 
+  /// The ship's lane in the last frame of play, and how many enemies came
+  /// since the ship moved into it, or since play began or resumed.
+  ///
+  /// Once [aimAfter] enemies came with the ship staying in its lane, the
+  /// next ones come in that lane.
+  int? _stayLane;
+  int _staySpawns = 0;
+  static const aimAfter = 2;
+
   /// On a run, the enemies still to come, in order.
   late final _queue = <EnemyKind>[...?run?.sequence];
 
@@ -487,6 +501,8 @@ class RunnerMode({
     untilEnemy: _untilEnemy,
     spawned: _spawned,
     lastKind: _lastKind,
+    stayLane: _stayLane,
+    staySpawns: _staySpawns,
     kills: _kills,
     queue: [..._queue],
     playEnd: run?.playEnd ?? double.infinity,
@@ -515,6 +531,8 @@ class RunnerMode({
     _untilEnemy = from.untilEnemy;
     _spawned = from.spawned;
     _lastKind = from.lastKind;
+    _stayLane = from.stayLane;
+    _staySpawns = from.staySpawns;
     _kills = from.kills;
     _queue
       ..clear()
@@ -877,10 +895,12 @@ class RunnerMode({
       destroyEnemy(seeder);
       return;
     }
-    _burst(
-      (lane: spike.lane, at: spike.near, flip: null, across: null),
-      TubeColors.spikes,
-    );
+    _burst((
+      lane: spike.lane,
+      at: spike.near,
+      flip: null,
+      across: null,
+    ), TubeColors.spikes);
     spike.near = math.min(spike.near + ShooterMode.spikeHit, spike.far);
     gameRef.score += ShooterMode.spikeScore;
     gameRef.play(Sound.spike);
@@ -999,6 +1019,8 @@ class RunnerMode({
     _untilEnemy = firstEnemy;
     _spawned = 0;
     _lastKind = null;
+    _stayLane = null;
+    _staySpawns = 0;
     _setState(RunnerState.play);
   }
 
@@ -1194,20 +1216,24 @@ class RunnerMode({
   ///
   /// The first enemy comes at [firstEnemy]. After that, the next one comes
   /// [enemyPeriod] after the last, with the period it had then. Each
-  /// comes in a random lane. Its kind is picked at random among the
-  /// [enemyKinds], or on a [run], it is the next in the run's sequence. On
-  /// a run, none comes from past where its play ends.
+  /// comes in the lane from [_spawnLane]. Its kind is picked at random
+  /// among the [enemyKinds], or on a [run], it is the next in the run's
+  /// sequence. On a run, none comes from past where its play ends.
   ///
   /// The enemies and the climbers' shots climb, and the splitters split when
   /// they get within [RunnerSplitterComponent.splitAhead] of the ship.
   void _updateEnemies(double dt) {
+    if (ship.lane != _stayLane) {
+      _stayLane = ship.lane;
+      _staySpawns = 0;
+    }
     _untilEnemy -= dt;
     if (_untilEnemy <= 0) {
       _untilEnemy += enemyPeriod;
       final run = this.run;
       if (run != null) {
         if (spawning && _farRing <= run.playEnd && _queue.isNotEmpty) {
-          addEnemy(_queue.removeAt(0), random.nextInt(tube.laneCount));
+          addEnemy(_queue.removeAt(0), _spawnLane());
         }
       } else if (spawning && _farRing <= (_lapEnd?.exit ?? double.infinity)) {
         // The first ones are seeders. After them, each enemy is of another
@@ -1225,7 +1251,7 @@ class RunnerMode({
             picks[picks.length == 1 ? 0 : random.nextInt(picks.length)];
         _spawned++;
         _lastKind = kind;
-        addEnemy(kind, random.nextInt(tube.laneCount));
+        addEnemy(kind, _spawnLane());
       }
     }
     // Sets the run's end when the last enemies' rings are near enough to
@@ -1280,6 +1306,18 @@ class RunnerMode({
     _enemies.insertAll(index, climbers);
     addAll(climbers);
     _tubeFlown = double.nan;
+  }
+
+  /// The lane for the next enemy to come in: the ship's lane when the ship
+  /// stayed in it while the last [aimAfter] enemies came, or else a random
+  /// one.
+  int _spawnLane() {
+    // Takes a random lane even when it aims, so that the random sequence
+    // for all that comes after stays as it was.
+    final randomLane = random.nextInt(tube.laneCount);
+    final aims = _staySpawns >= aimAfter;
+    _staySpawns++;
+    return aims ? ship.lane : randomLane;
   }
 
   /// Brings an enemy of [kind], one of [enemyKinds], in [lane].
