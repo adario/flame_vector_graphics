@@ -137,14 +137,14 @@ class FlightStarsComponent(
   }
 }
 
-/// A star: a white dot that streaks as it moves, as [StarComponent] does on
-/// Tube Shooter's drop.
+/// A star: a dot in warp colours that streaks as it moves, as [StarComponent]
+/// does on Tube Shooter's runs (see [WarpStar]).
 ///
 /// It lies [point] away from the eye's line of sight, and [eyeDistance] from
 /// the eye along it, in tube units.
 class FlightStarComponent(Offset point, double eyeDistance)
     extends PositionComponent
-    with HasGameRef<TubeHost> {
+    with HasGameRef<TubeHost>, WarpStar {
   Offset point = point;
   double eyeDistance = eyeDistance;
 
@@ -154,7 +154,7 @@ class FlightStarComponent(Offset point, double eyeDistance)
   /// How bright it is, from 0, unseen, to 1: its opacity.
   double brightness = 0;
 
-  /// The component that draws it.
+  @override
   late final PathComponent drawing;
 
   @override
@@ -170,7 +170,7 @@ class FlightStarComponent(Offset point, double eyeDistance)
   }
 
   /// Places it as a streak from where it was the frame before to where it is,
-  /// as wide as [StarComponent]s are.
+  /// as wide as [StarComponent]s are, in its warp colour.
   void place() {
     final view = gameRef.view;
     final scale = view.scaleOf(eyeDistance);
@@ -187,5 +187,6 @@ class FlightStarComponent(Offset point, double eyeDistance)
     angle = point.direction;
     this.scale.setValues(width + point.distance * (scale - before), width);
     drawing.opacity = brightness;
+    warpTo(eyeDistance);
   }
 }

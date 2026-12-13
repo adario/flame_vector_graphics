@@ -36,7 +36,8 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart'
 /// across the axis turn, not their distances from the eye.
 ///
 /// Stars are invisible at the farthest distance and fully bright from
-/// [bright] inward. [show] fades them in over [fadeTime]. There are
+/// [bright] inward. On a run, they're also in warp colours (see
+/// [WarpStar]). [show] fades them in over [fadeTime]. There are
 /// [TubeHost.starCount] of them, or on a run, [RunnerMode.starCount]. When
 /// that count changes, stars are removed or added at once, the new ones at
 /// random distances, as at the start.
@@ -286,11 +287,13 @@ class StarFieldComponent(
               StarComponent.slowLength / camera.viewfinder.zoom / 2,
         );
     final turn = _turn(dt, deeper);
+    final isWarp = shooter.state == TubeState.run;
     for (final star in stars) {
       star
         ..cameFrom = star.eyeDistance
         ..eyeDistance -= closer
-        ..isSlow = isSlow;
+        ..isSlow = isSlow
+        ..isWarp = isWarp;
       if (isSlow) {
         // Where the star lands, as `screen.contains` would test it, without
         // a new offset per star.

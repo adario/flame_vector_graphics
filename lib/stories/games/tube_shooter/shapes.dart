@@ -6,7 +6,8 @@ import 'dart:ui';
 /// The first tube, the ship and the enemies take colours from
 /// `ExampleColors.dynamics`, except the edge-walker, which is fuchsia. The
 /// other tubes are orange, lime and slate. The shots, explosions, stars and
-/// texts are white.
+/// texts are white, except the stars on a run, which go from [starFar] to
+/// [starNear] as they come closer.
 abstract final class TubeColors() {
   static const tube = Color(0xFFA78BFA);
   static const tubeOrange = Color(0xFFF97316);
@@ -23,6 +24,8 @@ abstract final class TubeColors() {
   static const shot = Color(0xFFFFFFFF);
   static const explosion = Color(0xFFFFFFFF);
   static const star = Color(0xFFFFFFFF);
+  static const starFar = Color(0xFFFF5A1F);
+  static const starNear = Color(0xFFDCEBFF);
   static const text = Color(0xFFFFFFFF);
 }
 
