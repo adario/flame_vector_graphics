@@ -156,12 +156,16 @@ void main() {
     final texts = textsOf();
     expect(panel.texts, contains('1.00'));
     await panel.drag('Speed', 0.5, 1);
-    expect((panel.setting('Speed') as SliderSetting).value, 2);
+    // A drag to an end of the line ends there, give or take the rounding.
+    expect((panel.setting('Speed') as SliderSetting).value, closeTo(2, 1e-6));
     expect(panel.texts, contains('2.00'));
     // The rows were updated, not built again.
     expect(textsOf(), texts);
     await panel.drag('Speed', 1, 0);
-    expect((panel.setting('Speed') as SliderSetting).value, 0.5);
+    expect(
+      (panel.setting('Speed') as SliderSetting).value,
+      closeTo(0.5, 1e-6),
+    );
     await panel.tapDone();
     expect(find.textContaining(' 0.50'), findsOneWidget);
   });
