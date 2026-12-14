@@ -1,7 +1,10 @@
 import 'dart:ui';
 
-/// A font of straight lines: capitals, digits, a space, a colon,
-/// a period, a dash, a slash and a percent sign.
+import 'package:flutter/foundation.dart';
+
+/// A font of straight lines: capitals, digits, a space, a colon, a period,
+/// a dash, a slash, a percent sign, round and angle brackets, and an infinity
+/// sign.
 ///
 /// Each glyph is a set of polylines through the points of a grid [width]
 /// wide and [capHeight] tall, including half points. The y axis points down,
@@ -46,7 +49,7 @@ abstract final class VectorFont() {
       text.isEmpty ? 0 : text.length * advance - (advance - width);
 
   static final _glyphs = {
-    for (final MapEntry(key: char, value: polylines) in _polylines.entries)
+    for (final MapEntry(key: char, value: polylines) in polylines.entries)
       char: _path(polylines),
   };
 
@@ -54,7 +57,8 @@ abstract final class VectorFont() {
   ///
   /// A closed shape starts and ends in the middle of a straight line, so that
   /// its two square ends meet there without a visible seam.
-  static const _polylines = {
+  @visibleForTesting
+  static const polylines = {
     'A': ['0,6 0,2 2,0 4,2 4,6', '0,4 4,4'],
     'B': ['0,3 3,3 4,4 4,5 3,6 0,6 0,0 3,0 4,1 4,2 3,3'],
     'C': ['4,0 1,0 0,1 0,5 1,6 4,6'],
@@ -102,6 +106,15 @@ abstract final class VectorFont() {
       '0.75,0 1.5,0 1.5,1.5 0,1.5 0,0 0.75,0',
       '3.5,0 0.5,6',
       '3.25,4.5 4,4.5 4,6 2.5,6 2.5,4.5 3.25,4.5',
+    ],
+    '(': ['3,0 1,2 1,4 3,6'],
+    ')': ['1,0 3,2 3,4 1,6'],
+    '<': ['3.5,0.5 0.5,3 3.5,5.5'],
+    '>': ['0.5,0.5 3.5,3 0.5,5.5'],
+    // Two loops that meet in the middle.
+    '∞': [
+      '0,3.5 0,2.5 0.5,2 1,2 2,3.5 1,5 0.5,5 0,4.5 0,3.5',
+      '4,3.5 4,4.5 3.5,5 3,5 2,3.5 3,2 3.5,2 4,2.5 4,3.5',
     ],
   };
 
