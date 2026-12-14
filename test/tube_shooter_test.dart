@@ -2210,15 +2210,23 @@ void main() {
     ) async {
       final game = await pumpStory(tester, SvgRenderer.rasterizer);
       await beginLevel(tester, game);
-      game.shooter.player.beginFire();
-      await pumpUntil(
-        tester,
-        () =>
-            game.shooter.enemies.length >= 2 &&
-            game.shooter.shots.isNotEmpty &&
-            game.shooter.kills > 0,
-        frames: 900,
-      );
+      final shooter = game.shooter;
+      shooter.player.beginFire();
+      bool done() =>
+          shooter.enemies.length >= 2 &&
+          shooter.shots.isNotEmpty &&
+          shooter.kills > 0;
+      for (var i = 0; i < 900 && !done(); i++) {
+        // Until a kill, the ship follows the first enemy round, so that its
+        // shots hit one. Then it stays, so that the others gather.
+        if (shooter.kills == 0) {
+          if (shooter.enemies.firstOrNull case final enemy?) {
+            shooter.moveShipBy((enemy.lane - shooter.player.lane).toDouble());
+          }
+        }
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(done(), isTrue);
       expect(game.shooter.state, TubeState.play);
       expect(game.shooter.spawns, isNotEmpty);
       final next = await switchStill(
