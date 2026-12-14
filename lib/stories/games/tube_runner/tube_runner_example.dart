@@ -116,8 +116,13 @@ abstract class TubeRunnerExample({
         );
 
   /// The tubes the ship can fly down: Tube Shooter's, in the order of its
-  /// levels.
-  static final tubes = [for (final level in levels) level.tube];
+  /// levels, with the morphing wave after the floor.
+  static final tubes = [
+    for (final level in levels) ...[
+      level.tube,
+      if (identical(level.tube, Tubes.floor)) Tubes.wave,
+    ],
+  ];
 
   static const description = '''
     A prototype of an endless runner in vector lines, where running is flying.
@@ -273,6 +278,7 @@ abstract class TubeRunnerExample({
   /// farther than [RunnerMode.lapLead]: see [RunnerMode.endLap].
   @override
   void advance(double dt) {
+    _morph(dt);
     final from = tube;
     runner.advance(dt);
     if (tube != from) {
@@ -287,6 +293,47 @@ abstract class TubeRunnerExample({
         );
       }
     }
+  }
+
+  /// How long a morphing tube takes to [Tube.morph] from one keyframe to the
+  /// next at the ship's [RunnerMode.flightSpeed], in seconds of the world's
+  /// time, and the least it takes as the ship speeds up.
+  static const morphTime = 2.0;
+  static const leastMorphTime = 1.0;
+
+  /// The tube that [_morph] last saw, and how far it has morphed, in
+  /// keyframes.
+  Tube? _morphed;
+  double _morphKeys = 0;
+
+  /// Returns how long a morphing tube takes from one keyframe to the next:
+  /// [morphTime], shorter as the ship's speed grows past its flight speed,
+  /// as [RunnerMode.enemyPeriod] is, down to [leastMorphTime].
+  double get _keyTime {
+    final speed = runner.speed;
+    if (speed <= 0) {
+      return morphTime;
+    }
+    return math.max(leastMorphTime, morphTime * runner.flightSpeed / speed);
+  }
+
+  /// Morphs a morphing tube over [dt] seconds of the world's time, on to
+  /// its next keyframe every [_keyTime], starting from its first. A tube
+  /// left behind goes back to its first keyframe.
+  void _morph(double dt) {
+    if (!identical(tube, _morphed)) {
+      if (_morphed case final left? when left.morphs) {
+        left.morph(0);
+      }
+      _morphed = tube;
+      _morphKeys = 0;
+    }
+    if (!tube.morphs) {
+      return;
+    }
+    _morphKeys += dt / _keyTime;
+    tube.morph(_morphKeys);
+    view.invalidate();
   }
 
   /// Shows how long the ship must still survive in this tube: once the

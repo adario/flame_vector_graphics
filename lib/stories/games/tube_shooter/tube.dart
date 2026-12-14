@@ -17,10 +17,14 @@ import 'dart:ui';
 ///
 /// Turning a shape by a lane's angle lays its x axis along the lane and points
 /// its y axis toward the inside of the tube, which is deeper.
+///
+/// A tube with [keyframes] can [morph] through them, keeping its lanes: each
+/// key gives the points at that key.
 class Tube(
   final String name,
   final List<Offset> points, {
   final bool isOpen = false,
+  final List<Offset> Function(int key)? keyframes,
 }) {
   /// Creates a closed regular polygon of [sides] sides, with [lanes] lanes a
   /// side and its first corner at angle [first].
@@ -165,6 +169,127 @@ class Tube(
           ..._split(corners[k], corners[k + 1], lanes),
         corners.last,
       ], isOpen: true);
+
+  /// Creates an open outline that lies flat at the bottom, from (-1, 1) to
+  /// (1, 1), with [lanes] lanes, and that can [morph] into [waves] waves
+  /// [height] high that travel right.
+  ///
+  /// Its first keyframe is flat, and each next one is the [sine] moved right
+  /// by a lane's share of a wave.
+  factory Tube.wave(String name, int lanes, int waves, double height) {
+    final flat = [
+      ..._split(const Offset(-1, 1), const Offset(1, 1), lanes),
+      const Offset(1, 1),
+    ];
+    return Tube(
+      name,
+      List.of(flat),
+      isOpen: true,
+      keyframes: (key) => key <= 0
+          ? flat
+          : sine(
+              lanes,
+              waves,
+              height,
+              2 / lanes,
+              phase: (key - 1) * waves / lanes,
+            ),
+    );
+  }
+
+  /// Returns the points of [waves] waves of a sine, [height] high from
+  /// trough to crest, split into [lanes] lanes, each [width] long along the
+  /// curve.
+  ///
+  /// The curve lies 1 below the axis in its troughs, its crests toward the
+  /// axis, and it's centred across. At [phase] 0, it starts and ends in a
+  /// trough. Each 1 of [phase] moves it right by a wave, with its ends
+  /// staying where they are across.
+  static List<Offset> sine(
+    int lanes,
+    int waves,
+    double height,
+    double width, {
+    double phase = 0,
+  }) {
+    // How many steps each wave takes in the table of lengths along the
+    // curve.
+    const steps = 1024;
+    double heightAt(double wave) =>
+        1 - height / 2 * (1 - math.cos(2 * math.pi * (wave - phase)));
+    // Returns the length along the curve from its start to each step, with
+    // each wave `span` across.
+    List<double> arcsOf(double span) {
+      final arcs = [0.0];
+      var from = Offset(0, heightAt(0));
+      for (var j = 1; j <= waves * steps; j++) {
+        final wave = j / steps;
+        final to = Offset(wave * span, heightAt(wave));
+        arcs.add(arcs.last + (to - from).distance);
+        from = to;
+      }
+      return arcs;
+    }
+
+    final length = lanes * width;
+    final span = _solve(
+      (span) => arcsOf(span).last - length,
+      0,
+      length / waves,
+    );
+    final arcs = arcsOf(span);
+    final points = <Offset>[];
+    var j = 0;
+    for (var k = 0; k <= lanes; k++) {
+      final along = math.min(k * width, arcs.last);
+      while (j + 2 < arcs.length && arcs[j + 1] < along) {
+        j++;
+      }
+      final wave = (j + (along - arcs[j]) / (arcs[j + 1] - arcs[j])) / steps;
+      points.add(Offset((wave - waves / 2) * span, heightAt(wave)));
+    }
+    return points;
+  }
+
+  /// Whether it can [morph].
+  bool get morphs => keyframes != null;
+
+  /// The keyframe that the points last morphed from, and it and the next
+  /// one.
+  int? _key;
+  var _keyFrom = const <Offset>[];
+  var _keyTo = const <Offset>[];
+
+  /// Moves the points to [time], in keyframes: [time] 0 is the first of
+  /// [keyframes], and each 1 of [time] goes on to the next one, linearly.
+  /// Updates the lanes to match.
+  ///
+  /// The lanes keep their [laneWidth], [bottomLane] and [center], as they
+  /// were first used.
+  void morph(double time) {
+    final key = time.floor();
+    if (key != _key) {
+      _key = key;
+      _keyFrom = keyframes!(key);
+      _keyTo = keyframes!(key + 1);
+    }
+    final t = time - key;
+    final from = _keyFrom;
+    final to = _keyTo;
+    for (var i = 0; i < points.length; i++) {
+      points[i] = Offset.lerp(from[i], to[i], t)!;
+    }
+    for (var i = 0; i < laneCount; i++) {
+      final point = points[i];
+      final next = points[pointAfter(i)];
+      middles[i] = (point + next) / 2;
+      angles[i] = (point - next).direction;
+    }
+    headings[0] = angles[0];
+    for (var i = 1; i < laneCount; i++) {
+      headings[i] = headings[i - 1] + _shortTurn(angles[i] - angles[i - 1]);
+    }
+  }
 
   static const depth = 2.8;
   static const eye = 1.0;
@@ -368,6 +493,10 @@ abstract final class Tubes() {
     Offset(0, 0.6),
     Offset(1, 1),
   ], 4);
+
+  /// A Tube Runner prototype: the floor, with 12 lanes, that morphs into 2
+  /// waves of a sine that travel right. Not one of [all].
+  static final wave = Tube.wave('Wave', 12, 2, 0.2);
 
   static final all = [
     octagon,
