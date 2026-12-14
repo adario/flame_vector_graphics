@@ -180,7 +180,8 @@ class VectorTextComponent({
       return;
     }
     _text = value;
-    if (isLoaded) {
+    // Its onLoad lays it out as soon as it starts.
+    if (isLoading || isLoaded) {
       _layOut();
     }
   }

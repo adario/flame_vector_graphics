@@ -131,6 +131,7 @@ examples app with path shapes, which isn't part of Flame. Multiple Shapes follow
 - `rock_storm_test.dart`: Rock Storm loads with Flame and the mesh entry, starts and plays its first wave, splits and
   shatters its rocks, and ends and starts again after its lives.
 - `vector_font_test.dart`: the vector font's glyphs stay within its grid, and none has a join sharper than 60°.
+- `vector_text_component_test.dart`: a vector text whose text is set while it loads draws its glyphs.
 
 The integration tests, in `integration_test/`, run on a device, with
 `flutter test integration_test/<file> -d <macos | an iPhone's UDID | emulator-5554>`:
