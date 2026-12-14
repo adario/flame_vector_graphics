@@ -14,11 +14,7 @@ dependencies:
   flame_audio: ^2.13.0-dev.1
   flame_forge2d: ^0.21.0-dev.1
   flame_svg: ^3.0.0-dev.1
-  flame_vector_rasterizer:
-    git:
-      url: https://github.com/flame-engine/flame
-      path: packages/flame_vector_rasterizer
-      ref: main
+  flame_vector_rasterizer: ^0.1.0
   flutter:
     sdk: flutter
   url_launcher: ^6.3.3
