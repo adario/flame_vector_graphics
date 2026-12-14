@@ -1,4 +1,5 @@
 import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/settings_panel.dart';
 import 'package:flame_vector_graphics/commons/standalone_game.dart';
 import 'package:flame_vector_graphics/stories/games/games.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/level.dart';
@@ -12,7 +13,7 @@ void main() {
 
 /// Tube Shooter's story without a status bar.
 ///
-/// A settings dialog holds the story's Widgetbook knobs, except zoom and
+/// A settings panel holds the story's Widgetbook knobs, except zoom and
 /// speed, which stay at 1. The game starts at the first level, with 500
 /// stars and without glow.
 class const TubeShooterApp({
@@ -37,20 +38,20 @@ class const TubeShooterApp({
         sound: settings.sound,
         statusLines: 0,
       ),
-      settingsBuilder: (renderer, settings, onChanged) => [
-        SettingDropdown<int>(
+      settingsBuilder: (renderer, settings, onChanged, screen) => [
+        ChoiceSetting<int>(
           label: 'Level',
           value: settings.level,
           options: [for (var i = 0; i < levels.length; i++) i],
           labelOf: (level) => levels[level].tube.name,
           onChanged: (level) => onChanged(settings.copyWith(level: level)),
         ),
-        SettingSwitch(
+        ToggleSetting(
           label: 'Glow',
           value: settings.glow,
           onChanged: (glow) => onChanged(settings.copyWith(glow: glow)),
         ),
-        SettingSwitch(
+        ToggleSetting(
           label: 'Sound',
           value: settings.sound,
           onChanged: (sound) => onChanged(settings.copyWith(sound: sound)),

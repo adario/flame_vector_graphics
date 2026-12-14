@@ -1,5 +1,6 @@
 import 'package:flame_vector_graphics/commons/material.dart';
 import 'package:flame_vector_graphics/commons/renderer_knob.dart';
+import 'package:flame_vector_graphics/commons/settings_panel.dart';
 import 'package:flame_vector_graphics/commons/standalone_game.dart';
 import 'package:flame_vector_graphics/stories/games/games.dart';
 import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_example.dart';
@@ -15,7 +16,7 @@ void main() {
 
 /// Tube Runner's story without a status bar.
 ///
-/// A settings dialog holds the story's Widgetbook knobs, except zoom and
+/// A settings panel holds the story's Widgetbook knobs, except zoom and
 /// speed, which stay at 1. The ship starts flying down the hexagon at the
 /// default flight speed, with 500 stars.
 class const TubeRunnerApp({
@@ -38,20 +39,20 @@ class const TubeRunnerApp({
         flightSpeed: settings.flightSpeed,
         statusLines: 0,
       ),
-      settingsBuilder: (renderer, settings, onChanged) => [
-        SettingDropdown<Tube>(
+      settingsBuilder: (renderer, settings, onChanged, screen) => [
+        ChoiceSetting<Tube>(
           label: 'Tube',
           value: settings.tube,
           options: TubeRunnerExample.tubes,
           labelOf: (tube) => tube.name,
           onChanged: (tube) => onChanged(settings.copyWith(tube: tube)),
         ),
-        SettingSwitch(
+        ToggleSetting(
           label: 'Sound',
           value: settings.sound,
           onChanged: (sound) => onChanged(settings.copyWith(sound: sound)),
         ),
-        SettingSlider(
+        SliderSetting(
           label: 'Flight speed',
           value: settings.flightSpeed,
           range: flightSpeedRange,

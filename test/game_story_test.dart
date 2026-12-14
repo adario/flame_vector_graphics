@@ -172,7 +172,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  // As the standalone games' settings dialog pauses them.
+  // As the standalone games' settings panel pauses them.
   testWidgets('the game is paused while the ticker mode is off, a new one '
       'too', (tester) async {
     final games = <_CountingGame>[];

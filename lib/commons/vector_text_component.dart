@@ -104,6 +104,9 @@ class _FlamePathComponent({
 /// a [line], it sits at the parent's center, [below] logical pixels lower. It
 /// keeps its place when the parent is resized.
 ///
+/// With a [position] instead, the text sits there by its [anchor], whatever
+/// the parent's size, and [line], [left] and [below] don't apply.
+///
 /// Its priority puts it under the FPS counter, so that it draws in the same
 /// run as the world. Its [opacity] fades all its glyphs, and its [tint]
 /// colors them.
@@ -114,17 +117,24 @@ class VectorTextComponent({
   final bool left = false,
   final double below = 0,
   final Color color = const Color(0xFFFFFFFF),
+  super.position,
+  Anchor anchor = Anchor.topLeft,
 }) extends PositionComponent
     with HasGameRef<PathComponents>
     implements OpacityProvider {
   this
     : super(
-        anchor: line == null
+        anchor: position != null
+            ? anchor
+            : line == null
             ? Anchor.center
             : (left ? Anchor.bottomLeft : Anchor.bottomRight),
         scale: Vector2.all(capHeight / VectorFont.capHeight),
         priority: -1,
       );
+
+  /// Whether the text was given its position, which it then keeps.
+  final bool _placed = position != null;
 
   /// The distance from one line's baseline to the next one's, in cap heights.
   static const lineSpacing = 1.6;
@@ -192,6 +202,9 @@ class VectorTextComponent({
   @override
   void onParentResize(Vector2 maxSize) {
     super.onParentResize(maxSize);
+    if (_placed) {
+      return;
+    }
     final line = this.line;
     if (line == null) {
       position.setValues(maxSize.x / 2, maxSize.y / 2 + below);

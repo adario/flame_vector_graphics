@@ -2,8 +2,7 @@ import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flame_vector_graphics/commons/example_game.dart';
 import 'package:flame_vector_graphics/commons/material.dart';
-import 'package:flame_vector_graphics/commons/standalone_game.dart';
-import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/settings_panel.dart';
 import 'package:flame_vector_graphics/main_revolute_pinball.dart';
 import 'package:flame_vector_graphics/main_rock_storm.dart';
 import 'package:flame_vector_graphics/main_tube_runner.dart';
@@ -16,14 +15,9 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_ex
 import 'package:flutter_test/flutter_test.dart';
 import 'package:widgetbook/widgetbook.dart';
 
-void main() {
-  /// Pumps [frames] frames of 16 milliseconds: the games never settle.
-  Future<void> pumpFrames(WidgetTester tester, int frames) async {
-    for (var i = 0; i < frames; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-  }
+import 'settings_panel_driver.dart';
 
+void main() {
   /// Returns the running game of type [G].
   G gameOf<G extends FlameGame>(WidgetTester tester) => tester
       .widget<GameWidget<G>>(find.byWidgetPredicate((w) => w is GameWidget<G>))
@@ -43,26 +37,24 @@ void main() {
     expect(game.status.value, startsWith('$renderer · render '));
   }
 
-  /// Opens the settings dialog, picks the renderer that shows [text], and
-  /// [then] does what else it's given, before the dialog's Done.
+  /// Opens the settings panel, picks the renderer that shows [text], and
+  /// [then] does what else it's given, before the panel's Done.
   Future<void> pick(
     WidgetTester tester,
     String text, {
-    Future<void> Function()? then,
+    Future<void> Function(SettingsDriver panel)? then,
   }) async {
-    await tester.tap(find.byIcon(Icons.settings));
-    await pumpFrames(tester, 30);
-    await tester.tap(find.byType(DropdownButton<SvgRenderer>));
-    await pumpFrames(tester, 30);
-    await tester.tap(find.text(text).last);
-    await pumpFrames(tester, 30);
-    await then?.call();
-    await tester.tap(find.text('Done'));
+    final panel = SettingsDriver(tester);
+    await panel.tapGear();
+    await pumpFrames(tester, 20);
+    await panel.pick('Renderer', text);
+    await then?.call(panel);
+    await panel.tapDone();
     await pumpFrames(tester, 30);
   }
 
   testWidgets('Tube Shooter runs on its own, with its status bar, and the '
-      'menu switches its renderer', (tester) async {
+      'panel switches its renderer', (tester) async {
     tester.view
       ..physicalSize = const Size(1000, 700)
       ..devicePixelRatio = 1;
@@ -86,7 +78,7 @@ void main() {
 
   // Not switched to Flame SVG: flame_svg games with random SVGs need a test
   // file of their own (see cache_knobs_test.dart).
-  testWidgets('Revolute Pinball runs on its own, and the dialog changes its '
+  testWidgets('Revolute Pinball runs on its own, and the panel changes its '
       'settings', (tester) async {
     tester.view
       ..physicalSize = const Size(1000, 700)
@@ -102,19 +94,20 @@ void main() {
     expect(game.pieces, isFalse);
     // The same game shows its pieces, and no cache settings without Flame
     // SVG.
-    await tester.tap(find.byIcon(Icons.settings));
-    await pumpFrames(tester, 30);
-    expect(find.text('Cache mode'), findsNothing);
-    await tester.tap(find.byType(Switch).first);
-    await pumpFrames(tester, 30);
-    await tester.tap(find.text('Done'));
+    final panel = SettingsDriver(tester);
+    await panel.tapGear();
+    await pumpFrames(tester, 20);
+    expect(panel.texts, contains('Pieces'));
+    expect(panel.texts, isNot(contains('Cache mode')));
+    await panel.tapRow('Pieces');
+    await panel.tapDone();
     await pumpFrames(tester, 30);
     expect(gameOf<RevolutePinballExample>(tester), same(game));
     expect(game.pieces, isTrue);
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Tube Runner runs on its own, paused while the dialog shows, '
+  testWidgets('Tube Runner runs on its own, paused while the panel shows, '
       'which switches its renderer, going on from where it was', (
     tester,
   ) async {
@@ -134,15 +127,12 @@ void main() {
     await pick(
       tester,
       'Flame',
-      then: () async {
+      then: (panel) async {
         expect(game.isPaused, isTrue);
         final flown = game.runner.flown;
         await pumpFrames(tester, 30);
         expect(game.runner.flown, flown);
-        await tester.tap(find.byType(DropdownButton<Tube>));
-        await pumpFrames(tester, 30);
-        await tester.tap(find.text('Diamond').last);
-        await pumpFrames(tester, 30);
+        await panel.pick('Tube', 'Diamond');
       },
     );
     final flameGame = gameOf<TubeRunnerExample>(tester);
@@ -156,7 +146,7 @@ void main() {
   });
 
   testWidgets('Rock Storm runs on its own, square in landscape, paused while '
-      'the dialog shows, which switches its renderer, starting afresh', (
+      'the panel shows, which switches its renderer, starting afresh', (
     tester,
   ) async {
     tester.view
@@ -172,23 +162,14 @@ void main() {
     expect(game.square, isTrue);
     expect(game.halfArena.x, game.halfArena.y);
     expectBars(tester, 'Rock Storm', game);
-    Finder switchOf(String label) => find.byWidgetPredicate(
-      (widget) => widget is SettingSwitch && widget.label == label,
-    );
     // Rock Storm draws no SVGs, so Flame SVG shows Flame.
     await pick(
       tester,
       'Flame',
-      then: () async {
+      then: (panel) async {
         expect(game.isPaused, isTrue);
-        expect(tester.widget<SettingSwitch>(switchOf('Sound')).value, isFalse);
-        await tester.tap(
-          find.descendant(
-            of: switchOf('Square'),
-            matching: find.byType(Switch),
-          ),
-        );
-        await pumpFrames(tester, 30);
+        expect((panel.setting('Sound') as ToggleSetting).value, isFalse);
+        await panel.tapRow('Square');
       },
     );
     final flameGame = gameOf<RockStormExample>(tester);

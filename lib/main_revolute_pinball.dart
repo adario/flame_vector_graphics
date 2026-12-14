@@ -1,4 +1,5 @@
 import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/settings_panel.dart';
 import 'package:flame_vector_graphics/commons/standalone_game.dart';
 import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_graphics/stories/games/games.dart';
@@ -13,7 +14,7 @@ void main() {
 
 /// Revolute Pinball's story without a status bar.
 ///
-/// A settings dialog holds the story's Widgetbook knobs, except zoom and
+/// A settings panel holds the story's Widgetbook knobs, except zoom and
 /// speed, which stay at 1. The game starts with no pieces shown on its
 /// bodies, mixed drops and flame_svg's default cache. On a desktop in
 /// landscape, a Square setting narrows the table to the game's height.
@@ -39,13 +40,13 @@ class const RevolutePinballApp({
             : defaultSvgCache,
         statusLines: 0,
       ),
-      settingsBuilder: (renderer, settings, onChanged) => [
-        SettingSwitch(
+      settingsBuilder: (renderer, settings, onChanged, screen) => [
+        ToggleSetting(
           label: 'Pieces',
           value: settings.pieces,
           onChanged: (pieces) => onChanged(settings.copyWith(pieces: pieces)),
         ),
-        SettingDropdown<PinballDrops>(
+        ChoiceSetting<PinballDrops>(
           label: 'Drops',
           value: settings.drops,
           options: PinballDrops.values,
@@ -54,26 +55,19 @@ class const RevolutePinballApp({
         ),
         // Shown only where the table fills the game: on a desktop in
         // landscape.
-        Builder(
-          builder: (context) {
-            final size = MediaQuery.sizeOf(context);
-            return RevolutePinballExample.fills(size.width, size.height)
-                ? SettingSwitch(
-                    label: 'Square',
-                    value: settings.square,
-                    onChanged: (square) =>
-                        onChanged(settings.copyWith(square: square)),
-                  )
-                : const SizedBox.shrink();
-          },
-        ),
-        SettingSwitch(
+        if (RevolutePinballExample.fills(screen.width, screen.height))
+          ToggleSetting(
+            label: 'Square',
+            value: settings.square,
+            onChanged: (square) => onChanged(settings.copyWith(square: square)),
+          ),
+        ToggleSetting(
           label: 'Sound',
           value: settings.sound,
           onChanged: (sound) => onChanged(settings.copyWith(sound: sound)),
         ),
         if (renderer == SvgRenderer.flameSvg) ...[
-          SettingDropdown<SvgCacheMode>(
+          ChoiceSetting<SvgCacheMode>(
             label: 'Cache mode',
             value: settings.cache.mode,
             options: SvgCacheMode.values,
@@ -82,7 +76,7 @@ class const RevolutePinballApp({
               settings.copyWith(cache: (mode: mode, size: settings.cache.size)),
             ),
           ),
-          SettingDropdown<SvgCacheSize>(
+          ChoiceSetting<SvgCacheSize>(
             label: 'Cache size',
             value: settings.cache.size,
             options: SvgCacheSize.values,

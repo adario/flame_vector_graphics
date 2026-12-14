@@ -24,17 +24,17 @@ the canvas renderer.
 
 ## Games on their own
 
-Four games also run on their own, outside the Widgetbook and without the status bar. A settings button in the top
-right corner opens a dialog with the renderer and the game's knobs, except Zoom and Speed. The game pauses while the
-dialog shows, and goes on with the new settings once it closes.
+Four games also run on their own, outside the Widgetbook and without the status bar. A settings gear in the top right
+corner opens a panel with the renderer and the game's knobs, except Zoom and Speed, which Flame components draw in the
+games' vector font. The game pauses while the panel shows, and goes on with the new settings once it closes.
 
 - [Tube Shooter](doc/tube_shooter.md): `flutter run -t lib/main_tube_shooter.dart`.
 - [Revolute Pinball](doc/revolute_pinball.md): `flutter run -t lib/main_revolute_pinball.dart`. On a desktop or in a desktop
   browser, in landscape, its Square setting, off at first, narrows the table to the window's height.
 - Tube Runner: `flutter run -t lib/main_tube_runner.dart`. It's a prototype of an endless runner on Tube Shooter's
   tubes, which only runs on its own.
-- [Rock Storm](doc/rock_storm.md): `flutter run -t lib/main_rock_storm.dart`. Its dialog has only the renderer and
-  the sound.
+- [Rock Storm](doc/rock_storm.md): `flutter run -t lib/main_rock_storm.dart`. Its panel has no glow setting: the glow
+  stays on.
 
 `tool/build_standalone.py` builds one of them for Android (an APK), iOS, macOS or the web, in debug, profile or release
 mode, and opens the folder with the built app once it's done. For instance:
@@ -123,7 +123,8 @@ examples app with path shapes, which isn't part of Flame. Multiple Shapes follow
 - `removed_while_loading_test.dart`: a game removed while it loads stops loading.
 - `game_story_test.dart`: a new renderer or cache goes on from a snapshot of the old game, and the game pauses while
   its ticker is off.
-- `standalone_game_test.dart` and `standalone_test.dart`: the games that run on their own, and their settings dialog.
+- `standalone_game_test.dart` and `standalone_test.dart`: the games that run on their own, and their settings panel,
+  which `settings_panel_driver.dart` taps and drags.
 - `collidable_test.dart`, `multiple_shapes_test.dart`, `forge2d_test.dart`, `svg_shooter_test.dart`,
   `tube_shooter_test.dart`, `tube_shooter_run_test.dart` (Tube Shooter's flights down Tube Runner's tube),
   `tube_runner_test.dart` and `revolute_pinball_test.dart`: each game loads with each renderer, follows its rules, and

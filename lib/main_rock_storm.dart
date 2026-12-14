@@ -1,4 +1,5 @@
 import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/settings_panel.dart';
 import 'package:flame_vector_graphics/commons/standalone_game.dart';
 import 'package:flame_vector_graphics/stories/games/games.dart';
 import 'package:flame_vector_graphics/stories/games/rock_storm/rock_storm_example.dart';
@@ -13,7 +14,7 @@ void main() {
 
 /// Rock Storm's story without a status bar.
 ///
-/// A settings dialog holds the story's Widgetbook knobs, except zoom and
+/// A settings panel holds the story's Widgetbook knobs, except zoom and
 /// speed, which stay at 1, and the glow, which stays on. The game starts at
 /// the first level. In landscape, a Square setting, on at the start, narrows
 /// the arena to the game's height.
@@ -38,8 +39,8 @@ class const RockStormApp({
         sound: settings.sound,
         statusLines: 0,
       ),
-      settingsBuilder: (renderer, settings, onChanged) => [
-        SettingDropdown<int>(
+      settingsBuilder: (renderer, settings, onChanged, screen) => [
+        ChoiceSetting<int>(
           label: 'Level',
           value: settings.level,
           options: [for (var i = 0; i < levels.length; i++) i],
@@ -47,20 +48,13 @@ class const RockStormApp({
           onChanged: (level) => onChanged(settings.copyWith(level: level)),
         ),
         // Shown only where it applies: in landscape.
-        Builder(
-          builder: (context) {
-            final size = MediaQuery.sizeOf(context);
-            return RockStormExample.landscape(size.width, size.height)
-                ? SettingSwitch(
-                    label: 'Square',
-                    value: settings.square,
-                    onChanged: (square) =>
-                        onChanged(settings.copyWith(square: square)),
-                  )
-                : const SizedBox.shrink();
-          },
-        ),
-        SettingSwitch(
+        if (RockStormExample.landscape(screen.width, screen.height))
+          ToggleSetting(
+            label: 'Square',
+            value: settings.square,
+            onChanged: (square) => onChanged(settings.copyWith(square: square)),
+          ),
+        ToggleSetting(
           label: 'Sound',
           value: settings.sound,
           onChanged: (sound) => onChanged(settings.copyWith(sound: sound)),

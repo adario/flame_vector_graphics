@@ -1,14 +1,20 @@
 import 'package:flame_vector_graphics/commons/material.dart';
+import 'package:flame_vector_graphics/commons/settings_panel.dart';
 import 'package:flame_vector_graphics/commons/standalone_game.dart';
 import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flame_vector_graphics/commons/vector_text_component.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'settings_panel_driver.dart';
+
 /// A game's settings, for the tests.
-typedef _Settings = ({bool sound});
+typedef _Settings = ({bool sound, double speed});
 
 /// A standalone game whose story shows its renderer and settings, and whose
-/// dialog has a Sound switch. [builder] builds the story instead, if given.
-/// The story's callbacks for changing its settings go to [changes].
+/// panel has a Sound toggle and a Speed slider. [builder] builds the story
+/// instead, if given. The story's callbacks for changing its settings go to
+/// [changes].
 Widget _game({
   bool svgs = true,
   List<SvgRenderer>? renderers,
@@ -19,7 +25,7 @@ Widget _game({
   return StandaloneGame<_Settings>(
     title: 'Game',
     svgs: svgs,
-    settings: (sound: true),
+    settings: (sound: true, speed: 1),
     builder: (renderer, settings, onChanged) {
       renderers?.add(renderer);
       changes?.add(onChanged);
@@ -27,111 +33,147 @@ Widget _game({
           Builder(
             builder: (context) {
               ticking?.add(TickerMode.valuesOf(context).enabled);
-              return Text('story ${renderer.name} ${settings.sound}');
+              return Text(
+                'story ${renderer.name} ${settings.sound} '
+                '${settings.speed.toStringAsFixed(2)}',
+              );
             },
           );
     },
-    settingsBuilder: (renderer, settings, onChanged) => [
-      SettingSwitch(
+    settingsBuilder: (renderer, settings, onChanged, screen) => [
+      ToggleSetting(
         label: 'Sound',
         value: settings.sound,
-        onChanged: (sound) => onChanged((sound: sound)),
+        onChanged: (sound) => onChanged((sound: sound, speed: settings.speed)),
+      ),
+      SliderSetting(
+        label: 'Speed',
+        value: settings.speed,
+        range: (min: 0.5, max: 2),
+        onChanged: (speed) => onChanged((sound: settings.sound, speed: speed)),
       ),
     ],
   );
 }
 
 void main() {
-  /// Opens the settings dialog.
-  Future<void> open(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.settings));
-    await tester.pumpAndSettle();
+  /// Pumps the app, and lets the panel's game load.
+  Future<SettingsDriver> start(WidgetTester tester, Widget game) async {
+    await tester.pumpWidget(game);
+    await pumpFrames(tester, 10);
+    return SettingsDriver(tester);
   }
 
-  /// Picks the renderer that shows [text] in the open dialog.
-  Future<void> pick(WidgetTester tester, String text) async {
-    await tester.tap(find.byType(DropdownButton<SvgRenderer>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(text).last);
-    await tester.pumpAndSettle();
-  }
-
-  /// Closes the open dialog with its Done button.
-  Future<void> done(WidgetTester tester) async {
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-  }
-
-  testWidgets('the dialog picks the renderer that the story gets once it '
+  testWidgets('the panel picks the renderer that the story gets once it '
       'closes', (tester) async {
     final renderers = <SvgRenderer>[];
-    await tester.pumpWidget(_game(renderers: renderers));
+    final panel = await start(tester, _game(renderers: renderers));
     expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).title, 'Game');
     expect(find.byType(AppBar), findsNothing);
     expect(renderers.last, SvgRenderer.firstChoice);
-    await open(tester);
-    expect(find.text('Settings'), findsOneWidget);
-    await pick(tester, 'Flame SVG');
+    expect(panel.open, isFalse);
+    await panel.tapGear();
+    expect(panel.open, isTrue);
+    expect(
+      panel.texts,
+      containsAll([
+        'SETTINGS',
+        'Renderer',
+        SvgRenderer.firstChoice.entryText(svgs: true),
+        'DONE',
+      ]),
+    );
+    await panel.pick('Renderer', 'Flame SVG');
     expect(renderers.last, SvgRenderer.firstChoice);
-    await done(tester);
-    expect(find.text('Settings'), findsNothing);
+    await panel.tapDone();
+    expect(panel.open, isFalse);
+    expect(panel.texts, isEmpty);
     expect(renderers.last, SvgRenderer.flameSvg);
-    expect(find.text('story flameSvg true'), findsOneWidget);
+    expect(find.text('story flameSvg true 1.00'), findsOneWidget);
   });
 
-  testWidgets('without SVGs, the dialog shows Flame for Flame SVG', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_game(svgs: false));
-    await open(tester);
-    await pick(tester, 'Flame');
-    expect(find.text('Flame SVG'), findsNothing);
-    await done(tester);
-    expect(find.text('story flameSvg true'), findsOneWidget);
+  testWidgets('the panel offers only the supported renderers, and without '
+      'SVGs it shows Flame for Flame SVG', (tester) async {
+    final panel = await start(tester, _game(svgs: false));
+    await panel.tapGear();
+    final renderer = panel.setting('Renderer') as ChoiceSetting<SvgRenderer>;
+    expect(renderer.offered, [
+      for (final value in SvgRenderer.values)
+        if (value.supported) value,
+    ]);
+    await panel.pick('Renderer', 'Flame');
+    expect(panel.texts, isNot(contains('Flame SVG')));
+    await panel.tapDone();
+    expect(find.text('story flameSvg true 1.00'), findsOneWidget);
   });
 
-  testWidgets('the story is paused while the dialog shows, and gets its '
+  testWidgets('the story is paused while the panel shows, and gets its '
       'settings once it closes, however it closes', (tester) async {
     final ticking = <bool>[];
-    await tester.pumpWidget(_game(ticking: ticking));
+    final panel = await start(tester, _game(ticking: ticking));
     expect(ticking.last, isTrue);
-    await open(tester);
+    await panel.tapGear();
     expect(ticking.last, isFalse);
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
+    await panel.tapRow('Sound');
+    expect((panel.setting('Sound') as ToggleSetting).value, isFalse);
     expect(find.textContaining('true'), findsOneWidget);
-    // Outside the dialog, on the barrier.
+    // Outside the panel, on the barrier.
     await tester.tapAt(const Offset(10, 300));
-    await tester.pumpAndSettle();
-    expect(find.text('Settings'), findsNothing);
+    await pumpFrames(tester, 10);
+    expect(panel.open, isFalse);
     expect(ticking.last, isTrue);
     expect(find.textContaining('false'), findsOneWidget);
-    // Without a change, it goes on as it was.
-    await open(tester);
+    // Without a change, it goes on as it was; the gear closes it too.
+    await panel.tapGear();
     expect(ticking.last, isFalse);
-    await done(tester);
+    await panel.tapGear();
+    expect(panel.open, isFalse);
     expect(ticking.last, isTrue);
     expect(find.textContaining('false'), findsOneWidget);
   });
 
-  testWidgets('a change that the story makes as the dialog opens, before the '
+  testWidgets('a change that the story makes as the panel opens, before the '
       'pause, stays once it closes', (tester) async {
     final changes = <ValueChanged<_Settings>>[];
-    await tester.pumpWidget(_game(changes: changes));
-    await tester.tap(find.byIcon(Icons.settings));
+    final panel = await start(tester, _game(changes: changes));
+    await tester.tapAt(panel.globalOf(panel.game.gearCenter));
     // As a game would in the frame before the pause, such as on a new level.
-    changes.last((sound: false));
-    await tester.pumpAndSettle();
-    await done(tester);
-    expect(find.text('story ${SvgRenderer.firstChoice.name} false'), findsOne);
+    changes.last((sound: false, speed: 1));
+    await pumpFrames(tester, 10);
+    await panel.tapDone();
+    expect(
+      find.text('story ${SvgRenderer.firstChoice.name} false 1.00'),
+      findsOne,
+    );
   });
 
-  testWidgets('the story keeps the focus once the dialog closes', (
+  testWidgets('the slider follows a drag along its line, and keeps it as '
+      'the value changes', (tester) async {
+    final panel = await start(tester, _game());
+    await panel.tapGear();
+    Set<VectorTextComponent> textsOf() =>
+        panel.game.descendants().whereType<VectorTextComponent>().toSet();
+    final texts = textsOf();
+    expect(panel.texts, contains('1.00'));
+    await panel.drag('Speed', 0.5, 1);
+    expect((panel.setting('Speed') as SliderSetting).value, 2);
+    expect(panel.texts, contains('2.00'));
+    // The rows were updated, not built again.
+    expect(textsOf(), texts);
+    await panel.drag('Speed', 1, 0);
+    expect((panel.setting('Speed') as SliderSetting).value, 0.5);
+    await panel.tapDone();
+    expect(find.textContaining(' 0.50'), findsOneWidget);
+  });
+
+  testWidgets('the keyboard moves through the rows, changes them and '
+      'closes the panel, and the story keeps the focus once it closes', (
     tester,
   ) async {
     final focusNode = FocusNode();
     addTearDown(focusNode.dispose);
-    await tester.pumpWidget(
+    final panel = await start(
+      tester,
       _game(
         builder: () => Focus(
           focusNode: focusNode,
@@ -140,11 +182,27 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
     expect(focusNode.hasFocus, isTrue);
-    await open(tester);
-    await pick(tester, 'Flame SVG');
-    await done(tester);
+    await panel.tapGear();
+    expect(focusNode.hasFocus, isFalse);
+    // Down to Sound, which Space flips; down to Speed, which Right steps up.
+    for (final key in [
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.space,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowRight,
+    ]) {
+      await tester.sendKeyEvent(key);
+      await pumpFrames(tester, 2);
+    }
+    expect((panel.setting('Sound') as ToggleSetting).value, isFalse);
+    expect(
+      (panel.setting('Speed') as SliderSetting).value,
+      closeTo(1.05, 1e-9),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await pumpFrames(tester, 10);
+    expect(panel.open, isFalse);
     expect(focusNode.hasFocus, isTrue);
   });
 }

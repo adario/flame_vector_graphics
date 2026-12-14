@@ -16,7 +16,7 @@ import 'package:flutter/foundation.dart';
 /// The game has the keyboard focus at the start, and pressing a pointer on
 /// it takes the focus back from the knobs. A spinner shows until the game
 /// has loaded. The game is paused while a [TickerMode] above it is off, as
-/// the standalone games' settings dialog does.
+/// the standalone games' settings panel does.
 class const GameStory<G extends StoryGame, S extends Object>({
   /// The renderer that the game draws with.
   required final SvgRenderer renderer,
