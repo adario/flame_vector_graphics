@@ -630,9 +630,8 @@ abstract class TubeHost({required super.status, math.Random? random})
   void onDragUpdate(DragUpdateEvent event) {
     final delta = event.canvasDelta;
     if (circles) {
-      // Where the finger is now. Flame's end position adds the move to
-      // Flutter's position a second time, but Flutter's already includes it.
-      _circle(event.pointerId, event.canvasStartPosition);
+      // Where the finger is now.
+      _circle(event.pointerId, event.canvasEndPosition);
     } else if (_inputMoves) {
       moveShipBy(delta.x / dragPerLane);
     }

@@ -1130,12 +1130,11 @@ abstract class RockStormExample({
   @override
   void onDragUpdate(DragUpdateEvent event) {
     super.onDragUpdate(event);
-    // Where the finger is now: Flame's end position adds the move a second
-    // time.
+    // Where the finger is now.
     if (turnsBySweep) {
-      _turnBySweep(event.pointerId, event.canvasStartPosition);
+      _turnBySweep(event.pointerId, event.canvasEndPosition);
     } else {
-      _aimAt(event.canvasStartPosition);
+      _aimAt(event.canvasEndPosition);
     }
   }
 
