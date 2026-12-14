@@ -297,7 +297,10 @@ void main() {
         .initialSelection!;
 
     // The knob names each level by its tube, so no two levels share one.
-    expect({for (final level in levels) level.tube.name}, hasLength(10));
+    expect(
+      {for (final level in levels) level.tube.name},
+      hasLength(levels.length),
+    );
     await settle();
     final first = game();
     await pumpWhileLoading(tester, () => !first.isLoaded);
