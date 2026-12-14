@@ -93,7 +93,7 @@ final List<Level> levels = [
   ),
   _level(
     Tubes.wave,
-    TubeColors.tube,
+    TubeColors.tubeOrange,
     climbers: 6,
     splitters: 2,
     seeders: 2,
@@ -111,7 +111,7 @@ final List<Level> levels = [
   ),
   _level(
     Tubes.valley,
-    TubeColors.tube,
+    TubeColors.tubeLime,
     climbers: 5,
     splitters: 2,
     seeders: 1,
