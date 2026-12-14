@@ -92,6 +92,15 @@ final List<Level> levels = [
     edgeWalkers: 1,
   ),
   _level(
+    Tubes.wave,
+    TubeColors.tube,
+    climbers: 6,
+    splitters: 2,
+    seeders: 2,
+    zappers: 1,
+    edgeWalkers: 1,
+  ),
+  _level(
     Tubes.ridge,
     TubeColors.tubeLime,
     climbers: 5,

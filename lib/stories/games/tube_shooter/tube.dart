@@ -494,14 +494,15 @@ abstract final class Tubes() {
     Offset(1, 1),
   ], 4);
 
-  /// A Tube Runner prototype: the floor, with 12 lanes, that morphs into 2
-  /// waves of a sine that travel right. Not one of [all].
+  /// The floor, with 12 lanes, that morphs into 2 waves of a sine that
+  /// travel right.
   static final wave = Tube.wave('Wave', 12, 2, 0.2);
 
   static final all = [
     octagon,
     hexagon,
     floor,
+    wave,
     diamond,
     star,
     horseshoe,

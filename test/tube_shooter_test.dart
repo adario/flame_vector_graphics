@@ -465,7 +465,10 @@ void main() {
 
   testWidgets('on an open tube the ship stops at the ends, an enemy turns '
       'back there, and the camera looks at its middle', (tester) async {
-    final game = await playing(tester, firstLevel: 2);
+    final game = await playing(
+      tester,
+      firstLevel: levels.indexWhere((level) => level.tube == Tubes.ridge),
+    );
     final tube = game.view.tube;
     final player = game.shooter.player;
     expect(tube.isOpen, isTrue);
@@ -487,16 +490,15 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  for (final (:level, :tube) in [
-    (level: 1, tube: Tubes.floor),
-    (level: 2, tube: Tubes.ridge),
-    (level: 3, tube: Tubes.horseshoe),
-  ]) {
+  for (final tube in [Tubes.floor, Tubes.ridge, Tubes.horseshoe]) {
     testWidgets('on a phone, on the ${tube.name}, the ship stops at an end '
         'while the finger goes on round, and comes back as soon as it turns '
         'back', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final game = await playing(tester, firstLevel: level);
+      final game = await playing(
+        tester,
+        firstLevel: levels.indexWhere((level) => level.tube == tube),
+      );
       expect(game.view.tube, tube);
       final player = game.shooter.player;
       final centre = nearEndCentreOf(tester, game);
@@ -528,15 +530,15 @@ void main() {
     });
   }
 
-  for (final (:level, :tube) in [
-    (level: 1, tube: Tubes.floor),
-    (level: 2, tube: Tubes.ridge),
-  ]) {
+  for (final tube in [Tubes.floor, Tubes.ridge]) {
     testWidgets('on a phone, on the ${tube.name}, a finger moves the ship a '
         'lane for each ${TubeHost.circleLaneTurn * 180 / math.pi} degrees '
         'it sweeps, slower than itself', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final game = await playing(tester, firstLevel: level);
+      final game = await playing(
+        tester,
+        firstLevel: levels.indexWhere((level) => level.tube == tube),
+      );
       expect(game.view.tube, tube);
       final player = game.shooter.player;
       final centre = nearEndCentreOf(tester, game);

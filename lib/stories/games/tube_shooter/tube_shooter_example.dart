@@ -155,6 +155,10 @@ abstract class TubeShooterExample({
   @override
   void advance(double dt) => shooter.advance(dt);
 
+  /// The round's pace.
+  @override
+  double get morphPace => shooter.pace;
+
   @override
   void updateStillLines() => shooter.updateStillLines();
 

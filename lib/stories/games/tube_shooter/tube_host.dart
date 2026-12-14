@@ -173,6 +173,59 @@ abstract class TubeHost({required super.status, math.Random? random})
   /// the world's components update.
   void advance(double dt) {}
 
+  /// How many times as fast as at first a morphing tube morphs: see
+  /// [morphTime].
+  double get morphPace => 1;
+
+  /// How long a morphing tube takes to [Tube.morph] from one keyframe to the
+  /// next at a [morphPace] of 1, in seconds of the world's time, and the
+  /// least it takes as the pace grows.
+  static const morphTime = 2.0;
+  static const leastMorphTime = 1.0;
+
+  /// How long a morphing tube stays at its first keyframe before it starts
+  /// to morph, in seconds of the world's time.
+  static const morphDelay = 2.0;
+
+  /// The tube that [_morph] last saw, how long it still stays at its first
+  /// keyframe, and how far it has morphed, in keyframes.
+  Tube? _morphed;
+  double _morphWait = 0;
+  double _morphKeys = 0;
+
+  /// Returns how long a morphing tube takes from one keyframe to the next:
+  /// [morphTime], shorter as [morphPace] grows, down to [leastMorphTime].
+  double get _keyTime {
+    final pace = morphPace;
+    if (pace <= 0) {
+      return morphTime;
+    }
+    return math.max(leastMorphTime, morphTime / pace);
+  }
+
+  /// Morphs the view's tube, if it morphs, over [dt] seconds of the world's
+  /// time, on to its next keyframe every [_keyTime], starting from its first
+  /// after [morphDelay]. A tube left behind goes back to its first keyframe.
+  void _morph(double dt) {
+    final tube = view.tube;
+    if (!identical(tube, _morphed)) {
+      if (_morphed case final left? when left.morphs) {
+        left.morph(0);
+      }
+      _morphed = tube;
+      _morphWait = morphDelay;
+      _morphKeys = 0;
+    }
+    if (!tube.morphs || dt == 0) {
+      return;
+    }
+    final waited = math.min(dt, _morphWait);
+    _morphWait -= waited;
+    _morphKeys += (dt - waited) / _keyTime;
+    tube.morph(_morphKeys);
+    view.invalidate();
+  }
+
   /// Does what updates would do in a moving world, for a change of the lines'
   /// glow while the world is paused and doesn't update.
   void updateStillLines() {}
@@ -510,6 +563,7 @@ abstract class TubeHost({required super.status, math.Random? random})
       }
     }
     fitView();
+    _morph(dt * world.timeScale);
     advance(dt * world.timeScale);
     super.update(dt);
     afterUpdate(dt);
