@@ -251,6 +251,30 @@ class Tube(
     return points;
   }
 
+  /// Creates an open outline that starts as a ridge, from (-1, 1) up to
+  /// (0, 1 - [rise]) and down to (1, 1), with [lanes] lanes a side, and that
+  /// can [morph] into its opposite and back.
+  ///
+  /// Its keyframes go from the ridge to the floor between its ends, then to
+  /// the valley, from (-1, 1 - [rise]) down to (0, 1) and up to
+  /// (1, 1 - [rise]), then to the floor again, and round again.
+  factory Tube.valley(String name, int lanes, double rise) {
+    List<Offset> through(double end, double middle) => [
+      ..._split(Offset(-1, end), Offset(0, middle), lanes),
+      ..._split(Offset(0, middle), Offset(1, end), lanes),
+      Offset(1, end),
+    ];
+    final ridge = through(1, 1 - rise);
+    final floor = through(1, 1);
+    final keyframes = [ridge, floor, through(1 - rise, 1), floor];
+    return Tube(
+      name,
+      List.of(ridge),
+      isOpen: true,
+      keyframes: (key) => keyframes[key % keyframes.length],
+    );
+  }
+
   /// Whether it can [morph].
   bool get morphs => keyframes != null;
 
@@ -498,6 +522,10 @@ abstract final class Tubes() {
   /// travel right.
   static final wave = Tube.wave('Wave', 12, 2, 0.2);
 
+  /// The ridge, that morphs into the floor, then into a valley as deep as the
+  /// ridge is high, then back.
+  static final valley = Tube.valley('Valley', 4, 0.4);
+
   static final all = [
     octagon,
     hexagon,
@@ -509,6 +537,7 @@ abstract final class Tubes() {
     cog,
     gear,
     ridge,
+    valley,
     clover,
   ];
 

@@ -69,7 +69,7 @@ abstract class TubeShooterExample({
     drops down its lane, and any spike left in that lane destroys it. Then it
     flies down Tube Runner's endless tube, by that game's rules, while the
     round's enemies come again in the same order. After them, it flies out
-    onto the rim of the next of ten tubes. Each round is 5% faster than the
+    onto the rim of the next of twelve tubes. Each round is 5% faster than the
     last, and a game that starts at a later level is as fast as if it had
     started at the first. After Game Over, a new game starts at the round
     reached, as fast.
