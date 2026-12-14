@@ -301,9 +301,14 @@ abstract class TubeRunnerExample({
   static const morphTime = 2.0;
   static const leastMorphTime = 1.0;
 
-  /// The tube that [_morph] last saw, and how far it has morphed, in
-  /// keyframes.
+  /// How long a morphing tube stays at its first keyframe before it starts
+  /// to morph, in seconds of the world's time.
+  static const morphDelay = 2.0;
+
+  /// The tube that [_morph] last saw, how long it still stays at its first
+  /// keyframe, and how far it has morphed, in keyframes.
   Tube? _morphed;
+  double _morphWait = 0;
   double _morphKeys = 0;
 
   /// Returns how long a morphing tube takes from one keyframe to the next:
@@ -318,20 +323,23 @@ abstract class TubeRunnerExample({
   }
 
   /// Morphs a morphing tube over [dt] seconds of the world's time, on to
-  /// its next keyframe every [_keyTime], starting from its first. A tube
-  /// left behind goes back to its first keyframe.
+  /// its next keyframe every [_keyTime], starting from its first after
+  /// [morphDelay]. A tube left behind goes back to its first keyframe.
   void _morph(double dt) {
     if (!identical(tube, _morphed)) {
       if (_morphed case final left? when left.morphs) {
         left.morph(0);
       }
       _morphed = tube;
+      _morphWait = morphDelay;
       _morphKeys = 0;
     }
     if (!tube.morphs) {
       return;
     }
-    _morphKeys += dt / _keyTime;
+    final waited = math.min(dt, _morphWait);
+    _morphWait -= waited;
+    _morphKeys += (dt - waited) / _keyTime;
     tube.morph(_morphKeys);
     view.invalidate();
   }
