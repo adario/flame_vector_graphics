@@ -37,10 +37,10 @@ class RunnerClimberComponent(
   @override
   void move(double dt) {
     super.move(dt);
-    final period = RunnerFlipperComponent.level.firePeriod;
-    var untilFire = (_untilFire ?? between(period)) - dt;
+    final level = RunnerFlipperComponent.level;
+    var untilFire = (_untilFire ?? between(level.firstFirePeriod)) - dt;
     if (untilFire <= 0) {
-      untilFire = between(period);
+      untilFire = between(level.firePeriod);
       runner.fireFrom(this);
     }
     _untilFire = untilFire;

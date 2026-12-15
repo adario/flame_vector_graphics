@@ -38,9 +38,11 @@ typedef Level = ({
   double flipTime,
   double rimFlipPeriod,
 
-  /// A climber fires after a random time within [firePeriod], while fewer
-  /// than [maxEnemyShots] shots are in the tube. A shot climbs the tube in
+  /// A climber first fires after a random time within [firstFirePeriod],
+  /// then after one within [firePeriod] each time, while fewer than
+  /// [maxEnemyShots] shots are in the tube. A shot climbs the tube in
   /// [enemyShotTime].
+  Range firstFirePeriod,
   Range firePeriod,
   int maxEnemyShots,
   double enemyShotTime,
@@ -212,8 +214,9 @@ Level _level(
   flipPeriod: (least: 2, most: 4),
   flipTime: 0.25,
   rimFlipPeriod: 0.8,
-  firePeriod: (least: 3, most: 5),
-  maxEnemyShots: 2,
+  firstFirePeriod: (least: 0.5, most: 1),
+  firePeriod: (least: 1.5, most: 3.5),
+  maxEnemyShots: 3,
   enemyShotTime: 3,
   zapperFlipPeriod: (least: 3, most: 6),
   zapperRimFlipPeriod: 1.5,

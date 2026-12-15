@@ -27,7 +27,7 @@ class ClimberComponent({required super.lane, required super.depth, super.from})
     }
     final level = shooter.level;
     _untilFlip = between(level.flipPeriod);
-    _untilFire = between(level.firePeriod);
+    _untilFire = between(level.firstFirePeriod);
   }
 
   @override
