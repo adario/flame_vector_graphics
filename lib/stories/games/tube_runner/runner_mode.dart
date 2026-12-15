@@ -886,6 +886,7 @@ class RunnerMode({
           destroyEnemy(enemy);
         case final RunnerEnemyShotComponent enemyShot:
           _burst(enemyShot.mark, TubeColors.shot);
+          gameRef.play(Sound.spike);
           _enemyShots.remove(enemyShot);
           enemyShot.removeFromParent();
       }

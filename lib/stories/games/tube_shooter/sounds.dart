@@ -21,7 +21,7 @@ enum Sound(
   /// The ship is destroyed.
   crash('crash'),
 
-  /// A shot shortens a spike.
+  /// A shot shortens a spike or destroys an enemy's shot.
   spike('spike'),
 
   /// The zappers' bolts run along their lanes.

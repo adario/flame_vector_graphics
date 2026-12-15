@@ -598,6 +598,7 @@ class ShooterMode({
         continue;
       }
       if (enemyShot != null) {
+        gameRef.play(Sound.spike);
         _explode(
           enemyShot,
           enemyShot.depth,
