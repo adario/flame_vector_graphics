@@ -106,8 +106,8 @@ void main() {
 
   for (final tube in [
     Tubes.hexagon,
-    Tubes.floor,
-    Tubes.ridge,
+    Tubes.wave,
+    Tubes.valley,
     Tubes.horseshoe,
   ]) {
     final first = levels.indexWhere((level) => level.tube == tube);

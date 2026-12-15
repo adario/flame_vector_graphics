@@ -75,7 +75,7 @@ const roundSpeedUp = 1.05;
 /// start again from the first. Each level has enemies of every kind, about one
 /// per lane and at least 12 in all.
 final List<Level> levels = [
-  _level(
+  levelOn(
     Tubes.hexagon,
     TubeColors.tube,
     climbers: 6,
@@ -84,7 +84,7 @@ final List<Level> levels = [
     zappers: 1,
     edgeWalkers: 1,
   ),
-  // _level(
+  // levelOn(
   //   Tubes.floor,
   //   TubeColors.tubeOrange,
   //   climbers: 6,
@@ -93,7 +93,7 @@ final List<Level> levels = [
   //   zappers: 1,
   //   edgeWalkers: 1,
   // ),
-  _level(
+  levelOn(
     Tubes.wave,
     TubeColors.tubeOrange,
     climbers: 6,
@@ -102,7 +102,7 @@ final List<Level> levels = [
     zappers: 1,
     edgeWalkers: 1,
   ),
-  // _level(
+  // levelOn(
   //   Tubes.ridge,
   //   TubeColors.tubeLime,
   //   climbers: 5,
@@ -111,7 +111,7 @@ final List<Level> levels = [
   //   zappers: 2,
   //   edgeWalkers: 2,
   // ),
-  _level(
+  levelOn(
     Tubes.valley,
     TubeColors.tubeLime,
     climbers: 5,
@@ -120,7 +120,7 @@ final List<Level> levels = [
     zappers: 2,
     edgeWalkers: 2,
   ),
-  _level(
+  levelOn(
     Tubes.horseshoe,
     TubeColors.tubeSlate,
     climbers: 4,
@@ -129,7 +129,7 @@ final List<Level> levels = [
     zappers: 2,
     edgeWalkers: 2,
   ),
-  _level(
+  levelOn(
     Tubes.octagon,
     TubeColors.tube,
     climbers: 6,
@@ -138,7 +138,7 @@ final List<Level> levels = [
     zappers: 2,
     edgeWalkers: 2,
   ),
-  _level(
+  levelOn(
     Tubes.cog,
     TubeColors.tubeOrange,
     climbers: 5,
@@ -147,7 +147,7 @@ final List<Level> levels = [
     zappers: 3,
     edgeWalkers: 2,
   ),
-  _level(
+  levelOn(
     Tubes.gear,
     TubeColors.tubeLime,
     climbers: 8,
@@ -156,7 +156,7 @@ final List<Level> levels = [
     zappers: 3,
     edgeWalkers: 3,
   ),
-  _level(
+  levelOn(
     Tubes.star,
     TubeColors.tubeSlate,
     climbers: 8,
@@ -165,7 +165,7 @@ final List<Level> levels = [
     zappers: 2,
     edgeWalkers: 2,
   ),
-  _level(
+  levelOn(
     Tubes.diamond,
     TubeColors.tube,
     climbers: 4,
@@ -174,7 +174,7 @@ final List<Level> levels = [
     zappers: 2,
     edgeWalkers: 1,
   ),
-  _level(
+  levelOn(
     Tubes.clover,
     TubeColors.tubeOrange,
     climbers: 6,
@@ -187,7 +187,7 @@ final List<Level> levels = [
 
 /// Returns a level on [tube], in [color], with the given enemy counts and the
 /// numbers that all levels share.
-Level _level(
+Level levelOn(
   Tube tube,
   Color color, {
   required int climbers,

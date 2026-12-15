@@ -186,6 +186,29 @@ Future<void> fireOnce(WidgetTester tester, TubeShooterExample game) async {
   game.shooter.player.stopFire();
 }
 
+/// Returns the index of the level on [tube].
+///
+/// For a tube that no level is on, such as the Floor, it adds a level on it
+/// after the last one, until the test ends.
+int levelIndexOn(Tube tube) {
+  final index = levels.indexWhere((level) => level.tube == tube);
+  if (index >= 0) {
+    return index;
+  }
+  final level = levelOn(
+    tube,
+    TubeColors.tube,
+    climbers: 6,
+    splitters: 2,
+    seeders: 2,
+    zappers: 1,
+    edgeWalkers: 1,
+  );
+  levels.add(level);
+  addTearDown(() => levels.remove(level));
+  return levels.length - 1;
+}
+
 /// Walks the ship from one end of open [tube] to the other, on the tube's
 /// level, once the stars have settled at the first end.
 ///
@@ -195,10 +218,7 @@ Future<({StarComponent star, double turn, double shipTurn})> walkOpenTube(
   WidgetTester tester,
   Tube tube,
 ) async {
-  final game = await playing(
-    tester,
-    firstLevel: levels.indexWhere((level) => level.tube == tube),
-  );
+  final game = await playing(tester, firstLevel: levelIndexOn(tube));
   await pumpFrames(tester, 20);
   expect(game.shooter.state, TubeState.play);
   expect(tube.isOpen, isTrue);
@@ -465,10 +485,7 @@ void main() {
 
   testWidgets('on an open tube the ship stops at the ends, an enemy turns '
       'back there, and the camera looks at its middle', (tester) async {
-    final game = await playing(
-      tester,
-      firstLevel: levels.indexWhere((level) => level.tube == Tubes.ridge),
-    );
+    final game = await playing(tester, firstLevel: levelIndexOn(Tubes.ridge));
     final tube = game.view.tube;
     final player = game.shooter.player;
     expect(tube.isOpen, isTrue);
@@ -497,7 +514,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       final game = await playing(
         tester,
-        firstLevel: levels.indexWhere((level) => level.tube == tube),
+        firstLevel: levelIndexOn(tube),
       );
       expect(game.view.tube, tube);
       final player = game.shooter.player;
@@ -537,7 +554,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       final game = await playing(
         tester,
-        firstLevel: levels.indexWhere((level) => level.tube == tube),
+        firstLevel: levelIndexOn(tube),
       );
       expect(game.view.tube, tube);
       final player = game.shooter.player;
@@ -577,9 +594,12 @@ void main() {
 
   testWidgets('each round is on the next level, whose tube replaces the old '
       'one, with what was in its lanes', (tester) async {
-    final game = await playing(tester, firstLevel: 0);
-    expect(game.view.tube, same(levels[0].tube));
-    // The hexagon's last lane, lane 11, which the next level's Floor, with 8
+    final first = levelIndexOn(Tubes.wave);
+    final game = await playing(tester, firstLevel: first);
+    expect(game.view.tube, same(levels[first].tube));
+    final next = levels[first + 1];
+    expect(next.tube, Tubes.valley);
+    // The Wave's last lane, lane 11, which the next level's Valley, with 8
     // lanes, doesn't have.
     game.shooter.player.step = 11 * PlayerComponent.stepsPerLane + 8;
     game.shooter.clearSpawns();
@@ -588,9 +608,9 @@ void main() {
     await pumpUntil(tester, () => game.shooter.round == 2);
     game.shooter.player.stopFire();
     await pumpFrames(tester, 2);
-    expect(game.shooter.level, same(levels[1]));
-    expect(game.view.tube, same(levels[1].tube));
-    expect(game.shooter.player.lane, levels[1].tube.bottomLane);
+    expect(game.shooter.level, same(next));
+    expect(game.view.tube, same(next.tube));
+    expect(game.shooter.player.lane, next.tube.bottomLane);
     expect(game.shooter.spawns, hasLength(12));
     await tester.pumpWidget(const SizedBox());
   });
@@ -920,8 +940,7 @@ void main() {
 
   testWidgets("on an open tube, the stars lie round the viewport's centre, "
       "where the camera looks, not round the tube's axis", (tester) async {
-    final floor = levels.indexWhere((level) => level.tube == Tubes.floor);
-    final game = await playing(tester, firstLevel: floor);
+    final game = await playing(tester, firstLevel: levelIndexOn(Tubes.floor));
     await pumpFrames(tester, 2);
     final centre = game.camera.viewfinder.position;
     expect(centre.y, greaterThan(0));
