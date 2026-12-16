@@ -43,14 +43,20 @@ WidgetbookComponent gamesStories() {
         builder: (context) {
           // With Flame SVG, Flame's own components draw its paths.
           final renderer = rendererKnob(context, svgs: false);
+          final firstLevel = context.knobs.object.dropdown(
+            label: _levelLabel,
+            options: [for (var i = 0; i < levels.length; i++) i],
+            initialOption: 0,
+            labelBuilder: _levelName,
+          );
+          final glow = context.knobs.boolean(label: 'Glow');
+          final sound = context.knobs.boolean(
+            label: 'Sound',
+            initialValue: true,
+          );
           return TubeShooterStory(
             renderer: renderer,
-            firstLevel: context.knobs.object.dropdown(
-              label: _levelLabel,
-              options: [for (var i = 0; i < levels.length; i++) i],
-              initialOption: 0,
-              labelBuilder: _levelName,
-            ),
+            firstLevel: firstLevel,
             onLevel: (level) {
               if (context.mounted) {
                 WidgetbookState.of(context).updateQueryField(
@@ -62,8 +68,9 @@ WidgetbookComponent gamesStories() {
             },
             // Off: the game uses the default stars.
             // stars: starsKnob(context),
-            glow: context.knobs.boolean(label: 'Glow'),
-            sound: context.knobs.boolean(label: 'Sound', initialValue: true),
+            glow: glow,
+            sound: sound,
+            music: _musicKnob(context, shown: sound),
             zoom: zoomKnob(context),
             speed: speedKnob(context),
             // Off: the game uses the default flight speed.
@@ -103,6 +110,7 @@ WidgetbookComponent gamesStories() {
             // Off: the game uses the default stars.
             // stars: starsKnob(context),
             sound: sound,
+            music: _musicKnob(context, shown: sound),
             flightSpeed: flightSpeedKnob(context),
             zoom: zoomKnob(context),
             speed: speedKnob(context),
@@ -223,6 +231,13 @@ class const SvgShooterStory({
 /// The Level knob's label, which also names its field in the URL.
 const _levelLabel = 'Level';
 
+/// Returns the Music knob, which shows only while [shown] is true: the
+/// examples set it while the Sound knob is on.
+///
+/// While it's hidden, it keeps its value, which the examples ignore.
+bool _musicKnob(BuildContext context, {required bool shown}) =>
+    shown && context.knobs.boolean(label: 'Music', initialValue: true);
+
 /// Returns the Level knob's entry for the level at [index] in [levels]: the
 /// name of its tube, which no other level's tube has.
 String _levelName(int index) => levels[index].tube.name;
@@ -260,6 +275,9 @@ class const TubeShooterStory({
   /// Whether the game plays its sounds.
   final bool sound = true,
 
+  /// Whether the runs play the music, while [sound] is on.
+  final bool music = true,
+
   /// The camera's zoom.
   final double zoom = 1,
 
@@ -287,12 +305,13 @@ class _TubeShooterStoryState() extends State<TubeShooterStory> {
   late int _level = widget.firstLevel;
 
   /// The runs' music, which plays on across the renderers' games.
-  late final _music = GameMusic(TubeHost.musicPath)..sound = widget.sound;
+  late final _music = GameMusic(TubeHost.musicPath)
+    ..enabled = widget.sound && widget.music;
 
   @override
   void didUpdateWidget(TubeShooterStory oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _music.sound = widget.sound;
+    _music.enabled = widget.sound && widget.music;
     if (widget.firstLevel != _level) {
       _game++;
       _level = widget.firstLevel;
@@ -392,8 +411,8 @@ class const RevolutePinballStory({
 /// enemies, spikes and shots, where they were. The other knobs change the
 /// running game: a new [tube] takes over where the ship is, without a stop.
 ///
-/// While [sound] is on, the music loops, and a new renderer doesn't restart
-/// it.
+/// While [sound] and [music] are on, the music loops, and a new renderer
+/// doesn't restart it.
 class const TubeRunnerStory({
   required final SvgRenderer renderer,
 
@@ -410,6 +429,9 @@ class const TubeRunnerStory({
 
   /// Whether the game plays its sounds.
   final bool sound = true,
+
+  /// Whether the game plays the music, while [sound] is on.
+  final bool music = true,
 
   /// The camera's zoom.
   final double zoom = 1,
@@ -430,12 +452,13 @@ class const TubeRunnerStory({
 
 class _TubeRunnerStoryState() extends State<TubeRunnerStory> {
   /// The music, which plays on across the renderers' games.
-  late final _music = GameMusic(TubeHost.musicPath)..sound = widget.sound;
+  late final _music = GameMusic(TubeHost.musicPath)
+    ..enabled = widget.sound && widget.music;
 
   @override
   void didUpdateWidget(TubeRunnerStory oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _music.sound = widget.sound;
+    _music.enabled = widget.sound && widget.music;
   }
 
   @override

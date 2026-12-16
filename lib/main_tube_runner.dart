@@ -36,6 +36,7 @@ class const TubeRunnerApp({
         tube: settings.tube,
         onTube: (tube) => onChanged(settings.copyWith(tube: tube)),
         sound: settings.sound,
+        music: settings.music,
         flightSpeed: settings.flightSpeed,
         statusLines: 0,
       ),
@@ -52,6 +53,13 @@ class const TubeRunnerApp({
           value: settings.sound,
           onChanged: (sound) => onChanged(settings.copyWith(sound: sound)),
         ),
+        // Shown only while Sound is on, which it needs.
+        if (settings.sound)
+          ToggleSetting(
+            label: 'Music',
+            value: settings.music,
+            onChanged: (music) => onChanged(settings.copyWith(music: music)),
+          ),
         SliderSetting(
           label: 'Flight speed',
           value: settings.flightSpeed,
@@ -74,6 +82,9 @@ class TubeRunnerSettings({
   /// Whether the game plays its sounds.
   final bool sound = true,
 
+  /// Whether the game plays the music, while [sound] is on.
+  final bool music = true,
+
   /// How fast the ship flies at first: see [TubeHost.flightSpeed].
   final double flightSpeed = TubeHost.defaultFlightSpeed,
 }) {
@@ -81,10 +92,15 @@ class TubeRunnerSettings({
   final Tube tube = tube ?? Tubes.hexagon;
 
   /// Returns a copy of these settings with the given ones changed.
-  TubeRunnerSettings copyWith({Tube? tube, bool? sound, double? flightSpeed}) =>
-      TubeRunnerSettings(
-        tube: tube ?? this.tube,
-        sound: sound ?? this.sound,
-        flightSpeed: flightSpeed ?? this.flightSpeed,
-      );
+  TubeRunnerSettings copyWith({
+    Tube? tube,
+    bool? sound,
+    bool? music,
+    double? flightSpeed,
+  }) => TubeRunnerSettings(
+    tube: tube ?? this.tube,
+    sound: sound ?? this.sound,
+    music: music ?? this.music,
+    flightSpeed: flightSpeed ?? this.flightSpeed,
+  );
 }

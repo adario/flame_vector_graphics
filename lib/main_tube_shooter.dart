@@ -36,6 +36,7 @@ class const TubeShooterApp({
         onLevel: (level) => onChanged(settings.copyWith(level: level)),
         glow: settings.glow,
         sound: settings.sound,
+        music: settings.music,
         statusLines: 0,
       ),
       settingsBuilder: (renderer, settings, onChanged, screen) => [
@@ -56,6 +57,13 @@ class const TubeShooterApp({
           value: settings.sound,
           onChanged: (sound) => onChanged(settings.copyWith(sound: sound)),
         ),
+        // Shown only while Sound is on, which it needs.
+        if (settings.sound)
+          ToggleSetting(
+            label: 'Music',
+            value: settings.music,
+            onChanged: (music) => onChanged(settings.copyWith(music: music)),
+          ),
       ],
     );
   }
@@ -73,12 +81,20 @@ class const TubeShooterSettings({
 
   /// Whether the game plays its sounds.
   final bool sound = true,
+
+  /// Whether the game plays the music, while [sound] is on.
+  final bool music = true,
 }) {
   /// Returns a copy of these settings with the given ones changed.
-  TubeShooterSettings copyWith({int? level, bool? glow, bool? sound}) =>
-      TubeShooterSettings(
-        level: level ?? this.level,
-        glow: glow ?? this.glow,
-        sound: sound ?? this.sound,
-      );
+  TubeShooterSettings copyWith({
+    int? level,
+    bool? glow,
+    bool? sound,
+    bool? music,
+  }) => TubeShooterSettings(
+    level: level ?? this.level,
+    glow: glow ?? this.glow,
+    sound: sound ?? this.sound,
+    music: music ?? this.music,
+  );
 }

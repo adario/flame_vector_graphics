@@ -2,8 +2,8 @@ import 'package:flame_audio/bgm.dart';
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/foundation.dart';
 
-/// A game's background music, which loops at [level]'s volume while [sound]
-/// is on and [level] is above 0, and pauses otherwise.
+/// A game's background music, which loops at [level]'s volume while it's
+/// [enabled] and [level] is above 0, and pauses otherwise.
 ///
 /// Its player loads the first time the music plays. A paused music plays on
 /// from where it paused. It also pauses while the app is in the background.
@@ -26,13 +26,14 @@ class GameMusic(
   /// Whether the music has started playing, even if it's paused now.
   bool get hasStarted => _bgm != null;
 
-  /// Whether the music can play: the game's Sound knob.
-  bool get sound => _sound;
-  bool _sound = false;
+  /// Whether the music can play: while the game's Sound and Music knobs are
+  /// both on.
+  bool get enabled => _enabled;
+  bool _enabled = false;
 
-  set sound(bool value) {
-    if (value != _sound) {
-      _sound = value;
+  set enabled(bool value) {
+    if (value != _enabled) {
+      _enabled = value;
       _follow();
     }
   }
@@ -49,13 +50,13 @@ class GameMusic(
     }
   }
 
-  /// Plays, pauses or sets the volume of the player, as [sound] and [level]
+  /// Plays, pauses or sets the volume of the player, as [enabled] and [level]
   /// ask.
   void _follow() {
     if (_disposed) {
       return;
     }
-    if (!_sound || _level == 0) {
+    if (!_enabled || _level == 0) {
       if (_playing) {
         _playing = false;
         _guard(_bgm?.pause);
