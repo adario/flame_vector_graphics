@@ -1001,11 +1001,13 @@ class RunnerMode({
     ship.fadeOut();
     _kills = 0;
     // On a run, the enemies come again, unless the run's end already shows,
-    // a split splitter as the splitter, if any of its climbers is left.
+    // a split splitter as the splitter, if any of its climbers is left. As
+    // when play resumes off a run, [firstSeeders] seeders come first.
     if (run case final run?
         when run.playEnd - (run.tube.course?.ease ?? 0) > _farRing) {
       final splits = <Object>{};
       _queue.insertAll(0, [
+        for (var i = 0; i < firstSeeders; i++) EnemyKind.seeder,
         for (final enemy in _enemies)
           if (enemy case RunnerClimberComponent(:final split?)) ...[
             if (splits.add(split)) EnemyKind.splitter,

@@ -689,8 +689,14 @@ void main() {
       return next.isReady;
     }, frames: 1000);
     expect(next.lives, 1);
+    // The lost ship's first seeders come before the splitter, and the run's
+    // own first seeders haven't come, with spawning off.
     expect(again.snapshot.queue.where((kind) => kind != EnemyKind.climber), [
+      EnemyKind.seeder,
+      EnemyKind.seeder,
       EnemyKind.splitter,
+      EnemyKind.seeder,
+      EnemyKind.seeder,
     ]);
     await tester.pumpWidget(const SizedBox());
   });

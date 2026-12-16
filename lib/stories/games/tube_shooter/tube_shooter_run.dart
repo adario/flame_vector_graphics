@@ -204,6 +204,9 @@ class _Run(
 extension on ShooterMode {
   /// Makes the run that the round's drop flies on into, with its runner.
   ///
+  /// As in Tube Runner, [RunnerMode.firstSeeders] seeders come first, then
+  /// the round's enemies in the order they came.
+  ///
   /// The runner loads during the drop, or resumes [from] a runner's snapshot.
   void _makeRun({RunnerSnapshot? from}) {
     final run = _run = _Run(
@@ -211,7 +214,10 @@ extension on ShooterMode {
       level.color,
       levels[(_levelIndex + 1) % levels.length],
       flightSpeed: gameRef.flightSpeed,
-      sequence: [..._appeared],
+      sequence: [
+        for (var i = 0; i < RunnerMode.firstSeeders; i++) EnemyKind.seeder,
+        ..._appeared,
+      ],
       from: from,
     );
     add(run.runner..spawning = spawning);
