@@ -363,6 +363,11 @@ abstract class TubeHost({required super.status, math.Random? random})
   /// renderer does. Otherwise, [TubeGlow] draws the Glow knob's glow.
   bool get rendererGlows => false;
 
+  /// How many stars Tube Runner adds for each enemy whose destruction made
+  /// the ship faster, and the most stars it adds them up to: fewer with the
+  /// Canvas and Flame renderers, which draw them more slowly.
+  ({int step, int max}) get starsUp => (step: 15, max: 750);
+
   /// The Glow knob's value: whether the lines glow.
   ///
   /// If [rendererGlows], the lines glow with [lineGlow] and [tubeGlow], so a
@@ -867,6 +872,14 @@ mixin RasterizerTubeHost on TubeHost, ExampleRasterizer<ExampleWorld> {
   /// lines' glow with them.
   @override
   bool get rendererGlows => renderer == SvgRenderer.rasterizer;
+
+  /// More stars with the mesh and atlas renderers, which draw them faster.
+  @override
+  ({int step, int max}) get starsUp => switch (renderer) {
+    SvgRenderer.rasterizer ||
+    SvgRenderer.rasterizerAtlas => (step: 25, max: 1000),
+    _ => super.starsUp,
+  };
 
   @override
   void glowShape(PathComponent drawing, VectorRasterizerGlow? glow) {
