@@ -117,8 +117,13 @@ abstract class TubeShooterExample({
     startStatus();
   }
 
+  /// The shooter's music level, except that the music starts with the first
+  /// run itself, at full volume, rather than fading in during its drop.
   @override
-  double get musicLevel => shooter.musicLevel;
+  double get musicLevel =>
+      shooter.state == TubeState.drop && !(music?.hasStarted ?? false)
+      ? 0
+      : shooter.musicLevel;
 
   @override
   bool get canMove => shooter.canMove;
