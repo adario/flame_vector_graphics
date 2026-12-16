@@ -431,7 +431,7 @@ abstract class TubeHost({required super.status, math.Random? random})
   }
 
   /// The background music's asset path.
-  static const musicPath = 'assets/audio/Mackenzie.mp3';
+  static const musicPath = 'assets/audio/tube.mp3';
 
   /// The background music, which the story owns, so that it plays on across
   /// renderers: the game sets its level to [musicLevel] every frame.
