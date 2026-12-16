@@ -296,8 +296,7 @@ extension on ShooterMode {
   void _stepArrive() {
     final run = _run!;
     final way = run.rim - run.playEnd;
-    final time = 2 * way / run.arriveSpeed;
-    final progress = math.min(1.0, _stateTime / time);
+    final progress = _arriveProgress;
     run.flown = run.playEnd + way * progress * (2 - progress);
     player.depth = view.eyeShift = progress == 1 ? 0 : run.flown - run.rim;
     _look = Offset.lerp(
@@ -311,6 +310,14 @@ extension on ShooterMode {
       _purgeReadyText.removeFromParent();
       _waitForPlayer();
     }
+  }
+
+  /// How far the arrival has come, from 0 at the run's play end to 1 on the
+  /// next round's rim.
+  double get _arriveProgress {
+    final run = _run!;
+    final time = 2 * (run.rim - run.playEnd) / run.arriveSpeed;
+    return math.min(1.0, _stateTime / time);
   }
 
   /// Ends the run, if any, and removes its drawings.

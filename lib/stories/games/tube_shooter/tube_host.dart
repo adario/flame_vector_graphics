@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame_vector_graphics/commons/example_game.dart';
+import 'package:flame_vector_graphics/commons/game_music.dart';
 import 'package:flame_vector_graphics/commons/game_sounds.dart';
 import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_graphics/commons/vector_text_component.dart';
@@ -429,6 +430,16 @@ abstract class TubeHost({required super.status, math.Random? random})
     }
   }
 
+  /// The background music's asset path.
+  static const musicPath = 'assets/audio/Mackenzie.mp3';
+
+  /// The background music, which the story owns, so that it plays on across
+  /// renderers: the game sets its level to [musicLevel] every frame.
+  GameMusic? music;
+
+  /// How loud the [music] plays, from 0 (paused) to 1: full by default.
+  double get musicLevel => 1;
+
   /// Plays [sound], if the Sound knob is on and the sounds are loaded.
   void play(Sound sound) {
     if (_sound) {
@@ -565,6 +576,7 @@ abstract class TubeHost({required super.status, math.Random? random})
     fitView();
     _morph(dt * world.timeScale);
     advance(dt * world.timeScale);
+    music?.level = musicLevel;
     super.update(dt);
     afterUpdate(dt);
     tubeText.text = view.tube.name.toUpperCase();

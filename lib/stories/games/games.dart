@@ -1,5 +1,6 @@
 import 'package:flame_vector_graphics/commons/commons.dart';
 import 'package:flame_vector_graphics/commons/example_use_case.dart';
+import 'package:flame_vector_graphics/commons/game_music.dart';
 import 'package:flame_vector_graphics/commons/game_story.dart';
 import 'package:flame_vector_graphics/commons/material.dart';
 import 'package:flame_vector_graphics/commons/renderer_knob.dart';
@@ -285,13 +286,23 @@ class _TubeShooterStoryState() extends State<TubeShooterStory> {
   /// The round's level, as the game last reported it.
   late int _level = widget.firstLevel;
 
+  /// The runs' music, which plays on across the renderers' games.
+  late final _music = GameMusic(TubeHost.musicPath)..sound = widget.sound;
+
   @override
   void didUpdateWidget(TubeShooterStory oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _music.sound = widget.sound;
     if (widget.firstLevel != _level) {
       _game++;
       _level = widget.firstLevel;
     }
+  }
+
+  @override
+  void dispose() {
+    _music.dispose();
+    super.dispose();
   }
 
   void _onLevel(int level) {
@@ -317,6 +328,7 @@ class _TubeShooterStoryState() extends State<TubeShooterStory> {
             ..glow = widget.glow
             ..runs = widget.runs
             ..sound = widget.sound
+            ..music = _music
             ..flightSpeed = widget.flightSpeed
             ..onLevel = _onLevel,
       snapshot: (game) => game.snapshot,
@@ -379,6 +391,9 @@ class const RevolutePinballStory({
 /// A new renderer creates a new game that continues with the same ship,
 /// enemies, spikes and shots, where they were. The other knobs change the
 /// running game: a new [tube] takes over where the ship is, without a stop.
+///
+/// While [sound] is on, the music loops, and a new renderer doesn't restart
+/// it.
 class const TubeRunnerStory({
   required final SvgRenderer renderer,
 
@@ -408,27 +423,53 @@ class const TubeRunnerStory({
   /// How many lines tall the status bar is.
   final int statusLines = 2,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
+  @override
+  State<TubeRunnerStory> createState() => _TubeRunnerStoryState();
+}
+
+class _TubeRunnerStoryState() extends State<TubeRunnerStory> {
+  /// The music, which plays on across the renderers' games.
+  late final _music = GameMusic(TubeHost.musicPath)..sound = widget.sound;
+
+  @override
+  void didUpdateWidget(TubeRunnerStory oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _music.sound = widget.sound;
+  }
+
+  @override
+  void dispose() {
+    _music.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return GameStory<TubeRunnerExample, TubeRunnerSnapshot>(
-      renderer: renderer,
+      renderer: widget.renderer,
       create: (status, from) =>
-          TubeRunnerExample.of(renderer, status, tube: tube, from: from)
-            ..starCount = stars
-            ..sound = sound
-            ..flightSpeed = flightSpeed
-            ..onTube = onTube,
+          TubeRunnerExample.of(
+              widget.renderer,
+              status,
+              tube: widget.tube,
+              from: from,
+            )
+            ..starCount = widget.stars
+            ..sound = widget.sound
+            ..music = _music
+            ..flightSpeed = widget.flightSpeed
+            ..onTube = widget.onTube,
       snapshot: (game) => game.snapshot,
       update: (game) => game
-        ..tube = tube ?? Tubes.hexagon
-        ..onTube = onTube
-        ..starCount = stars
-        ..sound = sound
-        ..flightSpeed = flightSpeed,
-      zoom: zoom,
-      speed: speed,
-      statusLines: statusLines,
+        ..tube = widget.tube ?? Tubes.hexagon
+        ..onTube = widget.onTube
+        ..starCount = widget.stars
+        ..sound = widget.sound
+        ..flightSpeed = widget.flightSpeed,
+      zoom: widget.zoom,
+      speed: widget.speed,
+      statusLines: widget.statusLines,
     );
   }
 }
