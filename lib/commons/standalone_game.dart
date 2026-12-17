@@ -1,6 +1,8 @@
 import 'package:flame_vector_graphics/commons/material.dart';
 import 'package:flame_vector_graphics/commons/settings_panel.dart';
 import 'package:flame_vector_graphics/commons/svg_renderers.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 /// An app that runs a game's story on its own, outside the Widgetbook.
 ///
@@ -71,6 +73,19 @@ class _StandaloneGameState<S extends Object>()
   SvgRenderer? _pickedRenderer;
   S? _picked;
 
+  @override
+  void initState() {
+    super.initState();
+    // On a phone or tablet the game takes the whole screen: the status bar
+    // and the navigation bar or home indicator hide, and a swipe from the
+    // screen's edge shows them for a while.
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    }
+  }
+
   /// Closes the panel, and continues with its renderer and settings.
   void _close() {
     setState(() {
@@ -113,28 +128,37 @@ class _StandaloneGameState<S extends Object>()
       title: widget.title,
       debugShowCheckedModeBanner: false,
       darkTheme: ThemeData.dark(),
+      // The game fills the whole screen, under the notch and the home
+      // indicator too; only the settings gear keeps out of them.
       home: Scaffold(
-        body: SafeArea(
-          child: Builder(
-            builder: (context) => Stack(
-              children: [
-                Positioned.fill(
-                  child: TickerMode(
-                    enabled: !_open,
-                    child: widget.builder(
-                      _renderer,
-                      _settings,
-                      (value) => setState(() => _settings = value),
-                    ),
+        backgroundColor: Colors.black,
+        body: Builder(
+          builder: (context) => Stack(
+            children: [
+              Positioned.fill(
+                child: TickerMode(
+                  enabled: !_open,
+                  child: widget.builder(
+                    _renderer,
+                    _settings,
+                    (value) => setState(() => _settings = value),
                   ),
                 ),
-                SettingsOverlay(
-                  settings: _rows(context),
-                  onOpen: () => setState(() => _open = true),
-                  onClose: _close,
+              ),
+              Positioned.fill(
+                child: SafeArea(
+                  child: Stack(
+                    children: [
+                      SettingsOverlay(
+                        settings: _rows(context),
+                        onOpen: () => setState(() => _open = true),
+                        onClose: _close,
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
