@@ -507,7 +507,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  for (final tube in [Tubes.floor, Tubes.ridge, Tubes.horseshoe]) {
+  for (final tube in [Tubes.horseshoe]) {
     testWidgets('on a phone, on the ${tube.name}, the ship stops at an end '
         'while the finger goes on round, and comes back as soon as it turns '
         'back', (tester) async {
@@ -547,10 +547,20 @@ void main() {
     });
   }
 
-  for (final tube in [Tubes.floor, Tubes.ridge]) {
-    testWidgets('on a phone, on the ${tube.name}, a finger moves the ship a '
-        'lane for each ${TubeHost.circleLaneTurn * 180 / math.pi} degrees '
-        'it sweeps, slower than itself', (tester) async {
+  test('only the open tubes that run left to right run across', () {
+    expect(
+      [
+        for (final tube in Tubes.all)
+          if (tube.runsAcross) tube.name,
+      ],
+      ['Floor', 'Ridge', 'Wave', 'Valley'],
+    );
+  });
+
+  for (final tube in [Tubes.floor, Tubes.ridge, Tubes.wave, Tubes.valley]) {
+    testWidgets('on a phone, on the ${tube.name}, the ship follows a finger '
+        'across, catching up with it from where it was, and stops at an end '
+        'while the finger goes on', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       final game = await playing(
         tester,
@@ -558,34 +568,45 @@ void main() {
       );
       expect(game.view.tube, tube);
       final player = game.shooter.player;
-      final centre = nearEndCentreOf(tester, game);
-      final from = math.atan2(player.position.y, player.position.x);
-      Offset at(double degrees) =>
-          centre + Offset.fromDirection(from - degrees * math.pi / 180, 150);
-      final finger = await tester.startGesture(at(0));
+      final topLeft = tester.getTopLeft(
+        find.byType(GameWidget<TubeShooterExample>),
+      );
+      double shipX() =>
+          topLeft.dx + game.camera.localToGlobal(player.position).x;
+      final laneWidth =
+          (game.camera.localToGlobal(
+                    Vector2(tube.laneWidth * game.view.rimScale, 0),
+                  ) -
+                  game.camera.localToGlobal(Vector2.zero()))
+              .x;
+      // A finger put down 100 pixels left of the ship doesn't make it jump.
+      final step = player.step;
+      final y = topLeft.dy + game.camera.localToGlobal(player.position).y;
+      var x = shipX() - 100;
+      final finger = await tester.startGesture(Offset(x, y));
       await tester.pump();
-      Future<void> sweep(double from, double to) async {
-        for (var degrees = from + 3; degrees <= to; degrees += 3) {
-          await finger.moveTo(at(degrees));
-          await tester.pump();
+      expect(player.step, step);
+      // Moving right, the ship catches up and then stays under the finger.
+      for (var move = 0; move < 60; move++) {
+        x += 5;
+        await finger.moveTo(Offset(x, y));
+        await tester.pump();
+        if (move >= 50) {
+          expect(shipX(), closeTo(x, laneWidth / 2));
         }
       }
-
-      // Once the ship has caught up with the finger, 45 degrees more.
-      await sweep(0, 30);
-      final step = player.step;
-      await sweep(30, 75);
-      expect(
-        (player.step - step).abs(),
-        closeTo(
-          45 *
-              math.pi /
-              180 /
-              TubeHost.circleLaneTurn *
-              PlayerComponent.stepsPerLane,
-          1,
-        ),
-      );
+      // Past the right end, the ship stops there, and leaves it as soon as
+      // the finger turns back.
+      for (var move = 0; move < 60; move++) {
+        x += 10;
+        await finger.moveTo(Offset(x, y));
+        await tester.pump();
+      }
+      final last = tube.laneCount * PlayerComponent.stepsPerLane - 1;
+      expect(player.step, last);
+      await finger.moveTo(Offset(x - laneWidth, y));
+      await tester.pump();
+      expect(player.step, lessThan(last));
       await finger.up();
       await tester.pumpWidget(const SizedBox());
       debugDefaultTargetPlatformOverride = null;

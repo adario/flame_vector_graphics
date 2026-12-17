@@ -62,21 +62,18 @@ abstract class TubeHost({required super.status, math.Random? random})
   static const circleHole = 0.3;
 
   /// How fast the gap between a finger that [circles] and the ship closes,
-  /// as a fraction of the angle that the finger sweeps.
+  /// as a fraction of the angle that the finger sweeps, or of the distance
+  /// that it moves across a tube that [Tube.runsAcross].
   ///
   /// Until the ship is under the finger, it moves at between half and one
   /// and a half times the finger's speed.
   static const circleCatchUp = 0.5;
 
-  /// The least angle that a finger that [circles] sweeps to move the ship one
-  /// lane on an open tube, the same as on a closed tube of 16 lanes.
-  ///
-  /// An open tube whose lanes span less, such as the Floor, spreads them out
-  /// evenly over a wider angle, so the ship moves slower than the finger.
-  static const circleLaneTurn = 2 * math.pi / 16;
-
   /// Whether a finger moves the ship by circling round the centre of the
   /// tube's near end instead of dragging sideways, as on Android and iOS.
+  ///
+  /// On a tube that [Tube.runsAcross], such as the Floor, the ship follows
+  /// the finger across instead.
   static bool get circles => switch (defaultTargetPlatform) {
     TargetPlatform.android || TargetPlatform.iOS => true,
     _ => false,
@@ -285,13 +282,19 @@ abstract class TubeHost({required super.status, math.Random? random})
   /// A finger that hasn't steered yet has no entry.
   final _circlings = <int, ({double angle, double gap})>{};
 
+  /// For each finger that [circles] across a tube that [Tube.runsAcross],
+  /// its last x, in tube units, and the gap from the finger to the ship
+  /// across, which closes as the finger moves.
+  ///
+  /// A finger that hasn't steered yet has no entry.
+  final _slides = <int, ({double x, double gap})>{};
+
   /// The angle of each of the ship's steps round the centre of
   /// [_anglesTube]'s near end, where a finger points to move the ship to that
   /// step.
   ///
-  /// On an open tube, the angles are unwound from the first step and spread
-  /// out evenly to at least [circleLaneTurn] a lane. [_nearEnd] is the near
-  /// end's size: the distance of its farthest corner.
+  /// On an open tube, the angles are unwound from the first step. [_nearEnd]
+  /// is the near end's size: the distance of its farthest corner.
   List<double> _stepAngles = const [];
   double _nearEnd = 0;
   Tube? _anglesTube;
@@ -633,7 +636,7 @@ abstract class TubeHost({required super.status, math.Random? random})
     }
     _drags[event.pointerId] = (start: _clock, distance: 0);
     if (circles) {
-      _circle(event.pointerId, event.canvasPosition);
+      _steer(event.pointerId, event.canvasPosition);
     }
     super.onDragStart(event);
   }
@@ -648,7 +651,7 @@ abstract class TubeHost({required super.status, math.Random? random})
     final delta = event.canvasDelta;
     if (circles) {
       // Where the finger is now.
-      _circle(event.pointerId, event.canvasEndPosition);
+      _steer(event.pointerId, event.canvasEndPosition);
     } else if (_inputMoves) {
       moveShipBy(delta.x / dragPerLane);
     }
@@ -662,15 +665,64 @@ abstract class TubeHost({required super.status, math.Random? random})
     super.onDragUpdate(event);
   }
 
+  /// Moves the ship with finger [pointer], at [position] in the canvas:
+  /// across a tube that [Tube.runsAcross], round any other.
+  void _steer(int pointer, Vector2 position) {
+    if (view.tube.runsAcross) {
+      _slide(pointer, position);
+    } else {
+      _circle(pointer, position);
+    }
+  }
+
+  /// Moves the ship toward the step under finger [pointer], at [position] in
+  /// the canvas, across a tube that [Tube.runsAcross].
+  ///
+  /// As round the other tubes, the ship starts from where it is, and the gap
+  /// closes by [circleCatchUp] of each distance that the finger moves across,
+  /// so that the ship doesn't jump. The ship stops at the ends while the
+  /// finger can slip past them, and the finger moves the ship back as soon as
+  /// it turns back.
+  void _slide(int pointer, Vector2 position) {
+    final tube = view.tube;
+    final x = camera.globalToLocal(position).x / view.rimScale;
+    final steps = _stepsOn(tube);
+    double xOf(int step) => _pointOn(tube, step).dx;
+    final slide = _slides[pointer];
+    if (slide == null || !_inputMoves) {
+      _slides[pointer] = (x: x, gap: xOf(shipStep.clamp(0, steps - 1)) - x);
+      return;
+    }
+    var gap =
+        slide.gap.sign *
+        math.max(0.0, slide.gap.abs() - circleCatchUp * (x - slide.x).abs());
+    var target = x + gap;
+    final stop = target.clamp(xOf(0), xOf(steps - 1));
+    gap += stop - target;
+    target = stop;
+    _slides[pointer] = (x: x, gap: gap);
+    var nearest = 0;
+    var least = double.infinity;
+    for (var step = 0; step < steps; step++) {
+      final off = (xOf(step) - target).abs();
+      if (off < least) {
+        nearest = step;
+        least = off;
+      }
+    }
+    final by = nearest - shipStep;
+    if (by != 0) {
+      moveShipBy(by / PlayerComponent.stepsPerLane);
+    }
+  }
+
   /// Moves the ship toward the step at the angle of finger [pointer], at
   /// [position] in the canvas, round the centre of the tube's near end.
   ///
   /// The ship starts from where it is, and the gap closes by [circleCatchUp]
   /// of each angle that the finger sweeps, so that the ship doesn't jump. On
   /// an open tube, the ship stops at the ends while the finger can slip past
-  /// them, and the finger moves the ship back as soon as it turns back. Where
-  /// an open tube's lanes span less than [circleLaneTurn], the ship isn't
-  /// under the finger, but moves with it.
+  /// them, and the finger moves the ship back as soon as it turns back.
   void _circle(int pointer, Vector2 position) {
     final at = camera.globalToLocal(position);
     final tube = view.tube;
@@ -685,19 +737,6 @@ abstract class TubeHost({required super.status, math.Random? random})
           _stepAngles[step] =
               _stepAngles[step - 1] +
               _turnOf(_stepAngles[step] - _stepAngles[step - 1]);
-        }
-        final first = _stepAngles.first;
-        final last = _stepAngles.last;
-        final middle = (first + last) / 2;
-        final steps = _stepAngles.length;
-        final stepTurn =
-            (last - first).sign *
-            math.max(
-              (last - first).abs() / (steps - 1),
-              circleLaneTurn / PlayerComponent.stepsPerLane,
-            );
-        for (var step = 0; step < steps; step++) {
-          _stepAngles[step] = middle + (step - (steps - 1) / 2) * stepTurn;
         }
       }
       _nearEnd = tube.points.map((point) => point.distance).reduce(math.max);
@@ -773,6 +812,7 @@ abstract class TubeHost({required super.status, math.Random? random})
   @override
   void onDragEnd(DragEndEvent event) {
     _circlings.remove(event.pointerId);
+    _slides.remove(event.pointerId);
     _firePointers.remove(event.pointerId);
     onFiringChanged();
     final drag = _drags.remove(event.pointerId);
@@ -789,6 +829,7 @@ abstract class TubeHost({required super.status, math.Random? random})
   @override
   void onDragCancel(DragCancelEvent event) {
     _circlings.remove(event.pointerId);
+    _slides.remove(event.pointerId);
     _firePointers.remove(event.pointerId);
     onFiringChanged();
     _drags.remove(event.pointerId);

@@ -321,6 +321,16 @@ class Tube(
   /// How many lanes it has.
   late final int laneCount = isOpen ? points.length - 1 : points.length;
 
+  /// Whether it's open and runs across from left to right, each point right
+  /// of the one before, such as the Floor but not the Horseshoe.
+  ///
+  /// A finger on a phone moves the ship across it, instead of round it.
+  late final bool runsAcross =
+      isOpen &&
+      Iterable<int>.generate(
+        points.length - 1,
+      ).every((i) => points[i + 1].dx > points[i].dx);
+
   /// The lanes' middles, at the rim.
   late final List<Offset> middles = [
     for (var i = 0; i < laneCount; i++) (points[i] + points[pointAfter(i)]) / 2,
