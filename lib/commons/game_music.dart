@@ -23,9 +23,6 @@ class GameMusic(
 
   bool _disposed = false;
 
-  /// Whether the music has started playing, even if it's paused now.
-  bool get hasStarted => _bgm != null;
-
   /// Whether the music can play: while the game's Sound and Music knobs are
   /// both on.
   bool get enabled => _enabled;
