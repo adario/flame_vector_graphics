@@ -178,11 +178,11 @@ class ShooterMode({
   /// What plays the run's rules, if there's a run.
   RunnerMode? get runner => _run?.runner;
 
-  /// How loud the music plays, from 0 to 1: it starts with the drop sound of
-  /// a drop into a run, plays during the run, and fades out as the ship
+  /// How loud the music plays, from 0 to 1: it fades in from the drop sound
+  /// of a drop into a run, plays during the run, and fades out as the ship
   /// arrives on the next round's rim. The rounds have none.
   double get musicLevel => switch (_state) {
-    TubeState.drop when _run != null => 1,
+    TubeState.drop when _run != null => math.min(1.0, _stateTime / dropTime),
     TubeState.run => 1,
     TubeState.arrive when _run != null => 1 - _arriveProgress,
     _ => 0,
