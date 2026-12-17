@@ -1,7 +1,7 @@
 name: flame_vector_graphics
 description: "flame_vector_rasterizer's example: its SVGs against flame_svg's, in Flame and Forge2D games, in a Widgetbook."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.0+2
 
 environment:
   sdk: ^3.13.7
@@ -10,11 +10,11 @@ environment:
 # through the dependency overrides below. vector_rasterizer comes from pub.dev,
 # through flame_vector_rasterizer.
 dependencies:
-  flame: ^2.0.0-dev.1
-  flame_audio: ^2.13.0-dev.1
-  flame_forge2d: ^0.21.0-dev.1
-  flame_svg: ^3.0.0-dev.1
-  flame_vector_rasterizer: ^0.1.0
+  flame: ^2.0.0-dev.2
+  flame_audio: ^2.13.0-dev.2
+  flame_forge2d: ^0.21.0-dev.2
+  flame_svg: ^3.0.0-dev.2
+  flame_vector_rasterizer: ^0.1.1
   flutter:
     sdk: flutter
   url_launcher: ^6.3.3
@@ -22,7 +22,7 @@ dependencies:
   widgetbook: ^3.25.0
 
 dev_dependencies:
-  flame_lint: ^1.5.0-dev.1
+  flame_lint: ^1.5.0-dev.2
   # For integration tests on web, with flutter drive: see
   # tool/device_tests.py in the archived adario/rasterizer_flutter.
   flutter_driver:
@@ -41,7 +41,7 @@ flutter:
   shaders:
     - shaders/glow.frag
 
-# Flame's main, which flame_vector_rasterizer asks for as flame ^2.0.0-dev.1.
+# Flame's main, which flame_vector_rasterizer asks for as flame ^2.0.0-dev.2.
 # Remove these once flame 2.0, flame_lint 1.5, flame_audio 2.13,
 # flame_forge2d 0.21 and flame_svg 3.0 are on pub.dev.
 dependency_overrides:
