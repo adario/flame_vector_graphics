@@ -205,10 +205,13 @@ extension on ShooterMode {
   /// Makes the run that the round's drop flies on into, with its runner.
   ///
   /// As in Tube Runner, [RunnerMode.firstSeeders] seeders come first, then
-  /// the round's enemies in the order they came.
+  /// the round's enemies in the order they came. In a tube of
+  /// [RunnerMode.pairLanes] or more, where they come in pairs, each of them
+  /// comes twice.
   ///
   /// The runner loads during the drop, or resumes [from] a runner's snapshot.
   void _makeRun({RunnerSnapshot? from}) {
+    final pairs = view.tube.laneCount >= RunnerMode.pairLanes;
     final run = _run = _Run(
       view.tube,
       level.color,
@@ -216,7 +219,7 @@ extension on ShooterMode {
       flightSpeed: gameRef.flightSpeed,
       sequence: [
         for (var i = 0; i < RunnerMode.firstSeeders; i++) EnemyKind.seeder,
-        ..._appeared,
+        for (final kind in _appeared) ...[kind, if (pairs) kind],
       ],
       from: from,
     );

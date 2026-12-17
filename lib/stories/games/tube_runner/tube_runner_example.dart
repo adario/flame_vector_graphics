@@ -146,7 +146,9 @@ abstract class TubeRunnerExample({
     more often, so that they stay as far apart along the tube. After each READY,
     the first two enemies are seeders. After them, each enemy's kind is picked
     at random among the five, never the same kind twice in a row, except for
-    seeders. Each enemy comes on a lane picked at random. For 2 seconds, its
+    seeders. Each enemy comes on a lane picked at random. In tubes of 16 lanes
+    or more, the enemies after the first two come in pairs of the same kind,
+    the second on the lane across the tube. For 2 seconds, an enemy's
     lane flashes in the enemy's colour and fades back; in the ship's lane, the
     enemy's colour adds to the ship's. The lane, a seeder's spike and the enemy
     glow as they flash: the mesh renderer draws the glow with

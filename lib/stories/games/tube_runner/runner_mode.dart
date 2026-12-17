@@ -167,6 +167,10 @@ class RunnerMode({
   /// How many of the first enemies are seeders.
   static const firstSeeders = 2;
 
+  /// The fewest lanes of a tube in which the enemies come in pairs: see
+  /// [_updateEnemies].
+  static const pairLanes = 16;
+
   /// When the first enemy comes, in seconds of the game.
   static const firstEnemy = 2.0;
 
@@ -396,8 +400,8 @@ class RunnerMode({
   /// How long until the next enemy comes, in seconds of the game.
   double _untilEnemy = firstEnemy;
 
-  /// How many enemies came since play began or resumed, and the kind of the
-  /// last one.
+  /// How many enemies came since play began or resumed, a pair counting as
+  /// one, and the kind of the last one.
   int _spawned = 0;
   EnemyKind? _lastKind;
 
@@ -413,7 +417,8 @@ class RunnerMode({
   /// On a run, the enemies still to come, in order.
   late final _queue = <EnemyKind>[...?run?.sequence];
 
-  /// On a run, how many enemies are left to come when its end is set, and
+  /// On a run, how many enemies are left to come when its end is set, a pair
+  /// counting as one, and
   /// how far past the last one's ring the end goes.
   ///
   /// The margin covers the drift in the spacing of the spawns as the ship
@@ -1237,6 +1242,10 @@ class RunnerMode({
   /// among the [enemyKinds], or on a [run], it is the next in the run's
   /// sequence. On a run, none comes from past where its play ends.
   ///
+  /// In a tube of [pairLanes] or more, after the [firstSeeders], the enemies
+  /// come in pairs of the same kind, the second in the [_oppositeLane]. On a
+  /// run, the second is the next in the sequence, if it's of the same kind.
+  ///
   /// The enemies and the climbers' shots climb, and the splitters split when
   /// they get within [RunnerSplitterComponent.splitAhead] of the ship.
   void _updateEnemies(double dt) {
@@ -1250,7 +1259,14 @@ class RunnerMode({
       final run = this.run;
       if (run != null) {
         if (spawning && _farRing <= run.playEnd && _queue.isNotEmpty) {
-          addEnemy(_queue.removeAt(0), _spawnLane());
+          final pairs = _pairsAfter(_spawned);
+          _spawned++;
+          final kind = _queue.removeAt(0);
+          final lane = _spawnLane();
+          addEnemy(kind, lane);
+          if (pairs && _queue.firstOrNull == kind) {
+            addEnemy(_queue.removeAt(0), _oppositeLane(lane));
+          }
         }
       } else if (spawning && _farRing <= (_lapEnd?.exit ?? double.infinity)) {
         // The first ones are seeders. After them, each enemy is of another
@@ -1266,19 +1282,26 @@ class RunnerMode({
         // [random], and shift the random sequence for all that comes after.
         final kind =
             picks[picks.length == 1 ? 0 : random.nextInt(picks.length)];
+        final pairs = _pairsAfter(_spawned);
         _spawned++;
         _lastKind = kind;
-        addEnemy(kind, _spawnLane());
+        final lane = _spawnLane();
+        addEnemy(kind, lane);
+        if (pairs) {
+          addEnemy(kind, _oppositeLane(lane));
+        }
       }
     }
     // Sets the run's end when the last enemies' rings are near enough to
     // tell. The end goes past those rings, and past where the run's bends
     // still show.
-    if (run case final run?
-        when run.playEnd == double.infinity && _queue.length <= endSpawns) {
-      final spacing = firstEnemyPeriod * flightSpeed;
-      final ease = run.tube.course?.ease ?? 0;
-      _endRunAt(_farRing + math.max(spacing * _queue.length + endMargin, ease));
+    if (run case final run? when run.playEnd == double.infinity) {
+      final spawns = _queuedSpawns;
+      if (spawns <= endSpawns) {
+        final spacing = firstEnemyPeriod * flightSpeed;
+        final ease = run.tube.course?.ease ?? 0;
+        _endRunAt(_farRing + math.max(spacing * spawns + endMargin, ease));
+      }
     }
     for (final enemy in _enemies) {
       enemy.climb(dt);
@@ -1323,6 +1346,38 @@ class RunnerMode({
     _enemies.insertAll(index, climbers);
     addAll(climbers);
     _tubeFlown = double.nan;
+  }
+
+  /// Whether the enemies come in pairs once [spawned] spawns came since play
+  /// began or resumed: in a tube of [pairLanes] or more, after the
+  /// [firstSeeders].
+  bool _pairsAfter(int spawned) =>
+      tube.laneCount >= pairLanes && spawned >= firstSeeders;
+
+  /// How many spawns the run's queued enemies take to come: one for each
+  /// enemy, or for each pair of the same kind where they come in pairs.
+  int get _queuedSpawns {
+    var spawns = 0;
+    for (var i = 0; i < _queue.length; i++) {
+      if (_pairsAfter(_spawned + spawns) &&
+          i + 1 < _queue.length &&
+          _queue[i + 1] == _queue[i]) {
+        i++;
+      }
+      spawns++;
+    }
+    return spawns;
+  }
+
+  /// The lane across the tube from [lane], for the second enemy of a pair:
+  /// half the lanes away, or on an open tube, the end lane farther from
+  /// [lane].
+  int _oppositeLane(int lane) {
+    final count = tube.laneCount;
+    if (!tube.isOpen) {
+      return (lane + count ~/ 2) % count;
+    }
+    return lane < count / 2 ? count - 1 : 0;
   }
 
   /// The lane for the next enemy to come in: the ship's lane when the ship
