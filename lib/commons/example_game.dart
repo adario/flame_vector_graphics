@@ -55,6 +55,15 @@ mixin StoryGame<W extends World> on FlameGame<W> {
   /// stopped it.
   bool _timed = false;
   FpsTextComponent? _fps;
+  double _hudTop = 0;
+
+  /// How far the FPS moves down from its place, such as past the safe area's
+  /// top inset, where the standalone games' settings gear sits.
+  double get hudTop => _hudTop;
+  set hudTop(double value) {
+    _hudTop = value;
+    _fps?.position.y = hudMargin + value;
+  }
 
   /// The status that the bar under the game shows.
   ValueNotifier<String> get status;
@@ -88,7 +97,7 @@ mixin StoryGame<W extends World> on FlameGame<W> {
       _fps = FpsTextComponent(
         decimalPlaces: 1,
         windowSize: 30,
-        position: Vector2.all(hudMargin),
+        position: Vector2(hudMargin, hudMargin + _hudTop),
         textRenderer: hudTextRenderer,
       ),
     );

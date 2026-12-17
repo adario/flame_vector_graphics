@@ -62,7 +62,8 @@ class _GameStoryState<G extends StoryGame, S extends Object>()
   G _create() => widget.create(_status, _from)
     ..camera.viewfinder.zoom = widget.zoom
     ..speed = widget.speed
-    ..isPaused = !TickerMode.valuesOf(context).enabled;
+    ..isPaused = !TickerMode.valuesOf(context).enabled
+    ..hudTop = MediaQuery.paddingOf(context).top;
 
   @override
   void didChangeDependencies() {
@@ -71,6 +72,7 @@ class _GameStoryState<G extends StoryGame, S extends Object>()
     if (_game.isPaused != paused) {
       _game.isPaused = paused;
     }
+    _game.hudTop = MediaQuery.paddingOf(context).top;
   }
 
   @override
