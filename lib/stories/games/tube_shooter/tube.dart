@@ -161,6 +161,39 @@ class Tube(
           Offset.fromDirection(start - sweep * i / lanes),
       ], isOpen: true);
 
+  /// Creates an open arc like [Tube.arc]'s, round from angle [start]
+  /// through [sweep], that can [morph] into a U and back.
+  ///
+  /// The U has the arc's [lanes], each as wide: [bendLanes] of them round
+  /// a half circle whose bottom is 1 below the axis, as the arc's is, and
+  /// the rest in its two straight sides, half on each.
+  factory Tube.horseshoe(
+    String name,
+    double start,
+    double sweep,
+    int lanes,
+    int bendLanes,
+  ) {
+    final arc = Tube.arc(name, start, sweep, lanes).points;
+    final width = sweep / lanes;
+    final radius = bendLanes * width / math.pi;
+    final side = (lanes - bendLanes) ~/ 2;
+    final bendMiddle = Offset(0, 1 - radius);
+    final u = [
+      for (var i = side; i > 0; i--) bendMiddle + Offset(-radius, -i * width),
+      for (var j = 0; j <= bendLanes; j++)
+        bendMiddle +
+            Offset.fromDirection(math.pi - math.pi * j / bendLanes, radius),
+      for (var i = 1; i <= side; i++) bendMiddle + Offset(radius, -i * width),
+    ];
+    return Tube(
+      name,
+      List.of(arc),
+      isOpen: true,
+      keyframes: (key) => key.isEven ? arc : u,
+    );
+  }
+
   /// Creates an open outline through [corners], with [lanes] lanes between each
   /// two.
   factory Tube.polyline(String name, List<Offset> corners, int lanes) =>
@@ -514,11 +547,15 @@ abstract final class Tubes() {
   ], 8);
   static final diamond = Tube.polygon('Diamond', 4, 4, math.pi / 2);
   static final star = Tube.star('Star', 5, 0.5, 2, math.pi / 2);
-  static final horseshoe = Tube.arc(
+
+  /// The arc open at the top, that morphs into a U, with half its lanes
+  /// round the U's bend, then back.
+  static final horseshoe = Tube.horseshoe(
     'Horseshoe',
     5 * math.pi / 4,
     3 * math.pi / 2,
     12,
+    6,
   );
   static final cog = Tube.star('Cog', 9, 0.8, 1, math.pi / 2);
   static final gear = Tube.gear('Gear', 6, 8 * math.pi / 180, math.pi / 2);
