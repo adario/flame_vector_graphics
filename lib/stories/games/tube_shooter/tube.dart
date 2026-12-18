@@ -167,6 +167,9 @@ class Tube(
   /// The U has the arc's [lanes], each as wide: [bendLanes] of them round
   /// a half circle whose bottom is 1 below the axis, as the arc's is, and
   /// the rest in its two straight sides, half on each.
+  ///
+  /// Its keyframes go from the arc to the U and back, each way through the
+  /// shape halfway between, so that each way takes two keyframes' time.
   factory Tube.horseshoe(
     String name,
     double start,
@@ -186,11 +189,15 @@ class Tube(
             Offset.fromDirection(math.pi - math.pi * j / bendLanes, radius),
       for (var i = 1; i <= side; i++) bendMiddle + Offset(radius, -i * width),
     ];
+    final half = [
+      for (var i = 0; i < arc.length; i++) Offset.lerp(arc[i], u[i], 0.5)!,
+    ];
+    final keyframes = [arc, half, u, half];
     return Tube(
       name,
       List.of(arc),
       isOpen: true,
-      keyframes: (key) => key.isEven ? arc : u,
+      keyframes: (key) => keyframes[key % keyframes.length],
     );
   }
 
