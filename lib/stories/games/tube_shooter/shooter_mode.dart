@@ -281,6 +281,11 @@ class ShooterMode({
   /// Whether the game waits for the player, at READY or Game Over.
   bool get isWaiting => isReady || isOver;
 
+  /// Whether a morphing tube waits to morph: from a run's end until the
+  /// next round's READY ends.
+  bool get holdsMorph => _arrived;
+  var _arrived = false;
+
   /// Whether the game waits at READY, the round's or a run's.
   bool get isReady =>
       _state == TubeState.ready ||
@@ -864,6 +869,7 @@ class ShooterMode({
       discard(shot);
     }
     player.revive();
+    _arrived = arriving;
     if (arriving) {
       player.step = _Run.nearestStep(from, player.step, view.tube);
       // The eye keeps its speed, with the new round's rim ahead of it.
@@ -893,6 +899,7 @@ class ShooterMode({
   void _beginPlay() {
     gameRef.readyText.removeFromParent();
     gameRef.forgetTaps();
+    _arrived = false;
     _setState(TubeState.play);
   }
 

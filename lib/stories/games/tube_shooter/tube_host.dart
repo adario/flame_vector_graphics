@@ -175,6 +175,10 @@ abstract class TubeHost({required super.status, math.Random? random})
   /// [morphTime].
   double get morphPace => 1;
 
+  /// Whether a morphing tube stays at its first keyframe for now, and then
+  /// for [morphDelay] more.
+  bool get holdsMorph => false;
+
   /// How long a morphing tube takes to [Tube.morph] from one keyframe to the
   /// next at a [morphPace] of 1, in seconds of the world's time, and the
   /// least it takes as the pace grows.
@@ -203,7 +207,8 @@ abstract class TubeHost({required super.status, math.Random? random})
 
   /// Morphs the view's tube, if it morphs, over [dt] seconds of the world's
   /// time, on to its next keyframe every [_keyTime], starting from its first
-  /// after [morphDelay]. A tube left behind goes back to its first keyframe.
+  /// after [morphDelay], or after [morphDelay] once it no longer
+  /// [holdsMorph]. A tube left behind goes back to its first keyframe.
   void _morph(double dt) {
     final tube = view.tube;
     if (!identical(tube, _morphed)) {
@@ -213,6 +218,9 @@ abstract class TubeHost({required super.status, math.Random? random})
       _morphed = tube;
       _morphWait = morphDelay;
       _morphKeys = 0;
+    }
+    if (holdsMorph) {
+      _morphWait = morphDelay;
     }
     if (!tube.morphs || dt == 0) {
       return;

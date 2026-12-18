@@ -165,6 +165,9 @@ abstract class TubeShooterExample({
   double get morphPace => shooter.pace;
 
   @override
+  bool get holdsMorph => shooter.holdsMorph;
+
+  @override
   void updateStillLines() => shooter.updateStillLines();
 
   @override
