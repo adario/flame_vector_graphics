@@ -86,6 +86,7 @@ typedef TubeBolt = ({int lane, double far});
 ///
 /// It holds:
 /// - the quads of the tube, the ship's lane and the spikes;
+/// - the quads of the spikes that fade out behind the ship;
 /// - the quads of the flash's lane and spike, and of their halo;
 /// - the quads of the bolts, and of their halo;
 /// - the quads of the next tube;
@@ -94,6 +95,7 @@ typedef TubeQuads = ({
   VectorRasterizerPolygons tube,
   VectorRasterizerPolygons lane,
   VectorRasterizerPolygons spikes,
+  VectorRasterizerPolygons fadingSpikes,
   VectorRasterizerPolygons flashLane,
   VectorRasterizerPolygons flashSpike,
   VectorRasterizerPolygons halo,
@@ -397,6 +399,7 @@ class EndlessTube({var TubeCourse? course}) {
     TubeView view, {
     int? lane,
     List<Spike> spikes = const [],
+    List<Spike> fadingSpikes = const [],
     List<TubeMark> marks = const [],
     int? flashLane,
     Spike? flashSpike,
@@ -458,6 +461,7 @@ class EndlessTube({var TubeCourse? course}) {
       lines,
       laneLines,
       spikeLines,
+      fadingSpikeLines,
       flashLines,
       flashSpikeLines,
       haloLines,
@@ -554,8 +558,9 @@ class EndlessTube({var TubeCourse? course}) {
             }
           }
         }
-        for (var j = 0; j < spikes.length; j++) {
-          final spike = spikes[j];
+        for (var j = 0; j < spikes.length + fadingSpikes.length; j++) {
+          final fading = j >= spikes.length;
+          final spike = fading ? fadingSpikes[j - spikes.length] : spikes[j];
           if (!faces(k, spike.lane)) {
             continue;
           }
@@ -565,7 +570,9 @@ class EndlessTube({var TubeCourse? course}) {
           if (start < end) {
             final a = seenAt(k, start, middle);
             final b = seenAt(k, end, middle);
-            if (identical(spike, flashSpike)) {
+            if (fading) {
+              fadingSpikeLines.add(a, b, hiders: hiders, widths: spikeWidths);
+            } else if (identical(spike, flashSpike)) {
               addFlash(flashSpikeLines, a, b, widths: spikeWidths);
             } else {
               spikeLines.add(a, b, hiders: hiders, widths: spikeWidths);
@@ -672,6 +679,7 @@ class EndlessTube({var TubeCourse? course}) {
       tube: lines.quads,
       lane: laneLines.quads,
       spikes: spikeLines.quads,
+      fadingSpikes: fadingSpikeLines.quads,
       flashLane: flashLines.quads,
       flashSpike: flashSpikeLines.quads,
       halo: haloLines.quads,
@@ -815,6 +823,30 @@ class EndlessTube({var TubeCourse? course}) {
   /// its lane goes.
   static const _look = 0.05;
 
+  /// Returns the point of [tube]'s outline where a shape at [mark] has its
+  /// middle, across the tube.
+  ///
+  /// A flipping shape's middle goes round the corner its two lanes share,
+  /// through the inside of the tube.
+  static Offset pointOf(TubeMark mark, Tube tube) {
+    final (:lane, at: _, :flip, :across) = mark;
+    final laneMiddle = tube.middles[lane];
+    if (flip != null) {
+      final corner = tube.points[tube.cornerOf(lane, flip.to)];
+      return corner + Tube.rotate(laneMiddle - corner, flip.turn);
+    }
+    if (across != null) {
+      // Kept just inside the lane, so that its walls don't hide a shape on
+      // an edge.
+      return Offset.lerp(
+        tube.points[lane],
+        tube.points[tube.pointAfter(lane)],
+        across.clamp(0.03, 0.97),
+      )!;
+    }
+    return laneMiddle;
+  }
+
   /// Returns where a shape at [mark] shows, or null where [hiders] hide its
   /// middle.
   ///
@@ -834,19 +866,7 @@ class EndlessTube({var TubeCourse? course}) {
   ) {
     final (:lane, :at, :flip, :across) = mark;
     final laneMiddle = tube.middles[lane];
-    var point = laneMiddle;
-    if (flip != null) {
-      final corner = tube.points[tube.cornerOf(lane, flip.to)];
-      point = corner + Tube.rotate(laneMiddle - corner, flip.turn);
-    } else if (across != null) {
-      // Kept just inside the lane, so that its walls don't hide a shape on
-      // an edge.
-      point = Offset.lerp(
-        tube.points[lane],
-        tube.points[tube.pointAfter(lane)],
-        across.clamp(0.03, 0.97),
-      )!;
-    }
+    final point = pointOf(mark, tube);
     final onMiddle = flip == null && across == null;
     final middle = seenAt(at, point);
     final ahead = seenAt(at + _look, point);
@@ -891,7 +911,7 @@ class EndlessTube({var TubeCourse? course}) {
   /// the buffers of its nine kinds of lines.
   final _seen = <List<Point3>>[];
   final _facing = <bool>[];
-  final _lines = [for (var i = 0; i < 9; i++) _Lines()];
+  final _lines = [for (var i = 0; i < 10; i++) _Lines()];
 
   /// Returns what hides the lines of [tube]: its rings, with a lid if it has
   /// one, or else its faces.

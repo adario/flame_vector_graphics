@@ -38,7 +38,8 @@ typedef RunnerEnemySnapshot = ({
 /// stroke [strokeWidths] times as wide as the ship's.
 ///
 /// The game moves it with [climb], and places it with [placeAt] where the
-/// tube says it shows. It goes when it passes the ship.
+/// tube says it shows. Once it passes the ship, it [leave]s at [climbSpeed],
+/// fading out.
 ///
 /// For [flashTime] after it comes, it glows in its colour, fading out as
 /// [flash] says. If the renderer draws glows, it glows with
@@ -53,7 +54,12 @@ abstract class RunnerEnemyComponent(
   bool flashes = true,
   final RunnerEnemySnapshot? from,
 }) extends PositionComponent
-    with HasGameRef<TubeHost>, HasVisibility, TubePlaced, InRunnerMode {
+    with
+        HasGameRef<TubeHost>,
+        HasVisibility,
+        TubePlaced,
+        LeavesTube,
+        InRunnerMode {
   this : super(priority: 1);
 
   /// How fast every kind climbs its lane, along the axis, in tube units a
@@ -65,6 +71,13 @@ abstract class RunnerEnemyComponent(
 
   /// How long it flashes after it comes, in seconds of the game.
   static const flashTime = 2.0;
+
+  /// Every kind's shape reaches at most this far from its middle.
+  @override
+  double get reach => 0.55;
+
+  @override
+  void fade(double opacity) => drawing.opacity = opacity;
 
   /// Where it is along the axis, in tube units.
   double get at;

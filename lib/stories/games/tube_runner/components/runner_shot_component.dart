@@ -69,11 +69,12 @@ class RunnerShotComponent(final int lane, var double at)
 /// at [speed] along the axis.
 ///
 /// It has the shape and colour of Tube Shooter's `EnemyShotComponent`. The
-/// game moves it with [climb], and removes it when it reaches the ship. If
-/// the ship is in its lane, the shot destroys it.
+/// game moves it with [climb]. If the ship is in its lane when it reaches
+/// the ship, it destroys the ship. Otherwise it [leave]s at [speed], fading
+/// out.
 class RunnerEnemyShotComponent(final int lane, var double at)
     extends PositionComponent
-    with HasGameRef<TubeHost>, HasVisibility, TubePlaced {
+    with HasGameRef<TubeHost>, HasVisibility, TubePlaced, LeavesTube {
   this : super(priority: 2);
 
   /// How fast it climbs its lane along the axis, in tube units a second:
@@ -93,6 +94,12 @@ class RunnerEnemyShotComponent(final int lane, var double at)
 
   /// The component that draws its shape.
   late final PathComponent drawing;
+
+  @override
+  double get reach => 0.15;
+
+  @override
+  void fade(double opacity) => drawing.opacity = opacity;
 
   @override
   Future<void> onLoad() async {

@@ -347,6 +347,7 @@ class RunnerMode({
   PositionComponent? _tube;
   PositionComponent? _lane;
   PositionComponent? _spikesDrawing;
+  PositionComponent? _fadingSpikesDrawing;
   PositionComponent? _next;
 
   /// The components that draw the flash as an enemy comes: its lane, a
@@ -361,6 +362,21 @@ class RunnerMode({
   /// speed, that order is also nearest first.
   final _enemies = <RunnerEnemyComponent>[];
   final _spikes = <Spike>[];
+
+  /// The enemies and climbers' shots that passed the ship and fade out as
+  /// they leave (see [LeavesTube]), and the spikes that are wholly behind
+  /// the ship and fade out until they're `goneBehind` its ring.
+  final _leaving = <LeavesTube>[];
+  final _fadingSpikes = <({Spike spike, double goneBehind, double since})>[];
+
+  /// The seconds of the game in this mode, for the spikes' fades.
+  double _clock = 0;
+
+  /// How far a spike's line reaches from its middle, in tube units.
+  static const _spikeReach = 0.03;
+
+  /// How far a shape's glow reaches past its shape, at most, in tube units.
+  static const _glowMargin = 0.1;
 
   /// The enemies climbing the tube, nearest first.
   Iterable<RunnerEnemyComponent> get enemies => _enemies;
@@ -707,6 +723,18 @@ class RunnerMode({
   /// the ship flew.
   void _step(double dt) {
     _stateTime += dt;
+    _clock += dt;
+    if (_leaving.isNotEmpty || _fadingSpikes.isNotEmpty) {
+      _leaving.removeWhere((shape) {
+        final gone = shape.leave(dt, _flown);
+        if (gone) {
+          shape.removeFromParent();
+        }
+        return gone;
+      });
+      _fadingSpikes.removeWhere((fading) => _fadeOf(fading) <= 0);
+      _tubeFlown = double.nan;
+    }
     switch (_state) {
       case RunnerState.play:
         _tubeTime += dt;
@@ -762,21 +790,81 @@ class RunnerMode({
     }
   }
 
-  /// Drops the enemies and the climbers' shots that reached the ship's ring,
-  /// and the spikes that are wholly behind it.
+  /// Makes the enemies and the climbers' shots that reached the ship's ring
+  /// leave, and the spikes that are wholly behind it fade out.
   void _dropPassed() {
-    bool drop(PositionComponent shape, double at) {
-      final passed = at <= _flown;
-      if (passed) {
-        shape.removeFromParent();
+    final tube = view.tube;
+    bool leaves(LeavesTube shape, double at, double speed) {
+      if (at > _flown) {
+        return false;
       }
-      return passed;
+      shape.startLeaving(
+        speed,
+        _goneBehind(
+          EndlessTube.pointOf(shape.mark, tube),
+          shape.reach * tube.laneWidth,
+        ),
+      );
+      _leaving.add(shape);
+      return true;
     }
 
-    _enemies.removeWhere((enemy) => drop(enemy, enemy.at));
-    _enemyShots.removeWhere((shot) => drop(shot, shot.at));
-    _spikes.removeWhere((spike) => spike.far < _flown);
+    _enemies.removeWhere(
+      (enemy) => leaves(enemy, enemy.at, RunnerEnemyComponent.climbSpeed),
+    );
+    _enemyShots.removeWhere(
+      (shot) => leaves(shot, shot.at, RunnerEnemyShotComponent.speed),
+    );
+    _spikes.removeWhere((spike) {
+      if (spike.far >= _flown) {
+        return false;
+      }
+      _fadingSpikes.add((
+        spike: spike,
+        goneBehind: _goneBehind(tube.middles[spike.lane], _spikeReach),
+        since: _clock,
+      ));
+      return true;
+    });
   }
+
+  /// Returns how far behind the ship's ring a shape whose middle is at
+  /// [point] of the tube's outline, and that reaches [reach] tube units from
+  /// it, is wholly off the screen with its glow, or past [TubeView.near] if
+  /// sooner.
+  ///
+  /// Behind the ship, the tube runs about straight toward the eye, which
+  /// is [Tube.eye] behind the ship's ring on the axis. So the shape grows
+  /// away from the axis's place in the world as it comes nearer.
+  double _goneBehind(Offset point, double reach) {
+    final visible = gameRef.camera.visibleWorldRect;
+    final unit = view.rimScale;
+    final glowing = reach + _glowMargin;
+    // How many times as far from the axis as at the ship's ring it is when
+    // it's gone.
+    var grown = Tube.eye / TubeView.near;
+    // Past an edge [edge] world units from the axis, with its nearest part
+    // [inner] tube units from it, toward that edge.
+    void past(double inner, double edge) {
+      if (inner > 0) {
+        grown = math.min(grown, math.max(1, edge / (unit * inner)));
+      }
+    }
+
+    past(point.dx - glowing, visible.right);
+    past(-point.dx - glowing, -visible.left);
+    past(point.dy - glowing, visible.bottom);
+    past(-point.dy - glowing, -visible.top);
+    return math.max(0.05, Tube.eye * (1 - 1 / grown));
+  }
+
+  /// Returns the opacity of a [fading] spike, as [LeavesTube.fadeOf] does.
+  double _fadeOf(({Spike spike, double goneBehind, double since}) fading) =>
+      LeavesTube.fadeOf(
+        _flown - fading.spike.far,
+        fading.goneBehind,
+        _clock - fading.since,
+      );
 
   /// Fires a shot from [climber] down its lane toward the ship, unless the
   /// tube already holds the `maxEnemyShots` of Tube Shooter's first level.
@@ -1138,12 +1226,13 @@ class RunnerMode({
     final placed = _placed
       ..clear()
       ..addAll(_enemies)
+      ..addAll(_leaving)
       ..addAll(_shots)
       ..addAll(_enemyShots)
       ..addAll(_blasts);
     final marks = _marks..clear();
     for (final shape in placed) {
-      marks.add(shape.mark);
+      marks.add(shape is LeavesTube ? shape.shownMark : shape.mark);
     }
     final color = flasher?.kind.color ?? TubeColors.seeder;
     final quads = endlessTube.quadsAt(
@@ -1151,6 +1240,7 @@ class RunnerMode({
       view,
       lane: lane,
       spikes: _spikes,
+      fadingSpikes: [for (final fading in _fadingSpikes) fading.spike],
       marks: marks,
       flashLane: flasher?.spawnLane,
       flashSpike: flasher is RunnerSeederComponent ? flasher.spike : null,
@@ -1175,6 +1265,7 @@ class RunnerMode({
         quads.lane.vertexCounts.length +
         quads.next.vertexCounts.length +
         quads.spikes.vertexCounts.length +
+        quads.fadingSpikes.vertexCounts.length +
         quads.flashLane.vertexCounts.length +
         quads.flashSpike.vertexCounts.length +
         quads.halo.vertexCounts.length +
@@ -1193,6 +1284,16 @@ class RunnerMode({
       _spikesDrawing,
       quads.spikes,
       TubeColors.spikes,
+    );
+    // One drawing holds them all, as bright as the newest.
+    var fadingAlpha = 0.0;
+    for (final fading in _fadingSpikes) {
+      fadingAlpha = math.max(fadingAlpha, _fadeOf(fading));
+    }
+    _fadingSpikesDrawing = _replaceQuads(
+      _fadingSpikesDrawing,
+      quads.fadingSpikes,
+      TubeColors.spikes.withValues(alpha: fadingAlpha.clamp(0.0, 1.0)),
     );
     _halo = _replaceQuads(
       _halo,
@@ -1439,11 +1540,13 @@ class RunnerMode({
 
   /// Removes all the enemies, spikes and shots.
   void _clearEnemies() {
-    for (final shape in [..._enemies, ..._shots, ..._enemyShots]) {
+    for (final shape in [..._enemies, ..._leaving, ..._shots, ..._enemyShots]) {
       shape.removeFromParent();
     }
     _enemies.clear();
+    _leaving.clear();
     _spikes.clear();
+    _fadingSpikes.clear();
     _shots.clear();
     _enemyShots.clear();
   }
