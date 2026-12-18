@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart'
     show VectorRasterizerPolygons;
+import 'package:flutter/foundation.dart' show listEquals;
 
 /// A point or a direction in 3D, in tube units.
 ///
@@ -416,11 +417,7 @@ class EndlessTube({var TubeCourse? course}) {
     final ship = ringAt(distance);
     final eye = ship.center - ship.forward * Tube.eye;
     final turn = _turnOf(tube);
-    if (!identical(_hidingTube, tube)) {
-      _hidingTube = tube;
-      _hiding = _hidingOf(tube, turn);
-    }
-    final hiders = _hiding!..reset();
+    final hiders = _hidingFor(tube, turn)..reset();
     // Each ring's outline as seen from the eye: across, down and along the
     // line of sight. A lid's points come after the tube's.
     final seen = _seen;
@@ -706,11 +703,7 @@ class EndlessTube({var TubeCourse? course}) {
     final ship = ringAt(distance);
     final eye = ship.center - ship.forward * Tube.eye;
     final turn = _turnOf(tube);
-    if (!identical(_hidingTube, tube)) {
-      _hidingTube = tube;
-      _hiding = _hidingOf(tube, turn);
-    }
-    final hiders = _hiding!..reset();
+    final hiders = _hidingFor(tube, turn)..reset();
     final middle = tube.middles[lane];
     List<Point3> outlineOf(Ring ring) => [
       for (final point in hiders.points) _fromEye(ring.place(point), eye, ship),
@@ -902,9 +895,30 @@ class EndlessTube({var TubeCourse? course}) {
     );
   }
 
-  /// The last tube that [quadsAt] drew, and what hides its lines.
+  /// The last tube that [quadsAt] drew, its points then, and what hides its
+  /// lines.
   Tube? _hidingTube;
+  final _hidingPoints = <Offset>[];
   _Hiding? _hiding;
+
+  /// Returns what hides the lines of [tube], made again when the tube or
+  /// its points changed, as they do when it morphs: a lid's outline and the
+  /// hull and notches of [_Hiders] are made from the points as they were.
+  ///
+  /// The signed area of the tube's outline has [turn]'s sign.
+  _Hiding _hidingFor(Tube tube, double turn) {
+    final hiding = _hiding;
+    if (hiding != null &&
+        identical(_hidingTube, tube) &&
+        listEquals(_hidingPoints, tube.points)) {
+      return hiding;
+    }
+    _hidingTube = tube;
+    _hidingPoints
+      ..clear()
+      ..addAll(tube.points);
+    return _hiding = _hidingOf(tube, turn);
+  }
 
   /// What [quadsAt] keeps from one frame to the next, as [_Hiding] does: each
   /// ring's outline as the eye sees it, whether the eye sees each face, and
