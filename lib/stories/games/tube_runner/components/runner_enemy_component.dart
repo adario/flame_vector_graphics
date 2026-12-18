@@ -76,8 +76,14 @@ abstract class RunnerEnemyComponent(
   @override
   double get reach => 0.55;
 
+  /// How opaque it shows while it fades out, and so its flash too.
+  double _opacity = 1;
+
   @override
-  void fade(double opacity) => drawing.opacity = opacity;
+  void fade(double opacity) {
+    _opacity = opacity;
+    drawing.opacity = opacity;
+  }
 
   /// Where it is along the axis, in tube units.
   double get at;
@@ -171,7 +177,11 @@ abstract class RunnerEnemyComponent(
       ..keepStroke(drawing, widths: strokeWidths)
       ..glowShape(
         drawing,
-        RunnerMode.flashGlow(RunnerMode.shapeGlowWidths, flash, kind.color),
+        RunnerMode.flashGlow(
+          RunnerMode.shapeGlowWidths,
+          flash * _opacity,
+          kind.color,
+        ),
       );
     final halo = _halo;
     if (halo == null) {
@@ -183,7 +193,7 @@ abstract class RunnerEnemyComponent(
       return;
     }
     gameRef.keepStroke(halo, widths: _haloStroke);
-    halo.opacity = RunnerMode.haloAlpha * flash;
+    halo.opacity = RunnerMode.haloAlpha * flash * _opacity;
   }
 
   /// Climbs over [dt] seconds, as [move] says.

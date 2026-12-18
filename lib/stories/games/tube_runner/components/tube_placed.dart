@@ -22,9 +22,12 @@ mixin TubePlaced on PositionComponent, HasVisibility {
   }
 }
 
-/// A shape that, once it passes the ship, [leave]s: it glides on down its
-/// lane, toward the eye, and fades out until it's wholly off the screen, in
-/// at least [leastFadeTime].
+/// A shape that [leave]s: it glides on down its lane, toward the eye, and
+/// fades out.
+///
+/// Once it passes the ship, it fades out until it's wholly off the screen,
+/// in at least [leastFadeTime]. When the ship is lost, it fades out over a
+/// set time instead, wherever it is.
 mixin LeavesTube on TubePlaced {
   /// The least time a fade out takes, in seconds of the game.
   static const leastFadeTime = 0.25;
@@ -36,10 +39,12 @@ mixin LeavesTube on TubePlaced {
   void fade(double opacity);
 
   /// While it leaves: where it shows, how fast it glides, in tube units a
-  /// second, and how far behind the ship's ring it's gone.
+  /// second, how far behind the ship's ring it's gone, if that counts, how
+  /// long it least takes to fade out, and how long it has faded.
   TubeMark? _leavingMark;
   double _leaveSpeed = 0;
-  double _goneBehind = 0;
+  double? _goneBehind;
+  double _fadeTime = leastFadeTime;
   double _leftFor = 0;
 
   /// Whether it leaves.
@@ -50,23 +55,27 @@ mixin LeavesTube on TubePlaced {
   TubeMark get shownMark => _leavingMark ?? mark;
 
   /// Starts leaving from where it is, gliding at [speed], to be gone
-  /// [goneBehind] the ship's ring.
-  void startLeaving(double speed, double goneBehind) {
+  /// [goneBehind] the ship's ring, or else after [fadeTime].
+  void startLeaving(
+    double speed,
+    double? goneBehind, {
+    double fadeTime = leastFadeTime,
+  }) {
     _leavingMark = mark;
     _leaveSpeed = speed;
     _goneBehind = goneBehind;
+    _fadeTime = fadeTime;
     _leftFor = 0;
   }
 
-  /// Glides on over [dt] seconds, and fades out from the ship's ring, at
-  /// [flown], to where it's gone, or over [leastFadeTime] if that's longer.
-  /// Returns whether it's gone.
+  /// Glides on over [dt] seconds, and fades out as [fadeOf] says, with the
+  /// ship's ring at [flown]. Returns whether it's gone.
   bool leave(double dt, double flown) {
     final (:lane, :at, :flip, :across) = _leavingMark!;
     final glided = at - _leaveSpeed * dt;
     _leavingMark = (lane: lane, at: glided, flip: flip, across: across);
     _leftFor += dt;
-    final opacity = fadeOf(flown - glided, _goneBehind, _leftFor);
+    final opacity = fadeOf(flown - glided, _goneBehind, _leftFor, _fadeTime);
     if (isLoaded) {
       fade(opacity.clamp(0.0, 1.0));
     }
@@ -74,8 +83,18 @@ mixin LeavesTube on TubePlaced {
   }
 
   /// Returns the opacity of a shape fading out, [behind] the ship's ring,
-  /// that's gone [goneBehind] it, after [time] seconds of fading: as the
-  /// distance says, or as [leastFadeTime] does if that's more.
-  static double fadeOf(double behind, double goneBehind, double time) =>
-      math.max(1 - behind / goneBehind, 1 - time / leastFadeTime);
+  /// after [time] seconds of fading: as the distance to [goneBehind] says,
+  /// or as [fadeTime] does if that's more. Without [goneBehind], only
+  /// [fadeTime] counts.
+  static double fadeOf(
+    double behind,
+    double? goneBehind,
+    double time,
+    double fadeTime,
+  ) {
+    final timed = 1 - time / fadeTime;
+    return goneBehind == null
+        ? timed
+        : math.max(1 - behind / goneBehind, timed);
+  }
 }

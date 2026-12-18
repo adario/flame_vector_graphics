@@ -367,7 +367,12 @@ class RunnerMode({
   /// they leave (see [LeavesTube]), and the spikes that are wholly behind
   /// the ship and fade out until they're `goneBehind` its ring.
   final _leaving = <LeavesTube>[];
-  final _fadingSpikes = <({Spike spike, double goneBehind, double since})>[];
+  final _fadingSpikes = <_FadingSpike>[];
+
+  /// How long the enemies, the climbers' shots and the spikes take to fade
+  /// out when the ship is lost, in seconds of the game: longer than
+  /// [TubeHost.respawnTime], so that READY may end their fade early.
+  static const lostFadeTime = 2.0;
 
   /// The seconds of the game in this mode, for the spikes' fades.
   double _clock = 0;
@@ -823,6 +828,7 @@ class RunnerMode({
         spike: spike,
         goneBehind: _goneBehind(tube.middles[spike.lane], _spikeReach),
         since: _clock,
+        fadeTime: LeavesTube.leastFadeTime,
       ));
       return true;
     });
@@ -859,12 +865,58 @@ class RunnerMode({
   }
 
   /// Returns the opacity of a [fading] spike, as [LeavesTube.fadeOf] does.
-  double _fadeOf(({Spike spike, double goneBehind, double since}) fading) =>
-      LeavesTube.fadeOf(
-        _flown - fading.spike.far,
-        fading.goneBehind,
-        _clock - fading.since,
+  double _fadeOf(_FadingSpike fading) => LeavesTube.fadeOf(
+    _flown - fading.spike.far,
+    fading.goneBehind,
+    _clock - fading.since,
+    fading.fadeTime,
+  );
+
+  /// Makes the enemies, the climbers' shots and the spikes fade out where
+  /// they are, over [lostFadeTime], as the ship is lost. The ship's shots
+  /// go at once.
+  void _fadeAllOut() {
+    for (final shot in _shots) {
+      shot.removeFromParent();
+    }
+    _shots.clear();
+    for (final enemy in _enemies) {
+      enemy.startLeaving(
+        RunnerEnemyComponent.climbSpeed,
+        null,
+        fadeTime: lostFadeTime,
       );
+    }
+    for (final shot in _enemyShots) {
+      shot.startLeaving(
+        RunnerEnemyShotComponent.speed,
+        null,
+        fadeTime: lostFadeTime,
+      );
+    }
+    _leaving
+      ..addAll(_enemies)
+      ..addAll(_enemyShots);
+    _enemies.clear();
+    _enemyShots.clear();
+    _fadingSpikes.addAll([
+      for (final spike in _spikes)
+        (spike: spike, goneBehind: null, since: _clock, fadeTime: lostFadeTime),
+    ]);
+    _spikes.clear();
+    _tubeFlown = double.nan;
+  }
+
+  /// Removes the enemies, the climbers' shots and the spikes that still fade
+  /// out.
+  void _clearFading() {
+    for (final shape in _leaving) {
+      shape.removeFromParent();
+    }
+    _leaving.clear();
+    _fadingSpikes.clear();
+    _tubeFlown = double.nan;
+  }
 
   /// Fires a shot from [climber] down its lane toward the ship, unless the
   /// tube already holds the `maxEnemyShots` of Tube Shooter's first level.
@@ -1080,7 +1132,8 @@ class RunnerMode({
   }
 
   /// Blows the ship up, fades it out, and takes a life. The enemies, spikes
-  /// and shots go, and the ship flies at [flightSpeed] again.
+  /// and climbers' shots fade out (see [_fadeAllOut]), the ship's shots go,
+  /// and the ship flies at [flightSpeed] again.
   void _destroyShip() {
     gameRef.lives--;
     gameRef.play(Sound.crash);
@@ -1110,7 +1163,7 @@ class RunnerMode({
       ]);
       _endRunAt(double.infinity);
     }
-    _clearEnemies();
+    _fadeAllOut();
     _setState(RunnerState.dying);
   }
 
@@ -1123,9 +1176,10 @@ class RunnerMode({
   /// Starts the game, or resumes it after the ship was lost.
   ///
   /// The first enemy comes [firstEnemy] seconds later, and the
-  /// [firstSeeders] come first again.
+  /// [firstSeeders] come first again. What still fades out goes.
   void _beginPlay() {
     gameRef.readyText.removeFromParent();
+    _clearFading();
     _untilEnemy = firstEnemy;
     _spawned = 0;
     _lastKind = null;
@@ -1153,6 +1207,7 @@ class RunnerMode({
     _tubeTime = 0;
     gameRef.score = 0;
     gameRef.gameOverText.removeFromParent();
+    _clearFading();
     ship.revive();
     _waitForPlayer();
   }
@@ -1602,3 +1657,13 @@ mixin InRunnerMode on Component {
   /// it, as when the component finishes loading after it was removed.
   void findRunner() => _runner ??= findParent<RunnerMode>();
 }
+
+/// A spike that fades out, as [LeavesTube.fadeOf] says: since `since` on the
+/// mode's clock, gone `goneBehind` the ship's ring if that counts, or after
+/// `fadeTime`.
+typedef _FadingSpike = ({
+  Spike spike,
+  double? goneBehind,
+  double since,
+  double fadeTime,
+});
