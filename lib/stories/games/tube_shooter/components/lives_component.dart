@@ -99,15 +99,13 @@ class LivesComponent({
     );
     final lives = gameRef.lives;
     for (final (i, ship) in _ships.indexed) {
-      if (i < lives) {
-        ship.fade = 0;
-      } else if (i < _shown) {
+      ship
+        ..lasts = i < lives
+        ..angle = angle;
+      if (i >= lives && i < _shown) {
         // A life lost since the last update.
         ship.fade = PlayerComponent.fadeTime;
       }
-      ship
-        ..isVisible = i < lives || ship.fade > 0
-        ..angle = angle;
     }
     _shown = lives;
   }
@@ -123,8 +121,10 @@ class _LifeShip(final PathComponent drawing)
   /// Whether it shows in [LivesComponent.flashColor] now.
   bool _red = false;
 
-  /// How long it still fades out after its life was lost, or 0 while its
-  /// life lasts.
+  /// Whether its life lasts, so that it shows fully.
+  bool lasts = false;
+
+  /// How long it still fades out after its life was lost.
   double fade = 0;
 
   @override
@@ -132,12 +132,17 @@ class _LifeShip(final PathComponent drawing)
 
   @override
   void update(double dt) {
-    if (fade > 0) {
+    if (lasts) {
+      fade = 0;
+    } else if (fade > 0) {
       fade -= dt;
     }
-    final opacity = fade > 0
-        ? (fade / PlayerComponent.fadeTime).clamp(0.0, 1.0)
-        : 1.0;
+    // Visibility and opacity follow the same fade, so that the frame where
+    // the fade ends hides it instead of showing it fully.
+    isVisible = lasts || fade > 0;
+    final opacity = lasts
+        ? 1.0
+        : (fade / PlayerComponent.fadeTime).clamp(0.0, 1.0);
     if (drawing.opacity != opacity) {
       drawing.opacity = opacity;
     }
