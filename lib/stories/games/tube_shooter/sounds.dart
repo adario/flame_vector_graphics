@@ -34,7 +34,10 @@ enum Sound(
   zoom('zoom'),
 
   /// The ship drops down its lane.
-  drop('drop');
+  drop('drop'),
+
+  /// The score earns an extra life: Revolute Pinball's empty bucket.
+  extraLife('empty', size: 2);
 
   /// The asset's path.
   String get path => 'assets/audio/$file.wav';

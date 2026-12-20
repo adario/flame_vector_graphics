@@ -244,6 +244,9 @@ abstract class TubeRunnerExample({
   ];
 
   @override
+  int get lifeScore => 5000;
+
+  @override
   bool get canMove => runner.canMove;
 
   @override

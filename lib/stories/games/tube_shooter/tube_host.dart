@@ -8,6 +8,7 @@ import 'package:flame_vector_graphics/commons/game_music.dart';
 import 'package:flame_vector_graphics/commons/game_sounds.dart';
 import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_graphics/commons/vector_text_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/lives_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/components/player_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/sounds.dart';
@@ -104,6 +105,16 @@ abstract class TubeHost({required super.status, math.Random? random})
   int score = 0;
   int lives = startLives;
 
+  /// The most lives that [lifeScore] awards up to.
+  static const maxLives = 5;
+
+  /// The points between two extra lives.
+  int get lifeScore;
+
+  /// How many times the score had reached [lifeScore] when [_awardLives]
+  /// last looked, or null before it first looks, as after a renderer switch.
+  int? _lifeScores;
+
   /// The tube's name, at the bottom left, above [roundText].
   final tubeText = VectorTextComponent(capHeight: hudCap, line: 1, left: true);
 
@@ -111,7 +122,7 @@ abstract class TubeHost({required super.status, math.Random? random})
   final roundText = VectorTextComponent(capHeight: hudCap, line: 0, left: true);
 
   /// The lives left and the score, at the bottom right.
-  final livesText = VectorTextComponent(capHeight: hudCap, line: 1);
+  final livesShips = LivesComponent();
   final scoreText = VectorTextComponent(capHeight: hudCap, line: 0);
 
   /// READY, in the camera's viewport while the game waits for the player.
@@ -552,7 +563,7 @@ abstract class TubeHost({required super.status, math.Random? random})
     fitView();
     // In the camera's viewport, like StoryGame's FPS counter: above the world
     // and unzoomed.
-    camera.viewport.addAll([tubeText, roundText, livesText, scoreText]);
+    camera.viewport.addAll([tubeText, roundText, livesShips, scoreText]);
     if (_glow && !rendererGlows) {
       _updateGlow();
     }
@@ -595,9 +606,33 @@ abstract class TubeHost({required super.status, math.Random? random})
     music?.level = musicLevel;
     super.update(dt);
     afterUpdate(dt);
+    _awardLives();
     tubeText.text = view.tube.name.toUpperCase();
-    livesText.text = 'LIVES $lives';
     scoreText.text = 'SCORE $score';
+  }
+
+  /// Gives a life, up to [maxLives], each time the score reaches another
+  /// [lifeScore], with [Sound.extraLife], and flashes its ship.
+  ///
+  /// A score that drops, as in a new game, awards nothing, and neither does
+  /// the first look, so that a game that resumes from a snapshot doesn't
+  /// award its score's lives again.
+  void _awardLives() {
+    final reached = score ~/ lifeScore;
+    final last = _lifeScores;
+    _lifeScores = reached;
+    if (last == null || reached <= last) {
+      return;
+    }
+    var awarded = false;
+    for (var i = last; i < reached && lives < maxLives; i++) {
+      lives++;
+      livesShips.flash(lives - 1);
+      awarded = true;
+    }
+    if (awarded) {
+      play(Sound.extraLife);
+    }
   }
 
   /// Fits the ring at the ship in 90% of the game's shorter side, with its

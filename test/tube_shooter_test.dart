@@ -2101,7 +2101,13 @@ void main() {
     expect(roundText.position.x, StoryGame.hudMargin);
     expect(roundText.position.y, game.size.y - StoryGame.hudMargin);
     expect(levelText.position.y, lessThan(roundText.position.y));
-    expect(hud('LIVES 3').position.y, levelText.position.y);
+    // The lives show as one ship each, their middles half a cap height
+    // above the level's baseline.
+    expect(
+      game.livesShips.position.y,
+      levelText.position.y - TubeHost.hudCap / 2,
+    );
+    expect(shipsShown(game), TubeHost.startLives);
     expect(hud('SCORE 0').position.y, roundText.position.y);
     // PURGE READY shows under the round's number, as each round recharges
     // the purge.
@@ -2279,8 +2285,10 @@ void main() {
         next.camera.viewport.children.whereType<VectorTextComponent>().map(
           (text) => text.text,
         ),
-        containsAll(['ROUND 1', 'SCORE ${game.score}', 'LIVES 3']),
+        containsAll(['ROUND 1', 'SCORE ${game.score}']),
       );
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(shipsShown(next), game.lives);
 
       expect(next.shooter.pace, game.shooter.pace);
 
@@ -2418,3 +2426,9 @@ void main() {
     });
   });
 }
+
+/// Returns how many ships the lives' HUD of [game] shows.
+int shipsShown(TubeHost game) => game.livesShips.children
+    .whereType<HasVisibility>()
+    .where((ship) => ship.isVisible)
+    .length;

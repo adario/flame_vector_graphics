@@ -123,6 +123,9 @@ abstract class TubeShooterExample({
   double get musicLevel => shooter.musicLevel;
 
   @override
+  int get lifeScore => 10000;
+
+  @override
   bool get canMove => shooter.canMove;
 
   @override
