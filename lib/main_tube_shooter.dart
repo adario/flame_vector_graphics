@@ -27,6 +27,8 @@ class const TubeShooterApp({
       title: 'Tube Shooter',
       // With Flame SVG, Flame's own components draw its paths.
       svgs: false,
+      // Back on a gamepad opens the panel, which the gamepad then drives.
+      gamepads: true,
       settings: TubeShooterSettings(sound: sound),
       builder: (renderer, settings, onChanged) => TubeShooterStory(
         renderer: renderer,

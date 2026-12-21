@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+import 'package:flame_gamepads/flame_gamepads.dart';
 import 'package:flame_vector_graphics/commons/vector_font.dart';
 import 'package:flame_vector_graphics/commons/vector_text_component.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gamepads/gamepads.dart'
+    show GamepadButton, Gamepads, NormalizedGamepadEvent;
 
 /// A setting that the settings panel shows in a row: its [label] on the left
 /// and its control on the right.
@@ -90,13 +94,17 @@ class const SliderSetting({
 /// gear calls [onOpen]. With [settings], it takes the whole stack: a tap on
 /// the gear, outside the panel or on its Done button, or the Escape key,
 /// calls [onClose]. The panel then has the keyboard focus, and gives it back
-/// once it closes.
+/// once it closes. With [gamepads], a gamepad drives it too: see
+/// [SettingsGame.onGamepadEvent].
 ///
 /// Flame components draw it all, its texts in `VectorFont`.
 class const SettingsOverlay({
   required final List<Setting>? settings,
   required final VoidCallback onOpen,
   required final VoidCallback onClose,
+
+  /// Whether a gamepad opens, drives and closes the panel.
+  final bool gamepads = false,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -107,6 +115,7 @@ class _SettingsOverlayState() extends State<SettingsOverlay> {
   late final _game = SettingsGame(
     onOpen: () => widget.onOpen(),
     onClose: () => widget.onClose(),
+    gamepads: widget.gamepads,
   )..settings = widget.settings;
 
   final _focusNode = FocusNode(debugLabel: 'Settings');
@@ -162,7 +171,11 @@ class _SettingsOverlayState() extends State<SettingsOverlay> {
 class SettingsGame({
   required final VoidCallback onOpen,
   required final VoidCallback onClose,
-}) extends FlameGame with PathComponents, FlamePathComponents, KeyboardEvents {
+
+  /// Whether a gamepad opens, drives and closes the panel.
+  final bool gamepads = false,
+}) extends FlameGame
+    with PathComponents, FlamePathComponents, KeyboardEvents, GamepadCallbacks {
   /// The side of the square that the game takes in its parent's top-right
   /// corner while it has no settings.
   static const gearBox = 40.0;
@@ -307,29 +320,116 @@ class SettingsGame({
       return KeyEventResult.handled;
     }
     final key = event.logicalKey;
-    final setting = _focus < settings.length ? settings[_focus] : null;
+    final _PanelInput input;
     if (key == LogicalKeyboardKey.arrowUp) {
-      focus = math.max(_focus - 1, 0);
+      input = _PanelInput.up;
     } else if (key == LogicalKeyboardKey.arrowDown) {
-      focus = math.min(_focus + 1, settings.length);
+      input = _PanelInput.down;
     } else if (key == LogicalKeyboardKey.arrowLeft) {
-      _change(setting, -1);
+      input = _PanelInput.left;
     } else if (key == LogicalKeyboardKey.arrowRight) {
-      _change(setting, 1);
+      input = _PanelInput.right;
     } else if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter ||
         key == LogicalKeyboardKey.space) {
-      if (setting == null) {
-        onClose();
-      } else if (setting is! SliderSetting) {
-        _change(setting, 1);
-      }
+      input = _PanelInput.select;
     } else if (key == LogicalKeyboardKey.escape) {
-      onClose();
+      input = _PanelInput.close;
     } else {
       return KeyEventResult.ignored;
     }
+    _apply(settings, input);
     return KeyEventResult.handled;
+  }
+
+  /// The gamepad buttons that are down, from all the gamepads together, so
+  /// that only a button's press acts, and not the events that repeat it.
+  final _padDown = <GamepadButton>{};
+
+  StreamSubscription<void>? _padDisconnections;
+
+  @override
+  void onMount() {
+    super.onMount();
+    if (gamepads) {
+      // A disconnected gamepad's releases won't come.
+      _padDisconnections = Gamepads.onDisconnected.listen(
+        (_) => _padDown.clear(),
+      );
+    }
+  }
+
+  @override
+  void onRemove() {
+    _padDisconnections?.cancel();
+    _padDisconnections = null;
+    super.onRemove();
+  }
+
+  /// Handles a gamepad's [event], with [gamepads].
+  ///
+  /// While the panel is closed, Back (View, Select or Share on some
+  /// gamepads) calls [onOpen]. While it shows, the d-pad does what the arrow
+  /// keys do, A what Enter does, and B or Back what Escape does.
+  @override
+  void onGamepadEvent(NormalizedGamepadEvent event) {
+    super.onGamepadEvent(event);
+    final button = event.button;
+    if (!gamepads || button == null) {
+      return;
+    }
+    if (event.value < 0.5) {
+      _padDown.remove(button);
+      return;
+    }
+    if (!_padDown.add(button)) {
+      return;
+    }
+    final settings = _settings;
+    if (settings == null) {
+      if (button == GamepadButton.back) {
+        onOpen();
+      }
+      return;
+    }
+    final input = switch (button) {
+      GamepadButton.dpadUp => _PanelInput.up,
+      GamepadButton.dpadDown => _PanelInput.down,
+      GamepadButton.dpadLeft => _PanelInput.left,
+      GamepadButton.dpadRight => _PanelInput.right,
+      GamepadButton.a => _PanelInput.select,
+      GamepadButton.b || GamepadButton.back => _PanelInput.close,
+      _ => null,
+    };
+    if (input != null) {
+      _apply(settings, input);
+    }
+  }
+
+  /// Applies [input] to the open panel of [settings]: up and down move the
+  /// focus through the rows and the Done button, left and right change the
+  /// focused setting, select changes it as a tap does, or closes the panel on
+  /// Done, and close closes it.
+  void _apply(List<Setting> settings, _PanelInput input) {
+    final setting = _focus < settings.length ? settings[_focus] : null;
+    switch (input) {
+      case _PanelInput.up:
+        focus = math.max(_focus - 1, 0);
+      case _PanelInput.down:
+        focus = math.min(_focus + 1, settings.length);
+      case _PanelInput.left:
+        _change(setting, -1);
+      case _PanelInput.right:
+        _change(setting, 1);
+      case _PanelInput.select:
+        if (setting == null) {
+          onClose();
+        } else if (setting is! SliderSetting) {
+          _change(setting, 1);
+        }
+      case _PanelInput.close:
+        onClose();
+    }
   }
 
   /// Changes [setting] one step in [direction]: to the next or previous
@@ -346,6 +446,17 @@ class SettingsGame({
         setting.step(direction);
     }
   }
+}
+
+/// What a key or a gamepad's button does in the open panel: see
+/// [SettingsGame._apply].
+enum _PanelInput() {
+  up,
+  down,
+  left,
+  right,
+  select,
+  close,
 }
 
 /// The panel's sizes, in the font's units: its cap height is 6.

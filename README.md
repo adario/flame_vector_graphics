@@ -27,7 +27,8 @@ the canvas renderer.
 Four games also run on their own, outside the Widgetbook and without the status bar. A settings gear in the top right
 corner opens a panel with the renderer and the game's knobs, except Zoom and Speed, which Flame components draw in the
 games' vector font. The game pauses while the panel shows, and goes on with the new settings once it closes. Release
-builds don't show the FPS. Tube Shooter and Tube Runner also play with a gamepad, through `flame_gamepads`.
+builds don't show the FPS. Tube Shooter and Tube Runner also play with a gamepad, through `flame_gamepads`: its Back
+button opens their panel, its d-pad moves through the rows and changes them, A selects, and B or Back closes it.
 
 - [Tube Shooter](doc/tube_shooter.md): `flutter run -t lib/main_tube_shooter.dart`.
 - [Revolute Pinball](doc/revolute_pinball.md): `flutter run -t lib/main_revolute_pinball.dart`. On a desktop or in a desktop

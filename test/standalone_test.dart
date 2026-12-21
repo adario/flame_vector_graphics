@@ -1,5 +1,6 @@
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flame_gamepads/flame_gamepads.dart';
 import 'package:flame_vector_graphics/commons/example_game.dart';
 import 'package:flame_vector_graphics/commons/material.dart';
 import 'package:flame_vector_graphics/commons/settings_panel.dart';
@@ -13,8 +14,10 @@ import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_exam
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_shooter_example.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gamepads/gamepads.dart' show GamepadButton;
 import 'package:widgetbook/widgetbook.dart';
 
+import 'gamepad_input.dart';
 import 'settings_panel_driver.dart';
 
 void main() {
@@ -73,6 +76,62 @@ void main() {
     expect(flameGame, isNot(same(game)));
     expect(flameGame.isLoaded, isTrue);
     expectBars(tester, 'Tube Shooter', flameGame, renderer: 'Flame');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("a gamepad's Back opens Tube Shooter's panel, and the A that "
+      'closes it on Done neither fires nor begins the level', (tester) async {
+    await tester.pumpWidget(const TubeShooterApp(sound: false));
+    await pumpFrames(tester, 30);
+    final game = gameOf<TubeShooterExample>(tester);
+    final panel = SettingsDriver(tester);
+    // Each gamepad event goes to both games, as from the gamepads' stream.
+    void pad(GamepadButton button, {required bool down}) {
+      for (final target in <GamepadCallbacks>[panel.game, game]) {
+        down ? padPress(target, button) : padRelease(target, button);
+      }
+    }
+
+    Future<void> press(GamepadButton button) async {
+      pad(button, down: true);
+      pad(button, down: false);
+      await pumpFrames(tester, 2);
+    }
+
+    for (var i = 0; i < 300 && !game.isReady; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await press(GamepadButton.back);
+    await pumpFrames(tester, 20);
+    expect(panel.open, isTrue);
+    expect(game.isPaused, isTrue);
+    expect(game.isReady, isTrue);
+    final rows = panel.game.settings!.length;
+    for (var i = 0; i < rows; i++) {
+      await press(GamepadButton.dpadDown);
+    }
+    pad(GamepadButton.a, down: true);
+    await pumpFrames(tester, 30);
+    expect(panel.open, isFalse);
+    expect(game.isPaused, isFalse);
+    expect(game.isReady, isTrue);
+    expect(game.isFiring, isFalse);
+    pad(GamepadButton.a, down: false);
+    await press(GamepadButton.a);
+    expect(game.isReady, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("a gamepad's Back doesn't open Rock Storm's panel", (
+    tester,
+  ) async {
+    await tester.pumpWidget(const RockStormApp(sound: false));
+    await pumpFrames(tester, 30);
+    final panel = SettingsDriver(tester);
+    padPress(panel.game, GamepadButton.back);
+    padRelease(panel.game, GamepadButton.back);
+    await pumpFrames(tester, 10);
+    expect(panel.open, isFalse);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -1,7 +1,9 @@
-// Simulated gamepad input for the tube games' tests: there are no gamepads
-// in tests, so the events go straight to the game's onGamepadEvent.
+// Simulated gamepad input for the tests of the tube games and the settings
+// panel: there are no gamepads in tests, so the events go straight to the
+// game's onGamepadEvent.
 import 'dart:ui';
 
+import 'package:flame_gamepads/flame_gamepads.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/components/player_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
@@ -9,7 +11,7 @@ import 'package:gamepads/gamepads.dart';
 
 /// Sends [game] a gamepad event of [button] or [axis] at [value].
 void padEvent(
-  TubeHost game, {
+  GamepadCallbacks game, {
   required double value,
   GamepadButton? button,
   GamepadAxis? axis,
@@ -33,15 +35,15 @@ void padEvent(
 }
 
 /// Presses gamepad [button] on [game].
-void padPress(TubeHost game, GamepadButton button) =>
+void padPress(GamepadCallbacks game, GamepadButton button) =>
     padEvent(game, button: button, value: 1);
 
 /// Releases gamepad [button] on [game].
-void padRelease(TubeHost game, GamepadButton button) =>
+void padRelease(GamepadCallbacks game, GamepadButton button) =>
     padEvent(game, button: button, value: 0);
 
 /// Tilts the left stick of [game]'s gamepad to [x] and [y], y up.
-void padStick(TubeHost game, double x, double y) {
+void padStick(GamepadCallbacks game, double x, double y) {
   padEvent(game, axis: GamepadAxis.leftStickX, value: x);
   padEvent(game, axis: GamepadAxis.leftStickY, value: y);
 }

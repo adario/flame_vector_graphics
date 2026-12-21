@@ -1086,7 +1086,8 @@ abstract class TubeHost({required super.status, math.Random? random})
   /// it as the arrow keys do, and A and the right trigger fire. X calls
   /// [onEnter], as Enter does, while the game isn't over, and Start ends the
   /// wait at Game Over. At READY, any button or trigger ends the wait, and
-  /// does nothing else. While the game is paused, as under the settings
+  /// does nothing else, except Back, which a standalone game keeps for its
+  /// settings panel. While the game is paused, as under the settings
   /// panel, presses do nothing, and their buttons don't count as held after.
   @override
   void onGamepadEvent(NormalizedGamepadEvent event) {
@@ -1124,7 +1125,9 @@ abstract class TubeHost({required super.status, math.Random? random})
       return;
     }
     if (isReady) {
-      endWait();
+      if (button != GamepadButton.back) {
+        endWait();
+      }
     } else if (_padHoldButtons.contains(button)) {
       _padHeld.add(button);
       onFiringChanged();

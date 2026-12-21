@@ -5,7 +5,9 @@ import 'package:flame_vector_graphics/commons/svg_renderers.dart';
 import 'package:flame_vector_graphics/commons/vector_text_component.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gamepads/gamepads.dart' show GamepadButton;
 
+import 'gamepad_input.dart';
 import 'settings_panel_driver.dart';
 
 /// A game's settings, for the tests.
@@ -17,6 +19,7 @@ typedef _Settings = ({bool sound, double speed});
 /// [changes].
 Widget _game({
   bool svgs = true,
+  bool gamepads = false,
   List<SvgRenderer>? renderers,
   List<bool>? ticking,
   List<ValueChanged<_Settings>>? changes,
@@ -25,6 +28,7 @@ Widget _game({
   return StandaloneGame<_Settings>(
     title: 'Game',
     svgs: svgs,
+    gamepads: gamepads,
     settings: (sound: true, speed: 1),
     builder: (renderer, settings, onChanged) {
       renderers?.add(renderer);
@@ -232,5 +236,66 @@ void main() {
     await pumpFrames(tester, 10);
     expect(panel.open, isFalse);
     expect(focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets("a gamepad's Back opens the panel, its d-pad moves through the "
+      'rows and changes them, A selects, and B or Back closes it', (
+    tester,
+  ) async {
+    final panel = await start(tester, _game(gamepads: true));
+    Future<void> press(GamepadButton button) async {
+      padPress(panel.game, button);
+      padRelease(panel.game, button);
+      await pumpFrames(tester, 2);
+    }
+
+    await press(GamepadButton.back);
+    await pumpFrames(tester, 10);
+    expect(panel.open, isTrue);
+    // Down to Sound, which A flips; down to Speed, which Right steps up.
+    for (final button in [
+      GamepadButton.dpadDown,
+      GamepadButton.a,
+      GamepadButton.dpadDown,
+      GamepadButton.dpadRight,
+    ]) {
+      await press(button);
+    }
+    expect((panel.setting('Sound') as ToggleSetting).value, isFalse);
+    expect(
+      (panel.setting('Speed') as SliderSetting).value,
+      closeTo(1.05, 1e-9),
+    );
+    // A held button acts once, however many events repeat it.
+    padPress(panel.game, GamepadButton.dpadLeft);
+    await pumpFrames(tester, 2);
+    padPress(panel.game, GamepadButton.dpadLeft);
+    await pumpFrames(tester, 2);
+    padRelease(panel.game, GamepadButton.dpadLeft);
+    await pumpFrames(tester, 2);
+    expect((panel.setting('Speed') as SliderSetting).value, closeTo(1, 1e-9));
+    // Down to Done, which A closes.
+    await press(GamepadButton.dpadDown);
+    await press(GamepadButton.a);
+    await pumpFrames(tester, 10);
+    expect(panel.open, isFalse);
+    for (final close in [GamepadButton.b, GamepadButton.back]) {
+      await press(GamepadButton.back);
+      await pumpFrames(tester, 10);
+      expect(panel.open, isTrue);
+      await press(close);
+      await pumpFrames(tester, 10);
+      expect(panel.open, isFalse);
+    }
+  });
+
+  testWidgets("without gamepads, a gamepad's Back doesn't open the panel", (
+    tester,
+  ) async {
+    final panel = await start(tester, _game());
+    padPress(panel.game, GamepadButton.back);
+    padRelease(panel.game, GamepadButton.back);
+    await pumpFrames(tester, 10);
+    expect(panel.open, isFalse);
   });
 }

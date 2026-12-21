@@ -975,6 +975,9 @@ void main() {
       await pumpUntil(tester, () => game.shooter.state == TubeState.ready);
       padEvent(game, axis: GamepadAxis.rightStickX, value: 1);
       padStick(game, 1, 0);
+      // Back, which opens a standalone game's settings panel.
+      padPress(game, GamepadButton.back);
+      padRelease(game, GamepadButton.back);
       expect(game.shooter.state, TubeState.ready);
 
       game.isPaused = true;

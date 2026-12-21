@@ -52,6 +52,10 @@ class const StandaloneGame<S extends Object>({
   /// Without them, the renderer row shows Flame instead of Flame SVG, because
   /// Flame's own components draw in that case.
   final bool svgs = true,
+
+  /// Whether a gamepad opens, drives and closes the settings panel, for the
+  /// games that play with one.
+  final bool gamepads = false,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -153,6 +157,7 @@ class _StandaloneGameState<S extends Object>()
                         settings: _rows(context),
                         onOpen: () => setState(() => _open = true),
                         onClose: _close,
+                        gamepads: widget.gamepads,
                       ),
                     ],
                   ),

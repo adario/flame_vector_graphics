@@ -30,6 +30,8 @@ class const TubeRunnerApp({
       title: 'Tube Runner',
       // With Flame SVG, Flame's own components draw its paths.
       svgs: false,
+      // Back on a gamepad opens the panel, which the gamepad then drives.
+      gamepads: true,
       settings: TubeRunnerSettings(sound: sound),
       builder: (renderer, settings, onChanged) => TubeRunnerStory(
         renderer: renderer,

@@ -68,7 +68,8 @@ abstract class TubeShooterExample({
     With a gamepad, the left stick points where the ship goes round the tube,
     or across a tube that runs left to right, and the d-pad moves it as the
     arrow keys do. A or the right trigger fires, and X destroys all the
-    enemies. Any button starts a round, and Start a new game after Game Over.
+    enemies. Any button but Back starts a round, and Start a new game after
+    Game Over.
 
     Five kinds of enemies climb the tube. When they're all gone, the ship
     drops down its lane, and any spike left in that lane destroys it. Then it
