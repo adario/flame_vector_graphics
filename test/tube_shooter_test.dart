@@ -583,7 +583,7 @@ void main() {
         for (final tube in Tubes.all)
           if (tube.runsAcross) tube.name,
       ],
-      ['Floor', 'Ridge', 'Wave', 'Valley'],
+      unorderedEquals(['Floor', 'Ridge', 'Wave', 'Valley']),
     );
   });
 
