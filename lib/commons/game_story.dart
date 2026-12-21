@@ -42,7 +42,8 @@ class const GameStory<G extends StoryGame, S extends Object>({
   /// The world's speed, from 0 (standing still) to 2.
   final double speed = 1,
 
-  /// How many lines tall the status bar is: 0 for none.
+  /// How many lines tall the status bar is: 0 for none, as in the standalone
+  /// games, which also hides the FPS in release mode.
   final int statusLines = 2,
   super.key,
 }) extends StatefulWidget {
@@ -62,6 +63,7 @@ class _GameStoryState<G extends StoryGame, S extends Object>()
   G _create() => widget.create(_status, _from)
     ..camera.viewfinder.zoom = widget.zoom
     ..speed = widget.speed
+    ..showsFps = widget.statusLines > 0 || !kReleaseMode
     ..isPaused = !TickerMode.valuesOf(context).enabled
     ..hudTop = MediaQuery.paddingOf(context).top;
 

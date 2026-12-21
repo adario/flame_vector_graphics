@@ -25,8 +25,9 @@ abstract class ExampleGame({
 /// [speed].
 ///
 /// After the game calls [startStatus], it shows the FPS in its top-left
-/// corner. From then on, every quarter of a second, it sets [status] to
-/// [rendererText], the frame times, [rendererStats] and [exampleStats].
+/// corner, if [showsFps]. From then on, every quarter of a second, it sets
+/// [status] to [rendererText], the frame times, [rendererStats] and
+/// [exampleStats].
 ///
 /// The frame times are the mean and the 90th percentile of the last 60
 /// frames, in milliseconds. "render" times the game's own [render], "build"
@@ -57,6 +58,9 @@ mixin StoryGame<W extends World> on FlameGame<W> {
   FpsTextComponent? _fps;
   double _hudTop = 0;
 
+  /// Whether [startStatus] shows the FPS. Set it before the game loads.
+  bool showsFps = true;
+
   /// How far the FPS moves down from its place, such as past the safe area's
   /// top inset, where the standalone games' settings gear sits.
   double get hudTop => _hudTop;
@@ -82,7 +86,7 @@ mixin StoryGame<W extends World> on FlameGame<W> {
   /// The example's own numbers, for the status, after the renderer's.
   Iterable<String> get exampleStats => const [];
 
-  /// Shows the FPS and starts timing frames for the status.
+  /// Shows the FPS, if [showsFps], and starts timing frames for the status.
   ///
   /// Call it when the game has something to show. It does nothing after the
   /// game is removed, which can happen while the game loads.
@@ -93,14 +97,16 @@ mixin StoryGame<W extends World> on FlameGame<W> {
     }
     // The viewport draws the FPS over the world without zooming it, because
     // the camera draws after the game's other children.
-    camera.viewport.add(
-      _fps = FpsTextComponent(
-        decimalPlaces: 1,
-        windowSize: 30,
-        position: Vector2(hudMargin, hudMargin + _hudTop),
-        textRenderer: hudTextRenderer,
-      ),
-    );
+    if (showsFps) {
+      camera.viewport.add(
+        _fps = FpsTextComponent(
+          decimalPlaces: 1,
+          windowSize: 30,
+          position: Vector2(hudMargin, hudMargin + _hudTop),
+          textRenderer: hudTextRenderer,
+        ),
+      );
+    }
     SchedulerBinding.instance.addTimingsCallback(_timings);
     _timed = true;
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flame_vector_graphics/commons/example_game.dart';
 import 'package:flame_vector_graphics/commons/game_story.dart';
@@ -30,6 +31,7 @@ class _CountingGame(
   Future<void> onLoad() async {
     await loads;
     count = from ?? 0;
+    startStatus();
   }
 
   @override
@@ -169,6 +171,38 @@ void main() {
     expect(find.textContaining('status'), findsNothing);
     final game = find.byWidgetPredicate((w) => w is GameWidget);
     expect(tester.getSize(game).height, 600);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // The standalone games turn it off in release mode, which tests can't run in.
+  testWidgets('the FPS shows only if the game shows it', (tester) async {
+    for (final shows in [true, false]) {
+      late _CountingGame game;
+      final loads = Completer<void>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GameStory<_CountingGame, int>(
+            key: ValueKey(shows),
+            renderer: SvgRenderer.rasterizerCanvas,
+            create: (status, from) =>
+                game = _CountingGame(from, loads.future, status: status),
+            statusLines: 0,
+          ),
+        ),
+      );
+      expect(game.isLoaded, isFalse);
+      expect(game.showsFps, isTrue);
+      game.showsFps = shows;
+      loads.complete();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(game.isLoaded, isTrue);
+      expect(
+        game.camera.viewport.children.whereType<FpsTextComponent>(),
+        hasLength(shows ? 1 : 0),
+      );
+    }
     await tester.pumpWidget(const SizedBox());
   });
 
