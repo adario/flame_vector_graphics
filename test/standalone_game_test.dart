@@ -132,6 +132,30 @@ void main() {
     expect(find.textContaining('false'), findsOneWidget);
   });
 
+  testWidgets('the panel is in the same place each time it opens', (
+    tester,
+  ) async {
+    final panel = await start(tester, _game());
+    await panel.tapGear();
+    final done = panel.globalOf(panel.game.centerOf(null));
+    final sound = panel.globalOf(panel.game.centerOf('Sound'));
+    // The panel is centered in the window, which is 800 by 600.
+    expect(done.dx, closeTo(400, 1e-3));
+    for (var i = 0; i < 2; i++) {
+      await panel.tapDone();
+      expect(panel.open, isFalse);
+      await panel.tapGear();
+      expect(
+        panel.globalOf(panel.game.centerOf(null)),
+        within(distance: 1e-3, from: done),
+      );
+      expect(
+        panel.globalOf(panel.game.centerOf('Sound')),
+        within(distance: 1e-3, from: sound),
+      );
+    }
+  });
+
   testWidgets('a change that the story makes as the panel opens, before the '
       'pause, stays once it closes', (tester) async {
     final changes = <ValueChanged<_Settings>>[];

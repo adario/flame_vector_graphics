@@ -257,7 +257,6 @@ class SettingsGame({
     super.onGameResize(size);
     _gear.position.setValues(size.x - gearBox / 2, gearBox / 2);
     _barrier?.size.setFrom(size);
-    _panel?.fit(size);
   }
 
   @override
@@ -558,18 +557,22 @@ class _Panel(List<Setting> settings)
       _done,
     ]);
     focus = gameRef.focus;
-    fit(gameRef.size);
   }
 
   static const _title = 'SETTINGS';
 
   /// Scales the panel to fit [gameSize], and centers it there.
   ///
+  /// Flame calls this when the panel mounts, once it's loaded and sized, and
+  /// each time the game's size changes.
+  ///
   /// It leaves the gear's height free above and below, and doesn't grow its
   /// cap height past [SettingsGame.maxCapHeight].
-  void fit(Vector2 gameSize) {
+  @override
+  void onGameResize(Vector2 gameSize) {
+    super.onGameResize(gameSize);
     if (!isLoaded) {
-      // Fitted once loaded and sized.
+      // Fitted once it mounts.
       return;
     }
     final scale = [
