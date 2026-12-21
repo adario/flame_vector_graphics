@@ -549,6 +549,34 @@ void main() {
     });
   }
 
+  testWidgets('on a phone, a finger keeps the ship under it on the Horseshoe '
+      'after it morphs', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final tube = Tubes.horseshoe;
+    final game = await playing(tester, firstLevel: levelIndexOn(tube));
+    expect(game.view.tube, tube);
+    expect(tube.morphs, isTrue);
+    final player = game.shooter.player;
+    double shipAngle() => math.atan2(player.position.y, player.position.x);
+    final centre = nearEndCentreOf(tester, game);
+    // A finger before the morph, then one once the arc has morphed well on
+    // toward the U.
+    await drawCircle(tester, centre, from: shipAngle(), turns: 0.05);
+    final initial = [...tube.points];
+    double morphed() => [
+      for (var k = 0; k < initial.length; k++)
+        (tube.points[k] - initial[k]).distance,
+    ].reduce(math.max);
+    await pumpUntil(tester, () => morphed() > 0.2, frames: 400);
+    final from = shipAngle();
+    await drawCircle(tester, centre, from: from, turns: 0.1);
+    // Within a step, about 0.025 radians round the Horseshoe: by the
+    // angles from before the morph, it was 0.05 off.
+    expect(turnOf(shipAngle() - from - 0.2 * math.pi), closeTo(0, 0.02));
+    await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   test('only the open tubes that run left to right run across', () {
     expect(
       [

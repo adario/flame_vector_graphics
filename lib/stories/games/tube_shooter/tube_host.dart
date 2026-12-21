@@ -330,7 +330,8 @@ abstract class TubeHost({required super.status, math.Random? random})
   /// step.
   ///
   /// On an open tube, the angles are unwound from the first step. [_nearEnd]
-  /// is the near end's size: the distance of its farthest corner.
+  /// is the near end's size: the distance of its farthest corner. Both are
+  /// fitted again each time on a tube that [Tube.morphs].
   List<double> _stepAngles = const [];
   double _nearEnd = 0;
   Tube? _anglesTube;
@@ -840,7 +841,7 @@ abstract class TubeHost({required super.status, math.Random? random})
   void _circle(int pointer, Vector2 position) {
     final at = camera.globalToLocal(position);
     final tube = view.tube;
-    _fitAngles(tube);
+    _fitAngles(tube, again: tube.morphs);
     if (at.length < circleHole * _nearEnd * view.rimScale) {
       _circlings.remove(pointer);
       return;
