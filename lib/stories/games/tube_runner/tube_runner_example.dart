@@ -130,7 +130,10 @@ abstract class TubeRunnerExample({
     Move the ship round the tube with the arrow keys, A and D, by dragging
     left and right, or by a lane per scroll of the mouse wheel. On Android
     and iOS, a finger that circles round the tube's centre moves it instead.
-    Fire down its lane with the space bar, or while dragging. The Tube knob
+    Fire down its lane with the space bar, or while dragging. With a gamepad,
+    the left stick points where the ship goes round the tube, or across a
+    tube that runs left to right, the d-pad moves it as the arrow keys do,
+    and A or the right trigger fires. The Tube knob
     picks one of Tube Shooter's tubes, and the ship switches to it without
     stopping, with the lap's time starting again. On an open tube, the ship
     stops at the ends. Where the tube bends, its nearer lanes hide what's
@@ -198,13 +201,13 @@ abstract class TubeRunnerExample({
     ship's lane destroys the ship and takes a life. So does an edge-walker
     on an edge of the ship's lane, or a bolt down that lane. The
     enemies, spikes and shots disappear, and READY shows again. When the
-    lives run out, Game Over shows until a tap or Enter starts a new one,
-    while the ship flies on. If the lap's end is set, it brakes to a stop 8
-    units short of it. The bottom left shows the tube's name and LAP, the
-    time left in the lap, and the bottom right the lives left and the score.
-    The game plays Tube Shooter's sounds for the same events, and the Sound
-    knob turns them on and off. A new renderer's game continues with the same
-    ship, enemies, spikes, shots and lap, from where they were.
+    lives run out, Game Over shows until a tap, Enter or a gamepad's Start
+    starts a new one, while the ship flies on. If the lap's end is set, it
+    brakes to a stop 8 units short of it. The bottom left shows the tube's name
+    and LAP, the time left in the lap, and the bottom right the lives left and
+    the score. The game plays Tube Shooter's sounds for the same events, and the
+    Sound knob turns them on and off. A new renderer's game continues with the
+    same ship, enemies, spikes, shots and lap, from where they were.
 
     The game makes the tube's quads again every frame. The mesh renderer fills
     each quad on its own, as a fan of triangles, rather than their union. The

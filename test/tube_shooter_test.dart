@@ -38,8 +38,10 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gamepads/gamepads.dart' show GamepadAxis, GamepadButton;
 
 import 'circle_drag.dart';
+import 'gamepad_input.dart';
 import 'pump_while_loading.dart';
 import 'tube_shooter_whole_game.dart';
 
@@ -791,6 +793,230 @@ void main() {
     expect(player.step, isNot(step));
     await tester.pumpWidget(const SizedBox());
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  group('a gamepad', () {
+    /// Returns how many steps [to] is from [from], the short way round a
+    /// closed tube of [steps] steps.
+    int stepsFrom(int from, int to, int steps) =>
+        (to - from + steps ~/ 2) % steps - steps ~/ 2;
+
+    testWidgets("'s left stick aims the ship the short way round, at 10 "
+        'lanes a second at most, past its dead zone, and only while the '
+        'world moves', (tester) async {
+      final game = await playing(tester);
+      final player = game.shooter.player;
+      const stepsPerLane = PlayerComponent.stepsPerLane;
+      final steps = tube.laneCount * stepsPerLane;
+      const start = PlayerComponent.startStep;
+      expect(player.step, start);
+      // In the dead zone, the ship stays.
+      padStick(game, 0.2, 0.1);
+      await pumpFrames(tester, 10);
+      expect(player.step, start);
+
+      // Three lanes back: at most 0.16 lanes, 2.56 steps, in a frame.
+      final back = (start - 3 * stepsPerLane) % steps;
+      padStickAt(game, back);
+      await pumpFrames(tester, 1);
+      expect(stepsFrom(start, player.step, steps), inInclusiveRange(-3, -1));
+      await pumpFrames(tester, 25);
+      expect(player.step, back);
+
+      // At rest, the stick leaves the ship where it is.
+      padStick(game, 0, 0);
+      await pumpFrames(tester, 5);
+      expect(player.step, back);
+
+      // Half the tube round, less a step, goes the short way, forward.
+      final ahead = (back + steps ~/ 2 - 1) % steps;
+      padStickAt(game, ahead);
+      await pumpFrames(tester, 1);
+      expect(stepsFrom(back, player.step, steps), inInclusiveRange(1, 3));
+
+      // At speed 0, it doesn't move the ship.
+      game.speed = 0;
+      final stopped = player.step;
+      await pumpFrames(tester, 10);
+      expect(player.step, stopped);
+      game.speed = 1;
+      await pumpFrames(tester, 60);
+      expect(player.step, ahead);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets("'s left stick moves the ship across the Floor as far as it "
+        'tilts left or right', (tester) async {
+      final game = await playing(tester, firstLevel: levelIndexOn(Tubes.floor));
+      final tube = game.view.tube;
+      expect(tube.runsAcross, isTrue);
+      final player = game.shooter.player;
+      final last = tube.laneCount * PlayerComponent.stepsPerLane - 1;
+      final leftmost = stepPoint(tube, 0).dx < stepPoint(tube, last).dx
+          ? 0
+          : last;
+      padStick(game, -1, 0.3);
+      await pumpUntil(tester, () => player.step == leftmost);
+      padStick(game, 1, 0.3);
+      await pumpUntil(tester, () => player.step == last - leftmost);
+      // Straight up is the middle.
+      padStick(game, 0, 1);
+      await pumpUntil(
+        tester,
+        () => stepPoint(tube, player.step).dx.abs() < 0.1,
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets("'s left stick pointing into the Horseshoe's opening aims "
+        'the ship at the nearer end', (tester) async {
+      final tube = Tubes.horseshoe;
+      final game = await playing(tester, firstLevel: levelIndexOn(tube));
+      expect(game.view.tube, tube);
+      final player = game.shooter.player;
+      final last = tube.laneCount * PlayerComponent.stepsPerLane - 1;
+      // Up, into the opening at the top, a little to either side.
+      for (final x in [-0.2, 0.2]) {
+        final up = math.atan2(-1, x);
+        final nearer =
+            turnOf(stepPoint(tube, 0).direction - up).abs() <
+                turnOf(stepPoint(tube, last).direction - up).abs()
+            ? 0
+            : last;
+        padStick(game, x, 1);
+        await pumpUntil(tester, () => player.step == nearer);
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets("'s d-pad moves the ship as the arrows do, A and the right "
+        'trigger fire while held, and X purges', (tester) async {
+      final game = await playing(tester);
+      final player = game.shooter.player;
+      final step = player.step;
+      padPress(game, GamepadButton.dpadRight);
+      await pumpFrames(tester, 10);
+      padRelease(game, GamepadButton.dpadRight);
+      await pumpFrames(tester, 1);
+      final right = player.step;
+      expect(right, greaterThan(step));
+      padPress(game, GamepadButton.dpadLeft);
+      await pumpFrames(tester, 5);
+      padRelease(game, GamepadButton.dpadLeft);
+      await pumpFrames(tester, 1);
+      expect(player.step, lessThan(right));
+      final left = player.step;
+      await pumpFrames(tester, 5);
+      expect(player.step, left);
+
+      padPress(game, GamepadButton.a);
+      expect(game.isFiring, isTrue);
+      await pumpFrames(tester, 5);
+      expect(game.shooter.shots, isNotEmpty);
+      padRelease(game, GamepadButton.a);
+      expect(game.isFiring, isFalse);
+      // The right trigger, as an axis or as a button.
+      padEvent(game, axis: GamepadAxis.rightTrigger, value: 0.7);
+      expect(game.isFiring, isTrue);
+      padEvent(game, axis: GamepadAxis.rightTrigger, value: 0.2);
+      expect(game.isFiring, isFalse);
+      padPress(game, GamepadButton.rightTrigger);
+      expect(game.isFiring, isTrue);
+      padRelease(game, GamepadButton.rightTrigger);
+      expect(game.isFiring, isFalse);
+
+      for (final lane in [4, 8, 12]) {
+        game.shooter.addEnemy(
+          ClimberComponent(lane: lane, depth: Tube.depth / 2),
+        );
+      }
+      await pumpFrames(tester, 1);
+      padPress(game, GamepadButton.x);
+      expect(game.shooter.enemies, isEmpty);
+      expect(game.shooter.purgeReady, isFalse);
+      padRelease(game, GamepadButton.x);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('ends READY with any button, which then does nothing else, '
+        'but not with one pressed while paused, nor with its repeats', (
+      tester,
+    ) async {
+      final game = await pumpGame(tester, SvgRenderer.rasterizer);
+      game.shooter.spawning = false;
+      await pumpUntil(tester, () => game.shooter.state == TubeState.ready);
+      padEvent(game, axis: GamepadAxis.rightStickX, value: 1);
+      padStick(game, 1, 0);
+      expect(game.shooter.state, TubeState.ready);
+
+      game.isPaused = true;
+      padPress(game, GamepadButton.a);
+      game.isPaused = false;
+      expect(game.shooter.state, TubeState.ready);
+      padPress(game, GamepadButton.a);
+      expect(game.shooter.state, TubeState.ready);
+      expect(game.isFiring, isFalse);
+      padRelease(game, GamepadButton.a);
+      padStick(game, 0, 0);
+
+      // A press begins the level, but held, it doesn't fire.
+      padPress(game, GamepadButton.a);
+      expect(game.shooter.state, TubeState.play);
+      expect(game.shooter.purgeReady, isTrue);
+      await pumpFrames(tester, 20);
+      expect(game.shooter.shots, isEmpty);
+      padRelease(game, GamepadButton.a);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('starts a new game at Game Over with Start, but not with A '
+        'or X', (tester) async {
+      final game = await playing(tester);
+      game.lives = 1;
+      game.shooter.addEnemy(
+        ClimberComponent(lane: game.shooter.player.lane, depth: 0),
+      );
+      await pumpUntil(
+        tester,
+        () => game.shooter.state == TubeState.over,
+        frames: 120,
+      );
+      for (final button in [GamepadButton.a, GamepadButton.x]) {
+        padPress(game, button);
+        padRelease(game, button);
+        await pumpFrames(tester, 1);
+        expect(game.shooter.state, TubeState.over);
+      }
+      padPress(game, GamepadButton.start);
+      expect(game.shooter.state, TubeState.zoom);
+      expect(game.lives, TubeHost.startLives);
+      padRelease(game, GamepadButton.start);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets("'s held buttons and stick let go when it disconnects", (
+      tester,
+    ) async {
+      final game = await playing(tester);
+      final player = game.shooter.player;
+      padPress(game, GamepadButton.a);
+      padStickAt(
+        game,
+        (player.step + 64) % (tube.laneCount * PlayerComponent.stepsPerLane),
+      );
+      await pumpFrames(tester, 2);
+      expect(game.isFiring, isTrue);
+      game.onGamepadDisconnected();
+      expect(game.isFiring, isFalse);
+      final step = player.step;
+      await pumpFrames(tester, 5);
+      expect(player.step, step);
+      // A press after it connects again counts.
+      padPress(game, GamepadButton.a);
+      expect(game.isFiring, isTrue);
+      padRelease(game, GamepadButton.a);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 
   testWidgets('shots cross the tube down the ship lane, 8 at most', (

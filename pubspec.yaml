@@ -6,17 +6,19 @@ version: 0.1.0+5
 environment:
   sdk: ^3.13.7
 
-# flame, flame_audio, flame_forge2d and flame_svg come from Flame's main,
-# through the dependency overrides below. vector_rasterizer comes from pub.dev,
-# through flame_vector_rasterizer.
+# flame, flame_audio, flame_forge2d, flame_gamepads and flame_svg come from
+# Flame's main, through the dependency overrides below. vector_rasterizer comes
+# from pub.dev, through flame_vector_rasterizer.
 dependencies:
   flame: ^2.0.0-dev.2
   flame_audio: ^2.13.0-dev.2
   flame_forge2d: ^0.21.0-dev.2
+  flame_gamepads: ^0.1.3-dev.2
   flame_svg: ^3.0.0-dev.2
   flame_vector_rasterizer: ^0.1.1
   flutter:
     sdk: flutter
+  gamepads: ^0.1.16
   url_launcher: ^6.3.3
   web: ^1.1.2
   widgetbook: ^3.25.0
@@ -43,7 +45,7 @@ flutter:
 
 # Flame's main, which flame_vector_rasterizer asks for as flame ^2.0.0-dev.2.
 # Remove these once flame 2.0, flame_lint 1.5, flame_audio 2.13,
-# flame_forge2d 0.21 and flame_svg 3.0 are on pub.dev.
+# flame_forge2d 0.21, flame_gamepads 0.1.3 and flame_svg 3.0 are on pub.dev.
 dependency_overrides:
   flame:
     git:
@@ -59,6 +61,11 @@ dependency_overrides:
     git:
       url: https://github.com/flame-engine/flame
       path: packages/flame_forge2d
+      ref: main
+  flame_gamepads:
+    git:
+      url: https://github.com/flame-engine/flame
+      path: packages/flame_gamepads
       ref: main
   flame_lint:
     git:

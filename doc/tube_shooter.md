@@ -8,6 +8,10 @@ the Flame entry, by Flame's `PathComponent`.
   by a lane per scroll of the mouse wheel. On Android and iOS, a finger that circles round the tube's centre moves it
   instead. Fire down the ship's lane with the space bar, or while dragging. Enter, or a double tap, destroys all the
   enemies in the tube, once a round. A tap or a key starts each round, and goes on after a lost ship.
+- **Gamepads.** The left stick points where the ship goes round the tube, or across a tube that runs left to right, and
+  the d-pad moves it as the arrow keys do. A or the right trigger fires, and X destroys all the enemies. Any button
+  starts a round, and Start a new game after Game Over. On Android, the app's `MainActivity` hands gamepad input to the
+  `gamepads` plugin. Tube Runner reads gamepads the same way.
 - **Play.** Five kinds of enemies climb the tube. Once they're all gone, the ship drops down its lane, and a spike left
   in that lane destroys it. The ship then flies down Tube Runner's endless tube while the round's enemies come again,
   and flies out onto the rim of the next of ten tubes. Each round is 5% faster than the last.

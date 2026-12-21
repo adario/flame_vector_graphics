@@ -18,6 +18,7 @@ import 'package:flame_vector_graphics/stories/games/tube_runner/endless_tube.dar
 import 'package:flame_vector_graphics/stories/games/tube_runner/runner_mode.dart';
 import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_example.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/components/player_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_field_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
@@ -25,8 +26,10 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart'
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gamepads/gamepads.dart' show GamepadButton;
 
 import 'circle_drag.dart';
+import 'gamepad_input.dart';
 import 'pump_while_loading.dart';
 
 void main() {
@@ -442,6 +445,30 @@ void main() {
   _snapshotTests();
   _starsTests();
   _lapTests();
+
+  testWidgets('a gamepad begins the game at READY with a button, aims the '
+      'ship with its left stick, and fires with A', (tester) async {
+    await tester.pumpWidget(_story(SvgRenderer.rasterizerCanvas));
+    final game = await _gameOf(tester);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.runner.state, RunnerState.ready);
+    padPress(game, GamepadButton.b);
+    expect(game.runner.state, RunnerState.play);
+    padRelease(game, GamepadButton.b);
+    final tube = game.view.tube;
+    final steps = tube.laneCount * PlayerComponent.stepsPerLane;
+    final target = (game.shipStep + steps ~/ 4) % steps;
+    padStickAt(game, target);
+    for (var i = 0; i < 60 && game.shipStep != target; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(game.shipStep, target);
+    padPress(game, GamepadButton.a);
+    expect(game.isFiring, isTrue);
+    padRelease(game, GamepadButton.a);
+    expect(game.isFiring, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets("on a phone, the ship follows a finger round the tube's near "
       'end', (tester) async {

@@ -27,7 +27,7 @@ the canvas renderer.
 Four games also run on their own, outside the Widgetbook and without the status bar. A settings gear in the top right
 corner opens a panel with the renderer and the game's knobs, except Zoom and Speed, which Flame components draw in the
 games' vector font. The game pauses while the panel shows, and goes on with the new settings once it closes. Release
-builds don't show the FPS.
+builds don't show the FPS. Tube Shooter and Tube Runner also play with a gamepad, through `flame_gamepads`.
 
 - [Tube Shooter](doc/tube_shooter.md): `flutter run -t lib/main_tube_shooter.dart`.
 - [Revolute Pinball](doc/revolute_pinball.md): `flutter run -t lib/main_revolute_pinball.dart`. On a desktop or in a desktop
@@ -129,7 +129,8 @@ examples app with path shapes, which isn't part of Flame. Multiple Shapes follow
 - `collidable_test.dart`, `multiple_shapes_test.dart`, `forge2d_test.dart`, `svg_shooter_test.dart`,
   `tube_shooter_test.dart`, `tube_shooter_run_test.dart` (Tube Shooter's flights down Tube Runner's tube),
   `tube_runner_test.dart` and `revolute_pinball_test.dart`: each game loads with each renderer, follows its rules, and
-  goes on from where it was with a new renderer.
+  goes on from where it was with a new renderer. The tube games' gamepad tests send the events that
+  `gamepad_input.dart` makes, as there's no gamepad in a test.
 - `rock_storm_test.dart`: Rock Storm loads with Flame and the mesh entry, starts and plays its first wave, splits and
   shatters its rocks, and ends and starts again after its lives.
 - `vector_font_test.dart`: the vector font's glyphs stay within its grid, and none has a join sharper than 60°.

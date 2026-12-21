@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
+import 'package:flame_gamepads/flame_gamepads.dart';
 import 'package:flame_vector_graphics/commons/example_game.dart';
 import 'package:flame_vector_graphics/commons/game_music.dart';
 import 'package:flame_vector_graphics/commons/game_sounds.dart';
@@ -19,13 +21,15 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show KeyEventResult, MediaQuery;
+import 'package:gamepads/gamepads.dart'
+    show GamepadAxis, GamepadButton, Gamepads, NormalizedGamepadEvent;
 
 /// The game base that Tube Shooter and Tube Runner share.
 ///
 /// It holds:
 /// - the view of the tube, the score and the lives;
 /// - the texts at the bottom, READY and Game Over;
-/// - the player's keys, drags, taps and scrolls;
+/// - the player's keys, drags, taps, scrolls and gamepads;
 /// - the glow and the sounds;
 /// - the components that draw shapes and quads.
 ///
@@ -39,6 +43,7 @@ abstract class TubeHost({required super.status, math.Random? random})
         DragCallbacks,
         ScrollCallbacks,
         KeyboardEvents,
+        GamepadCallbacks,
         PathComponents<ExampleWorld> {
   /// The seconds from the ship's destruction to its return.
   static const respawnTime = 1.5;
@@ -89,6 +94,18 @@ abstract class TubeHost({required super.status, math.Random? random})
 
   /// The most seconds between the two taps of a double tap.
   static const doubleTapTime = 0.35;
+
+  /// How far a gamepad's left stick tilts before it aims the ship, from 0 to
+  /// 1: less is the stick at rest, whose angle wanders.
+  static const stickDeadZone = 0.25;
+
+  /// How fast a gamepad's left stick moves the ship to where it points, at
+  /// most, in lanes a second: as fast as a held key at its top speed.
+  static const stickSpeed = 10.0;
+
+  /// How far a gamepad's button or trigger goes down to count as pressed,
+  /// from 0 to 1.
+  static const padPress = 0.5;
 
   /// The glow of the shapes' lines: 3 times as wide as the lines, and
   /// thinner with depth as the lines are.
@@ -365,14 +382,52 @@ abstract class TubeHost({required super.status, math.Random? random})
   /// The held keys that went down while the game had the focus.
   final _heldKeys = <PhysicalKeyboardKey>{};
 
-  /// Which way the held keys move the ship: 1 to the right along the bottom,
-  /// -1 to the left, or 0.
-  int get keyDirection =>
-      (_heldKeys.any(_rightKeys.contains) ? 1 : 0) -
-      (_heldKeys.any(_leftKeys.contains) ? 1 : 0);
+  /// The gamepad buttons that fire while held.
+  static const _padFireButtons = {GamepadButton.a, GamepadButton.rightTrigger};
 
-  /// Whether the player fires: while a drag is down or the fire key is held.
-  bool get isFiring => _firePointers.isNotEmpty || _heldKeys.contains(_fireKey);
+  /// The gamepad buttons that move the ship or fire while held.
+  static const _padHoldButtons = {
+    GamepadButton.dpadLeft,
+    GamepadButton.dpadRight,
+    ..._padFireButtons,
+  };
+
+  /// The gamepad buttons that are down, from all the gamepads together, so
+  /// that only a button's press acts, and not the events that repeat it.
+  ///
+  /// A trigger is a button whether the gamepad reports it as a button or as
+  /// an axis.
+  final _padDown = <GamepadButton>{};
+
+  /// The buttons of [_padDown] that move the ship or fire, of
+  /// [_padHoldButtons], held from a press while the game wasn't paused or
+  /// waiting at READY.
+  final _padHeld = <GamepadButton>{};
+
+  /// Where the left stick of the gamepads points, each axis from -1 to 1, y
+  /// up: see [_aim].
+  ({double x, double y}) _stick = (x: 0, y: 0);
+
+  StreamSubscription<void>? _padDisconnections;
+
+  /// Which way the held keys and the d-pad move the ship: 1 to the right
+  /// along the bottom, -1 to the left, or 0.
+  int get keyDirection =>
+      (_heldKeys.any(_rightKeys.contains) ||
+              _padHeld.contains(GamepadButton.dpadRight)
+          ? 1
+          : 0) -
+      (_heldKeys.any(_leftKeys.contains) ||
+              _padHeld.contains(GamepadButton.dpadLeft)
+          ? 1
+          : 0);
+
+  /// Whether the player fires: while a drag is down, the fire key is held, or
+  /// a gamepad's A button or right trigger is held.
+  bool get isFiring =>
+      _firePointers.isNotEmpty ||
+      _heldKeys.contains(_fireKey) ||
+      _padHeld.any(_padFireButtons.contains);
 
   /// Forgets the pointers that went down while the game waited, when the
   /// game changes state, so that they don't end the next wait.
@@ -574,7 +629,17 @@ abstract class TubeHost({required super.status, math.Random? random})
   }
 
   @override
+  void onMount() {
+    super.onMount();
+    _padDisconnections = Gamepads.onDisconnected.listen(
+      (_) => onGamepadDisconnected(),
+    );
+  }
+
+  @override
   void onRemove() {
+    _padDisconnections?.cancel();
+    _padDisconnections = null;
     _sounds?.dispose();
     super.onRemove();
   }
@@ -603,6 +668,7 @@ abstract class TubeHost({required super.status, math.Random? random})
     fitView();
     _morph(dt * world.timeScale);
     advance(dt * world.timeScale);
+    _aim(dt * world.timeScale);
     music?.level = musicLevel;
     super.update(dt);
     afterUpdate(dt);
@@ -744,19 +810,24 @@ abstract class TubeHost({required super.status, math.Random? random})
     gap += stop - target;
     target = stop;
     _slides[pointer] = (x: x, gap: gap);
+    final by = _nearestAcross(tube, target) - shipStep;
+    if (by != 0) {
+      moveShipBy(by / PlayerComponent.stepsPerLane);
+    }
+  }
+
+  /// Returns the step across [tube] nearest to [x], in tube units.
+  static int _nearestAcross(Tube tube, double x) {
     var nearest = 0;
     var least = double.infinity;
-    for (var step = 0; step < steps; step++) {
-      final off = (xOf(step) - target).abs();
+    for (var step = 0; step < _stepsOn(tube); step++) {
+      final off = (_pointOn(tube, step).dx - x).abs();
       if (off < least) {
         nearest = step;
         least = off;
       }
     }
-    final by = nearest - shipStep;
-    if (by != 0) {
-      moveShipBy(by / PlayerComponent.stepsPerLane);
-    }
+    return nearest;
   }
 
   /// Moves the ship toward the step at the angle of finger [pointer], at
@@ -769,21 +840,7 @@ abstract class TubeHost({required super.status, math.Random? random})
   void _circle(int pointer, Vector2 position) {
     final at = camera.globalToLocal(position);
     final tube = view.tube;
-    if (!identical(tube, _anglesTube)) {
-      _anglesTube = tube;
-      _stepAngles = [
-        for (var step = 0; step < _stepsOn(tube); step++)
-          _pointOn(tube, step).direction,
-      ];
-      if (tube.isOpen) {
-        for (var step = 1; step < _stepAngles.length; step++) {
-          _stepAngles[step] =
-              _stepAngles[step - 1] +
-              _turnOf(_stepAngles[step] - _stepAngles[step - 1]);
-        }
-      }
-      _nearEnd = tube.points.map((point) => point.distance).reduce(math.max);
-    }
+    _fitAngles(tube);
     if (at.length < circleHole * _nearEnd * view.rimScale) {
       _circlings.remove(pointer);
       return;
@@ -813,24 +870,98 @@ abstract class TubeHost({required super.status, math.Random? random})
       target = stop;
     }
     _circlings[pointer] = (angle: angle, gap: gap);
+    final by = _stepsTo(tube, _nearestAt(target, unwound: tube.isOpen));
+    if (by != 0) {
+      moveShipBy(by / PlayerComponent.stepsPerLane);
+    }
+  }
+
+  /// Fits [_stepAngles] and [_nearEnd] to [tube], unless they're [tube]'s
+  /// already, or [again].
+  ///
+  /// A tube that [Tube.morphs] moves its points without becoming another
+  /// tube, so what was fitted to it before may be out of date.
+  void _fitAngles(Tube tube, {bool again = false}) {
+    if (identical(tube, _anglesTube) && !again) {
+      return;
+    }
+    _anglesTube = tube;
+    _stepAngles = [
+      for (var step = 0; step < _stepsOn(tube); step++)
+        _pointOn(tube, step).direction,
+    ];
+    if (tube.isOpen) {
+      for (var step = 1; step < _stepAngles.length; step++) {
+        _stepAngles[step] =
+            _stepAngles[step - 1] +
+            _turnOf(_stepAngles[step] - _stepAngles[step - 1]);
+      }
+    }
+    _nearEnd = tube.points.map((point) => point.distance).reduce(math.max);
+  }
+
+  /// Returns the step of [_stepAngles] nearest to [angle]: by the unwound
+  /// angles if [unwound], or else the short way round.
+  int _nearestAt(double angle, {required bool unwound}) {
     var nearest = 0;
     var least = double.infinity;
     for (var step = 0; step < _stepAngles.length; step++) {
-      final off = tube.isOpen
-          ? (_stepAngles[step] - target).abs()
-          : _turnOf(_stepAngles[step] - target).abs();
+      final off = unwound
+          ? (_stepAngles[step] - angle).abs()
+          : _turnOf(_stepAngles[step] - angle).abs();
       if (off < least) {
         nearest = step;
         least = off;
       }
     }
-    final steps = _stepAngles.length;
-    var by = nearest - shipStep;
-    if (!tube.isOpen) {
-      by = (by + steps ~/ 2) % steps - steps ~/ 2;
+    return nearest;
+  }
+
+  /// Returns how many steps [step] is from the ship's, round [tube]: the
+  /// short way round a closed tube.
+  int _stepsTo(Tube tube, int step) {
+    final by = step - shipStep;
+    if (tube.isOpen) {
+      return by;
     }
+    final steps = _stepsOn(tube);
+    return (by + steps ~/ 2) % steps - steps ~/ 2;
+  }
+
+  /// Moves the ship toward where the gamepads' left stick points, at up to
+  /// [stickSpeed], over [dt] seconds of the world's time, once the stick
+  /// tilts past [stickDeadZone].
+  ///
+  /// Round the tube, the ship goes the short way to the step in the stick's
+  /// direction from the centre of the tube's near end; on an open tube, a
+  /// stick pointing into the opening aims at the nearer end. Across a tube
+  /// that [Tube.runsAcross], the ship goes to the step as far across as the
+  /// stick tilts left or right. A stick at rest leaves the ship where it is.
+  void _aim(double dt) {
+    final (:x, :y) = _stick;
+    if (dt <= 0 ||
+        !_inputMoves ||
+        x * x + y * y < stickDeadZone * stickDeadZone) {
+      return;
+    }
+    final tube = view.tube;
+    final int target;
+    if (tube.runsAcross) {
+      final first = _pointOn(tube, 0).dx;
+      final last = _pointOn(tube, _stepsOn(tube) - 1).dx;
+      final left = math.min(first, last);
+      final right = math.max(first, last);
+      final across = (x.clamp(-1.0, 1.0) + 1) / 2;
+      target = _nearestAcross(tube, left + across * (right - left));
+    } else {
+      _fitAngles(tube, again: tube.morphs);
+      // The stick's y is up, the world's down.
+      target = _nearestAt(math.atan2(-y, x), unwound: false);
+    }
+    final by = _stepsTo(tube, target);
     if (by != 0) {
-      moveShipBy(by / PlayerComponent.stepsPerLane);
+      final most = stickSpeed * dt;
+      moveShipBy((by / PlayerComponent.stepsPerLane).clamp(-most, most));
     }
   }
 
@@ -946,6 +1077,73 @@ abstract class TubeHost({required super.status, math.Random? random})
     }
     onFiringChanged();
     return KeyEventResult.handled;
+  }
+
+  /// Handles a gamepad's [event].
+  ///
+  /// The left stick aims the ship (see [_aim]). While held, the d-pad moves
+  /// it as the arrow keys do, and A and the right trigger fire. X calls
+  /// [onEnter], as Enter does, while the game isn't over, and Start ends the
+  /// wait at Game Over. At READY, any button or trigger ends the wait, and
+  /// does nothing else. While the game is paused, as under the settings
+  /// panel, presses do nothing, and their buttons don't count as held after.
+  @override
+  void onGamepadEvent(NormalizedGamepadEvent event) {
+    super.onGamepadEvent(event);
+    final value = event.value;
+    switch (event.axis) {
+      case GamepadAxis.leftStickX:
+        _stick = (x: value, y: _stick.y);
+      case GamepadAxis.leftStickY:
+        _stick = (x: _stick.x, y: value);
+      case GamepadAxis.leftTrigger:
+        _padButton(GamepadButton.leftTrigger, value);
+      case GamepadAxis.rightTrigger:
+        _padButton(GamepadButton.rightTrigger, value);
+      case GamepadAxis.rightStickX || GamepadAxis.rightStickY:
+        break;
+      case null:
+        if (event.button case final button?) {
+          _padButton(button, value);
+        }
+    }
+  }
+
+  /// Handles gamepad [button] at [value]: a press when it goes past
+  /// [padPress], and a release when it comes back.
+  void _padButton(GamepadButton button, double value) {
+    if (value < padPress) {
+      _padDown.remove(button);
+      if (_padHeld.remove(button)) {
+        onFiringChanged();
+      }
+      return;
+    }
+    if (!_padDown.add(button) || isPaused) {
+      return;
+    }
+    if (isReady) {
+      endWait();
+    } else if (_padHoldButtons.contains(button)) {
+      _padHeld.add(button);
+      onFiringChanged();
+    } else if (button == GamepadButton.x && !isOver) {
+      onEnter();
+    } else if (button == GamepadButton.start && isOver) {
+      endWait();
+    }
+  }
+
+  /// Forgets the gamepads' buttons and stick when a gamepad disconnects, as
+  /// their releases won't come.
+  ///
+  /// With more than one gamepad, the others' buttons that are still held
+  /// count again once they're pressed again.
+  void onGamepadDisconnected() {
+    _padDown.clear();
+    _padHeld.clear();
+    _stick = (x: 0, y: 0);
+    onFiringChanged();
   }
 }
 
