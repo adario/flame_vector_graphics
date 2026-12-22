@@ -210,16 +210,25 @@ class Tube(
         corners.last,
       ], isOpen: true);
 
-  /// Creates an open outline that lies flat at the bottom, from (-1, 1) to
-  /// (1, 1), with [lanes] lanes, and that can [morph] into [waves] waves
-  /// [height] high that travel right.
+  /// Creates an open outline that lies flat at the bottom, from
+  /// (-[spread], 1) to ([spread], 1), with [lanes] lanes, and that can
+  /// [morph] into [waves] waves [height] high that travel right.
+  ///
+  /// A [spread] over 1 widens its lanes, and puts its ends outside the
+  /// square that other tubes keep within.
   ///
   /// Its first keyframe is flat, and each next one is the [sine] moved right
   /// by a lane's share of a wave.
-  factory Tube.wave(String name, int lanes, int waves, double height) {
+  factory Tube.wave(
+    String name,
+    int lanes,
+    int waves,
+    double height, {
+    double spread = 1,
+  }) {
     final flat = [
-      ..._split(const Offset(-1, 1), const Offset(1, 1), lanes),
-      const Offset(1, 1),
+      ..._split(Offset(-spread, 1), Offset(spread, 1), lanes),
+      Offset(spread, 1),
     ];
     return Tube(
       name,
@@ -231,7 +240,7 @@ class Tube(
               lanes,
               waves,
               height,
-              2 / lanes,
+              2 * spread / lanes,
               phase: (key - 1) * waves / lanes,
             ),
     );
@@ -574,8 +583,12 @@ abstract final class Tubes() {
   ], 4);
 
   /// The floor, with 12 lanes, that morphs into 2 waves of a sine that
-  /// travel right.
-  static final wave = Tube.wave('Wave', 12, 2, 0.2);
+  /// travel right, 1.08 wide a side, so that it reaches further across a
+  /// landscape view.
+  ///
+  /// The view fits the rim's 2 across in 90% of its shorter side, so up to
+  /// about 1.1 still shows whole, in portrait too.
+  static final wave = Tube.wave('Wave', 12, 2, 0.2, spread: 1.08);
 
   /// The valley, that morphs into the floor, then into a ridge as high as
   /// the valley is deep, then back.
