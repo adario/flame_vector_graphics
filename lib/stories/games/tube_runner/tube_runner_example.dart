@@ -13,12 +13,14 @@ import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 
 /// What the game resumes from when it switches to another renderer: its
-/// runner's snapshot, the score, the lives and the laps done.
+/// runner's snapshot, the score, the lives, the laps done and the lap that
+/// the game started at.
 typedef TubeRunnerSnapshot = ({
   RunnerSnapshot runner,
   int score,
   int lives,
   int laps,
+  int startLap,
 });
 
 /// A prototype of an endless runner, where running is flying: see
@@ -43,6 +45,7 @@ abstract class TubeRunnerExample({
       score = from.score;
       lives = from.lives;
       _laps = from.laps;
+      _startLap = from.startLap;
     }
   }
 
@@ -50,11 +53,18 @@ abstract class TubeRunnerExample({
   final runner = RunnerMode(from: from?.runner);
 
   /// What a game with another renderer resumes from.
-  TubeRunnerSnapshot get snapshot =>
-      (runner: runner.snapshot, score: score, lives: lives, laps: _laps);
+  TubeRunnerSnapshot get snapshot => (
+    runner: runner.snapshot,
+    score: score,
+    lives: lives,
+    laps: _laps,
+    startLap: _startLap,
+  );
 
   /// How long the ship must survive in a tube to go on to the next one, in
   /// seconds of play: each of [lapTimes] in turn, then the last one.
+  ///
+  /// A new game goes on from the lap in which the game before it ended.
   static const firstLapTime = 45.0;
   static const lapTimes = [
     firstLapTime,
@@ -70,8 +80,14 @@ abstract class TubeRunnerExample({
   /// How many laps the ship has done since the game began.
   int _laps = 0;
 
+  /// Which of [lapTimes] the game's first lap takes: 0 at first, then, for
+  /// each new game, the one that the lap in which the game before it ended
+  /// took.
+  int _startLap = 0;
+
   /// How long the ship must survive in this tube, in seconds of play.
-  double get lapTime => lapTimes[math.min(_laps, lapTimes.length - 1)];
+  double get lapTime =>
+      lapTimes[math.min(_startLap + _laps, lapTimes.length - 1)];
 
   /// How much faster the ship flies at first for each lap done, in tube units
   /// a second, up to the top of [flightSpeedRange].
@@ -186,8 +202,9 @@ abstract class TubeRunnerExample({
     over at its rim, where the Tube knob follows it and enemies come again as
     after READY. There, the ship flies at its first speed again, and that
     speed is 0.05 units a second faster for each lap done, up to 2 units a
-    second, the top of the Flight speed knob. A new game starts again with a
-    60-second lap, at the knob's speed.
+    second, the top of the Flight speed knob. A new game starts again at the
+    knob's speed, with a lap as long as the one in which the last game ended,
+    or as the next one if that lap was ending.
 
     The ship's shots fly ahead of it as fast as Tube Shooter's, and go up to
     8 units ahead of the ship, or until the tube bends them out of sight,
@@ -264,8 +281,14 @@ abstract class TubeRunnerExample({
   @override
   void endWait() {
     if (runner.isOver) {
-      // A lap that is still ending brings the new game's first tube.
-      _laps = runner.isEndingLap ? -1 : 0;
+      // A lap that is still ending brings the new game's first tube, which
+      // takes the next lap's time.
+      final ending = runner.isEndingLap;
+      _startLap = math.min(_startLap + _laps, lapTimes.length - 1);
+      if (ending) {
+        _startLap++;
+      }
+      _laps = ending ? -1 : 0;
     }
     runner.endWait();
   }
