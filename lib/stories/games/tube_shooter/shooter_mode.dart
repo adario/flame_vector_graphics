@@ -818,6 +818,7 @@ class ShooterMode({
     _explode(player, player.depth, color: TubeColors.ship);
     gameRef.play(Sound.crash);
     player.fadeOut();
+    bolts.fadeOut();
     for (final spawn in spawns) {
       spawn.wander();
     }

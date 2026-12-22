@@ -478,7 +478,7 @@ class RunnerMode({
 
   /// The inputs of the last time the tube's paths were made: how far the
   /// ship had flown, the view's version, the ship's lane and its colour, the
-  /// flashing enemy and its flash, and the bolts.
+  /// flashing enemy and its flash, the bolts and their opacity.
   double _tubeFlown = double.nan;
   int _tubeVersion = -1;
   int? _tubeLane;
@@ -486,6 +486,12 @@ class RunnerMode({
   RunnerEnemyComponent? _tubeFlasher;
   double _tubeFlash = 0;
   List<TubeBolt> _tubeBolts = const [];
+  double _tubeBoltAlpha = 1;
+
+  /// The zappers whose bolts ran when the ship was lost, and when that was
+  /// on [_clock]: their bolts fade out over [TubeHost.boltFadeTime].
+  List<RunnerZapperComponent> _fadingZappers = const [];
+  double _boltsLostAt = 0;
 
   /// The components that draw the zappers' bolts, and their halo when the
   /// renderer doesn't draw glows.
@@ -924,6 +930,7 @@ class RunnerMode({
     }
     _leaving.clear();
     _fadingSpikes.clear();
+    _fadingZappers = const [];
     _tubeFlown = double.nan;
   }
 
@@ -1172,6 +1179,11 @@ class RunnerMode({
       ]);
       _endRunAt(double.infinity);
     }
+    _fadingZappers = [
+      for (final enemy in _enemies)
+        if (enemy is RunnerZapperComponent && enemy.isZapping) enemy,
+    ];
+    _boltsLostAt = _clock;
     _fadeAllOut();
     _setState(RunnerState.dying);
   }
@@ -1245,7 +1257,8 @@ class RunnerMode({
   ///
   /// While the zappers pulse, their bolts zigzag down their lanes to the
   /// ship's ring. They glow in their colour, or have wider, see-through
-  /// copies.
+  /// copies. When the ship is lost, the bolts that ran fade out over
+  /// [TubeHost.boltFadeTime], with their zappers where they fade.
   void _updateTube() {
     // The ship knows its lane only after it loads. As in Tube Shooter, its
     // lane shows only during play.
@@ -1255,11 +1268,24 @@ class RunnerMode({
     if (flash == 0) {
       flasher = null;
     }
-    final bolts = <TubeBolt>[
+    var bolts = <TubeBolt>[
       for (final enemy in _enemies)
         if (enemy is RunnerZapperComponent && enemy.isZapping)
           (lane: enemy.lane, far: enemy.at),
     ];
+    var boltAlpha = 1.0;
+    if (bolts.isEmpty && _fadingZappers.isNotEmpty) {
+      boltAlpha = 1 - (_clock - _boltsLostAt) / TubeHost.boltFadeTime;
+      if (boltAlpha > 0) {
+        bolts = [
+          for (final zapper in _fadingZappers)
+            (lane: zapper.lane, far: zapper.at),
+        ];
+      } else {
+        _fadingZappers = const [];
+        boltAlpha = 1;
+      }
+    }
     final run = this.run;
     final tubeColor = run?.color ?? _colorOf(view.tube);
     // In each tube, the ship's lane fades in as it does in Tube Shooter's
@@ -1275,7 +1301,8 @@ class RunnerMode({
         laneColor == _tubeLaneColor &&
         flasher == _tubeFlasher &&
         flash == _tubeFlash &&
-        listEquals(bolts, _tubeBolts)) {
+        listEquals(bolts, _tubeBolts) &&
+        boltAlpha == _tubeBoltAlpha) {
       return;
     }
     _tubeFlown = _flown;
@@ -1285,6 +1312,7 @@ class RunnerMode({
     _tubeFlasher = flasher;
     _tubeFlash = flash;
     _tubeBolts = bolts;
+    _tubeBoltAlpha = boltAlpha;
     // The explosions remove themselves when they're done.
     _blasts.removeWhere((blast) => blast.isRemoving || blast.isRemoved);
     final placed = _placed
@@ -1384,14 +1412,14 @@ class RunnerMode({
     _boltHalo = _replaceQuads(
       _boltHalo,
       quads.boltHalo,
-      TubeColors.bolts.withValues(alpha: haloAlpha),
+      TubeColors.bolts.withValues(alpha: haloAlpha * boltAlpha),
     );
     _bolts = _replaceQuads(
       _bolts,
       quads.bolts,
-      TubeColors.bolts,
+      TubeColors.bolts.withValues(alpha: boltAlpha),
       glow: gameRef.rendererGlows
-          ? flashGlow(laneGlowWidths, 1, TubeColors.bolts)
+          ? flashGlow(laneGlowWidths, boltAlpha, TubeColors.bolts)
           : null,
     );
     for (var i = 0; i < placed.length; i++) {

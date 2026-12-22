@@ -53,6 +53,10 @@ abstract class TubeHost({required super.status, math.Random? random})
   /// sees what destroyed it.
   static const boltGrace = 0.2;
 
+  /// How long the zappers' bolts take to fade out when the ship is lost, in
+  /// seconds.
+  static const boltFadeTime = 0.5;
+
   static const startLives = 3;
 
   /// The cap height, in logical pixels, of the texts at the bottom.
