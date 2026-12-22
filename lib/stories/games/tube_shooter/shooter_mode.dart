@@ -240,6 +240,13 @@ class ShooterMode({
       _state == TubeState.play &&
       _pulseClock >= level.pulsePeriod - level.pulseTime;
 
+  /// Whether the zappers' bolts destroy the ship: while they pulse, from
+  /// [TubeHost.boltGrace] into the pulse.
+  bool get isStriking =>
+      isPulsing &&
+      _pulseClock >=
+          level.pulsePeriod - level.pulseTime + TubeHost.boltGrace;
+
   /// Whether the zappers flash white, just before a pulse.
   bool get isWarning {
     final pulse = level.pulsePeriod - level.pulseTime;

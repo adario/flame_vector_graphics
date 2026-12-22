@@ -46,7 +46,8 @@ class ZapperComponent({required super.lane, required super.depth, super.from})
       (untilFlip: _untilFlip, white: _white, warned: _warned);
 
   @override
-  bool destroysShip(int shipLane) => isZapping && lane == shipLane;
+  bool destroysShip(int shipLane) =>
+      isZapping && shooter.isStriking && lane == shipLane;
 
   @override
   void move(double dt) {

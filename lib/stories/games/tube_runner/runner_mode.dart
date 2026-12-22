@@ -506,6 +506,13 @@ class RunnerMode({
   /// Whether the zappers are pulsing.
   bool get isPulsing => _pulseClock >= _level.pulsePeriod - _level.pulseTime;
 
+  /// Whether the zappers' bolts destroy the ship: while they pulse, from
+  /// [TubeHost.boltGrace] into the pulse.
+  bool get isStriking =>
+      isPulsing &&
+      _pulseClock >=
+          _level.pulsePeriod - _level.pulseTime + TubeHost.boltGrace;
+
   /// Whether the zappers flash white, just before a pulse.
   bool get isWarning {
     final pulse = _level.pulsePeriod - _level.pulseTime;
@@ -776,7 +783,8 @@ class RunnerMode({
   /// Any of them in the ship's lane touches it when it reaches the ship's
   /// ring, however the ship got into that lane. Those that passed the ring
   /// earlier are already gone, through [_dropPassed]. A zapper's bolt down
-  /// the ship's lane destroys the ship too.
+  /// the ship's lane destroys the ship too, once it has shown for
+  /// [TubeHost.boltGrace].
   void _collide() {
     final lane = ship.lane;
     if (_spikes.any(
@@ -788,6 +796,7 @@ class RunnerMode({
               (enemy.at <= _flown && enemy.hits(lane)) ||
               (enemy is RunnerZapperComponent &&
                   enemy.isZapping &&
+                  isStriking &&
                   enemy.lane == lane),
         ) ||
         _enemyShots.any((shot) => shot.lane == lane && shot.at <= _flown)) {

@@ -48,6 +48,11 @@ abstract class TubeHost({required super.status, math.Random? random})
   /// The seconds from the ship's destruction to its return.
   static const respawnTime = 1.5;
 
+  /// How long the zappers' bolts show at the start of a pulse before they
+  /// destroy the ship, in seconds of the pulse's clock, so that the player
+  /// sees what destroyed it.
+  static const boltGrace = 0.2;
+
   static const startLives = 3;
 
   /// The cap height, in logical pixels, of the texts at the bottom.
