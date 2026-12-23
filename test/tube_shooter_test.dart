@@ -2682,6 +2682,26 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   });
+
+  testWidgets('Space, Down and S fire while held, and Up does not', (
+    tester,
+  ) async {
+    final game = await playing(tester);
+    for (final key in [
+      LogicalKeyboardKey.space,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.keyS,
+    ]) {
+      await tester.sendKeyDownEvent(key);
+      expect(game.isFiring, isTrue, reason: key.keyLabel);
+      await tester.sendKeyUpEvent(key);
+      expect(game.isFiring, isFalse, reason: key.keyLabel);
+    }
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowUp);
+    expect(game.isFiring, isFalse);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpWidget(const SizedBox());
+  });
 }
 
 /// Returns how many ships the lives' HUD of [game] shows.

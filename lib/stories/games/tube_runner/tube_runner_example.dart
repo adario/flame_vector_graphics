@@ -143,19 +143,20 @@ abstract class TubeRunnerExample({
     renderer that the Renderer knob picks; with Flame SVG, Flame's
     PathComponent draws them all.
 
-    Move the ship round the tube with the arrow keys, A and D, by dragging
-    left and right, or by a lane per scroll of the mouse wheel. On Android
-    and iOS, a finger that circles round the tube's centre moves it instead.
-    Fire down its lane with the space bar, or while dragging. With a gamepad,
-    the left stick points where the ship goes round the tube, or across a
-    tube that runs left to right, the d-pad moves it as the arrow keys do,
-    and A or the right trigger fires. The Tube knob
-    picks one of Tube Shooter's tubes, and the ship switches to it without
-    stopping, with the lap's time starting again. On an open tube, the ship
-    stops at the ends. Where the tube bends, its nearer lanes hide what's
-    beyond them, as a closed tube's walls do. Each tube shows in the colour of
-    its Tube Shooter level, as on a run, and the ship's lane fades in to the
-    ship's colour, as in Tube Shooter.
+    Move the ship round the tube with the Left and Right arrows, A and D, by
+    dragging left and right, or by a lane per scroll of the mouse wheel. On
+    Android and iOS, a finger that circles round the tube's centre moves it
+    instead. Fire down its lane with the space bar, the Down arrow or S, so
+    that one hand on either side of the keyboard can play, or while
+    dragging. With a gamepad, the left stick points where the ship goes
+    round the tube, or across a tube that runs left to right, the d-pad
+    moves it as the Left and Right arrows do, and A or the right trigger
+    fires. The Tube knob picks one of Tube Shooter's tubes, and the ship
+    switches to it without stopping, with the lap's time starting again. On
+    an open tube, the ship stops at the ends. Where the tube bends, its
+    nearer lanes hide what's beyond them, as a closed tube's walls do. Each
+    tube shows in the colour of its Tube Shooter level, as on a run, and the
+    ship's lane fades in to the ship's colour, as in Tube Shooter.
 
     READY shows until a tap or a key starts the game. The first enemy comes 2
     seconds later, and the next ones every 3 seconds. Each enemy that the ship's

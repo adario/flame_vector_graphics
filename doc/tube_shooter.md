@@ -4,15 +4,16 @@ A tube shooter in vector lines, inspired by Atari's Tempest (1981) (`stories/gam
 component). It draws no SVGs: every line in it, text included, is a path, drawn by a `RasterizerPathComponent`, or with
 the Flame entry, by Flame's `PathComponent`.
 
-- **Controls.** Move the ship round the rim of the tube with the arrow keys or A and D, by dragging left and right, or
-  by a lane per scroll of the mouse wheel. On Android and iOS, a finger that circles round the tube's centre moves it
-  instead. Fire down the ship's lane with the space bar, or while dragging. Enter, or a double tap, destroys all the
-  enemies in the tube, once a round. A tap or a key starts each round, and goes on after a lost ship.
+- **Controls.** Move the ship round the rim of the tube with the Left and Right arrows or A and D, by dragging left and
+  right, or by a lane per scroll of the mouse wheel. On Android and iOS, a finger that circles round the tube's centre
+  moves it instead. Fire down the ship's lane with the space bar, the Down arrow or S, so that one hand on either side
+  of the keyboard can play, or while dragging. Enter, or a double tap, destroys all the enemies in the tube, once a
+  round. A tap or a key starts each round, and goes on after a lost ship.
 - **Gamepads.** The left stick points where the ship goes round the tube, or across a tube that runs left to right, and
-  the d-pad moves it as the arrow keys do. A or the right trigger fires, and X destroys all the enemies. Any button but
-  Back starts a round, and Start a new game after Game Over. On Android, the app's `MainActivity` hands gamepad input to
-  the `gamepads` plugin. Tube Runner reads gamepads the same way. On its own, outside the Widgetbook, Back opens the
-  settings panel, which the d-pad and A then drive, and B or Back closes.
+  the d-pad moves it as the Left and Right arrows do. A or the right trigger fires, and X destroys all the enemies. Any
+  button but Back starts a round, and Start a new game after Game Over. On Android, the app's `MainActivity` hands
+  gamepad input to the `gamepads` plugin. Tube Runner reads gamepads the same way. On its own, outside the Widgetbook,
+  Back opens the settings panel, which the d-pad and A then drive, and B or Back closes.
 - **Play.** Five kinds of enemies climb the tube. Once they're all gone, the ship drops down its lane, and a spike left
   in that lane destroys it. The ship then flies down Tube Runner's endless tube while the round's enemies come again,
   and flies out onto the rim of the next of ten tubes. Each round is 5% faster than the last.

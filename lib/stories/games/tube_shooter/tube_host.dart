@@ -356,7 +356,7 @@ abstract class TubeHost({required super.status, math.Random? random})
   final _waitPointers = <int>{};
 
   /// The pointers that went down while the game wasn't waiting. The ship
-  /// fires while any of them is down, or while [_fireKey] is held.
+  /// fires while any of them is down, or while one of [_fireKeys] is held.
   final _firePointers = <int>{};
 
   /// The keys that move the ship, fire and end the game's waits, identified
@@ -369,7 +369,14 @@ abstract class TubeHost({required super.status, math.Random? random})
     PhysicalKeyboardKey.arrowRight,
     PhysicalKeyboardKey.keyD,
   };
-  static const _fireKey = PhysicalKeyboardKey.space;
+
+  /// Space, and Down and S, so that one hand on either side of the keyboard
+  /// both moves the ship and fires.
+  static final _fireKeys = {
+    PhysicalKeyboardKey.space,
+    PhysicalKeyboardKey.arrowDown,
+    PhysicalKeyboardKey.keyS,
+  };
   static final _enterKeys = {
     PhysicalKeyboardKey.enter,
     PhysicalKeyboardKey.numpadEnter,
@@ -432,11 +439,11 @@ abstract class TubeHost({required super.status, math.Random? random})
           ? 1
           : 0);
 
-  /// Whether the player fires: while a drag is down, the fire key is held, or
+  /// Whether the player fires: while a drag is down, a fire key is held, or
   /// a gamepad's A button or right trigger is held.
   bool get isFiring =>
       _firePointers.isNotEmpty ||
-      _heldKeys.contains(_fireKey) ||
+      _heldKeys.any(_fireKeys.contains) ||
       _padHeld.any(_padFireButtons.contains);
 
   /// Forgets the pointers that went down while the game waited, when the
@@ -1075,7 +1082,7 @@ abstract class TubeHost({required super.status, math.Random? random})
       }
       return KeyEventResult.handled;
     }
-    if (key != _fireKey &&
+    if (!_fireKeys.contains(key) &&
         !_leftKeys.contains(key) &&
         !_rightKeys.contains(key)) {
       return KeyEventResult.ignored;
