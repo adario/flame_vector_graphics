@@ -27,6 +27,12 @@ its id or name as `flutter devices` lists them, before its folder opens:
   python3 -I tool/build_standalone.py tube_runner android release \
       --install emulator-5554
 
+With --speed, Tube Shooter and Tube Runner run at that speed instead of 1,
+above 0 and up to 2, as the Widgetbook's Speed does, through the SPEED
+define (`--dart-define=SPEED=0.8`, which `flutter run` takes too):
+
+  python3 -I tool/build_standalone.py tube_runner web release --speed 0.8
+
 Arguments after `--` go to `flutter build` as they are, such as
 `-- --no-codesign` for iOS, or `-- -o build/web_pinball` for the web.
 """
@@ -56,6 +62,9 @@ PLATFORMS = {
 }
 
 MODES = ['debug', 'profile', 'release']
+
+# The games that take --speed.
+SPEED_GAMES = ['tube_shooter', 'tube_runner']
 
 EXAMPLE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -175,6 +184,10 @@ def main():
     parser.add_argument('--install', metavar='DEVICE',
                         help='install the app on this device, by its id or '
                         'name, for Android and iOS')
+    parser.add_argument('--speed', type=float,
+                        help='the speed that the game runs at, above 0 and '
+                        'up to 2, instead of 1, for %s' %
+                        ' and '.join(SPEED_GAMES))
     args = parser.parse_args()
 
     apple = args.platform in ('ios', 'macos')
@@ -193,6 +206,11 @@ def main():
                                            args.bundle_id):
         parser.error('a bundle id has letters, digits and hyphens, in two or '
                      'more parts with dots between them')
+    if args.speed is not None:
+        if args.game not in SPEED_GAMES:
+            parser.error('--speed is for %s only' % ' and '.join(SPEED_GAMES))
+        if not 0 < args.speed <= 2:
+            parser.error('--speed is above 0 and up to 2')
     if args.team_id and not re.fullmatch(r'[A-Z0-9]{10}', args.team_id):
         parser.error('a team id has 10 capital letters and digits')
 
@@ -211,6 +229,10 @@ def main():
         command.append('--no-tree-shake-icons')
         if args.archive:
             command.append('--config-only')
+    if args.speed is not None:
+        # lib/commons/standalone_game.dart reads it. With --config-only, it
+        # goes in the generated xcconfig, for the archive below.
+        command.append('--dart-define=SPEED=%r' % args.speed)
     env = dict(os.environ)
     # Build settings for xcodebuild, over the defaults in
     # ios/Flutter/*.xcconfig and macos/Runner/Configs/AppInfo.xcconfig.

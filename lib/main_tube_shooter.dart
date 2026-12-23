@@ -13,9 +13,9 @@ void main() {
 
 /// Tube Shooter's story without a status bar.
 ///
-/// A settings panel holds the story's Widgetbook knobs, except zoom and
-/// speed, which stay at 1. The game starts at the first level, with 500
-/// stars and without glow.
+/// A settings panel holds the story's Widgetbook knobs, except zoom, which
+/// stays at 1, and speed, which the build picks (see [definedSpeed]).
+/// The game starts at the first level, with 500 stars and without glow.
 class const TubeShooterApp({
   /// Whether the game plays its sounds at the start.
   final bool sound = true,
@@ -37,6 +37,7 @@ class const TubeShooterApp({
         // does.
         onLevel: (level) => onChanged(settings.copyWith(level: level)),
         glow: settings.glow,
+        speed: definedSpeed,
         sound: settings.sound,
         music: settings.music,
         statusLines: 0,

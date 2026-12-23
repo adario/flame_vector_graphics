@@ -66,6 +66,8 @@ Its options:
   On macOS, which flutter doesn't archive, `xcodebuild archive` makes it, once `flutter build macos --config-only` has
   set the project up for the game. It uses the same build settings, plus the Hardened Runtime that notarization needs
   (`APP_HARDENED_RUNTIME`, off in other builds).
+- **`--speed 0.8`**, for Tube Shooter and Tube Runner, makes the game run at that speed instead of 1, above 0 and up
+  to 2, as the Widgetbook's Speed does. It passes `--dart-define=SPEED=0.8`, which `flutter run` takes too.
 - **`--install <device>`**, on Android and iOS without `--archive`, installs the app on a device, given by its id or
   name as `flutter devices` lists them, before the folder opens.
 

@@ -170,3 +170,22 @@ class _StandaloneGameState<S extends Object>()
     );
   }
 }
+
+/// The world's speed in the standalone games that take one, from the `SPEED`
+/// define, as `--dart-define=SPEED=0.8` or tool/build_standalone.py's
+/// `--speed 0.8` give it: see [speedFrom].
+///
+/// A build define, because the standalone games' panels have no Speed row.
+// ignore: do_not_use_environment
+final double definedSpeed = speedFrom(const String.fromEnvironment('SPEED'));
+
+/// Returns the speed that [define] gives, if it's a number above 0 and up to
+/// 2, as the Speed addon's range is, or else 1.
+@visibleForTesting
+double speedFrom(String define) {
+  final speed = double.tryParse(define);
+  if (speed == null || !(speed > 0 && speed <= 2)) {
+    return 1;
+  }
+  return speed;
+}

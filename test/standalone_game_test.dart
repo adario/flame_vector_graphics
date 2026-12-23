@@ -298,4 +298,15 @@ void main() {
     await pumpFrames(tester, 10);
     expect(panel.open, isFalse);
   });
+
+  test('the SPEED define gives speeds above 0 and up to 2, or else 1', () {
+    expect(speedFrom('0.8'), 0.8);
+    expect(speedFrom('2'), 2);
+    expect(speedFrom('1e-05'), 1e-5);
+    for (final define in ['', '0', '-0.5', '2.01', 'NaN', 'fast']) {
+      expect(speedFrom(define), 1, reason: define);
+    }
+    // No define, as in this test run.
+    expect(definedSpeed, 1);
+  });
 }

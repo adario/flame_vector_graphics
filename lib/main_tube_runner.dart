@@ -16,9 +16,10 @@ void main() {
 
 /// Tube Runner's story without a status bar.
 ///
-/// A settings panel holds the story's Widgetbook knobs, except zoom and
-/// speed, which stay at 1. The ship starts flying down the hexagon at the
-/// default flight speed, with 500 stars.
+/// A settings panel holds the story's Widgetbook knobs, except zoom, which
+/// stays at 1, and speed, which the build picks (see [definedSpeed]).
+/// The ship starts flying down the hexagon at the default flight speed,
+/// with 500 stars.
 class const TubeRunnerApp({
   /// Whether the game plays its sounds at the start.
   final bool sound = true,
@@ -40,6 +41,7 @@ class const TubeRunnerApp({
         sound: settings.sound,
         music: settings.music,
         flightSpeed: settings.flightSpeed,
+        speed: definedSpeed,
         statusLines: 0,
       ),
       settingsBuilder: (renderer, settings, onChanged, screen) => [
