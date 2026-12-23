@@ -6,9 +6,9 @@ the Flame entry, by Flame's `PathComponent`.
 
 - **Controls.** Move the ship round the rim of the tube with the Left and Right arrows or A and D, by dragging left and
   right, or by a lane per scroll of the mouse wheel. On Android and iOS, a finger that circles round the tube's centre
-  moves it instead. Fire down the ship's lane with the space bar, the Down arrow or S, so that one hand on either side
-  of the keyboard can play, or while dragging. Enter, or a double tap, destroys all the enemies in the tube, once a
-  round. A tap or a key starts each round, and goes on after a lost ship.
+  moves it instead. Fire down the ship's lane with the space bar, the Up or Down arrow, or W or S, so that one hand on
+  either side of the keyboard can play, or while dragging. Enter, or a double tap, destroys all the enemies in the tube,
+  once a round. A tap or a key starts each round, and goes on after a lost ship.
 - **Gamepads.** The left stick points where the ship goes round the tube, or across a tube that runs left to right, and
   the d-pad moves it as the Left and Right arrows do. A or the right trigger fires, and X destroys all the enemies. Any
   button but Back starts a round, and Start a new game after Game Over. On Android, the app's `MainActivity` hands

@@ -146,9 +146,9 @@ abstract class TubeRunnerExample({
     Move the ship round the tube with the Left and Right arrows, A and D, by
     dragging left and right, or by a lane per scroll of the mouse wheel. On
     Android and iOS, a finger that circles round the tube's centre moves it
-    instead. Fire down its lane with the space bar, the Down arrow or S, so
-    that one hand on either side of the keyboard can play, or while
-    dragging. With a gamepad, the left stick points where the ship goes
+    instead. Fire down its lane with the space bar, the Up or Down arrow, or
+    W or S, so that one hand on either side of the keyboard can play, or
+    while dragging. With a gamepad, the left stick points where the ship goes
     round the tube, or across a tube that runs left to right, the d-pad
     moves it as the Left and Right arrows do, and A or the right trigger
     fires. The Tube knob picks one of Tube Shooter's tubes, and the ship

@@ -370,11 +370,13 @@ abstract class TubeHost({required super.status, math.Random? random})
     PhysicalKeyboardKey.keyD,
   };
 
-  /// Space, and Down and S, so that one hand on either side of the keyboard
-  /// both moves the ship and fires.
+  /// Space, and Up, Down, W and S, so that one hand on either side of the
+  /// keyboard both moves the ship and fires.
   static final _fireKeys = {
     PhysicalKeyboardKey.space,
+    PhysicalKeyboardKey.arrowUp,
     PhysicalKeyboardKey.arrowDown,
+    PhysicalKeyboardKey.keyW,
     PhysicalKeyboardKey.keyS,
   };
   static final _enterKeys = {

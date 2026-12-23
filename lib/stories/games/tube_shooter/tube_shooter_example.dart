@@ -61,10 +61,10 @@ abstract class TubeShooterExample({
     wheel. On Android and iOS, a finger that circles round the tube's centre
     moves it instead. On a Steam Deck, a trackpad set to Steam Input's Scroll
     Wheel mode turns it round as a finger circles. Fire down its lane with
-    the space bar, the Down arrow or S, so that one hand on either side of
-    the keyboard can play, or while dragging. Enter, or a double tap,
-    destroys all the enemies in the tube, one time per round. Tap or press a
-    key to start a round, and to continue after losing a ship.
+    the space bar, the Up or Down arrow, or W or S, so that one hand on
+    either side of the keyboard can play, or while dragging. Enter, or a double
+    tap, destroys all the enemies in the tube, one time per round. Tap or
+    press a key to start a round, and to continue after losing a ship.
 
     With a gamepad, the left stick points where the ship goes round the tube,
     or across a tube that runs left to right, and the d-pad moves it as the

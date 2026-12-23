@@ -2683,13 +2683,15 @@ void main() {
     });
   });
 
-  testWidgets('Space, Down and S fire while held, and Up does not', (
+  testWidgets('Space, Up, Down, W and S fire while held, and Q does not', (
     tester,
   ) async {
     final game = await playing(tester);
     for (final key in [
       LogicalKeyboardKey.space,
+      LogicalKeyboardKey.arrowUp,
       LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.keyW,
       LogicalKeyboardKey.keyS,
     ]) {
       await tester.sendKeyDownEvent(key);
@@ -2697,9 +2699,9 @@ void main() {
       await tester.sendKeyUpEvent(key);
       expect(game.isFiring, isFalse, reason: key.keyLabel);
     }
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowUp);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyQ);
     expect(game.isFiring, isFalse);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowUp);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyQ);
     await tester.pumpWidget(const SizedBox());
   });
 }
