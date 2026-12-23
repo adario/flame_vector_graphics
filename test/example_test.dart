@@ -153,6 +153,52 @@ void main() {
     });
   }
 
+  // Below 840 wide, Widgetbook's bar at the bottom holds the navigation and
+  // the knobs.
+  for (final width in [800.0, 1280.0]) {
+    testWidgets('the full view hides the panels in a window $width wide', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = Size(width, 600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        const FlameVectorGraphics(initialRoute: '/?path=games/rock-storm'),
+      );
+      Future<void> settle() async {
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      FlameGame game() =>
+          tester
+                  .widget<GameWidget>(
+                    find.byWidgetPredicate((w) => w is GameWidget),
+                  )
+                  .game!
+              as FlameGame;
+      // A panel's text: the navigation's in a wide window, the bottom bar's
+      // in a narrow one.
+      final panel = find.text(width < 840 ? 'Knobs' : 'Svg Shooter');
+
+      await settle();
+      final before = game();
+      expect(panel, findsOneWidget);
+      await tester.tap(find.byTooltip('Full view'));
+      await settle();
+      expect(panel, findsNothing);
+      expect(find.byTooltip('Exit full view'), findsOneWidget);
+      expect(game(), same(before));
+      await tester.tap(find.byTooltip('Exit full view'));
+      await settle();
+      expect(panel, findsOneWidget);
+      expect(game(), same(before));
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets("flame_svg's knobs show only with flame_svg", (tester) async {
     tester.view
       ..physicalSize = const Size(1280, 800)

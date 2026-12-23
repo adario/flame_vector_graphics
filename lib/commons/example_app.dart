@@ -30,11 +30,12 @@ class const ExampleApp({required final Widget child, super.key})
   }
 }
 
-/// The bar above a use case: its name, and buttons for its description and
-/// its code.
+/// The bar above a use case: its name, and buttons for its description, its
+/// code and the full view.
 class const _ExampleBar(final ExampleUseCase useCase) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final isFullView = WidgetbookState.of(context).previewMode;
     return Padding(
       padding: const EdgeInsets.only(left: 16, right: 8),
       child: Row(
@@ -61,7 +62,37 @@ class const _ExampleBar(final ExampleUseCase useCase) extends StatelessWidget {
             icon: const Icon(Icons.code),
             onPressed: () => launchUrl(Uri.parse(useCase.codeLink)),
           ),
+          IconButton(
+            tooltip: isFullView ? 'Exit full view' : 'Full view',
+            icon: Icon(isFullView ? Icons.fullscreen_exit : Icons.fullscreen),
+            onPressed: () => _showFullView(context, show: !isFullView),
+          ),
         ],
+      ),
+    );
+  }
+
+  /// Shows or hides Widgetbook's panels, so that the use case fills the
+  /// Widgetbook or not.
+  ///
+  /// The full view is Widgetbook's preview mode, which its `preview` query
+  /// parameter turns on. Widgetbook reads that only from a new route, so this
+  /// pushes the current route with or without it, as the platform would.
+  ///
+  /// A new route also gives Widgetbook a new layout. Changing its panels in
+  /// place would not do: its resizable layout keeps the panels it started
+  /// with.
+  static void _showFullView(BuildContext context, {required bool show}) {
+    final uri = WidgetbookState.of(context).uri;
+    final provider = Router.of(context).routeInformationProvider;
+    if (provider is! PlatformRouteInformationProvider) {
+      return;
+    }
+    provider.didPushRouteInformation(
+      RouteInformation(
+        uri: uri.replace(
+          queryParameters: {...uri.queryParameters, if (show) 'preview': ''},
+        ),
       ),
     );
   }
