@@ -3,32 +3,54 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/components/dot_component.dart';
-import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_field_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 
-/// A star whose white dot can be tinted in warp colours, from
-/// [TubeColors.starFar] to [TubeColors.starNear] as it comes closer.
+/// A star whose white dot can be tinted in warp colours, through
+/// [TubeColors.starWarp] as it comes closer.
 ///
-/// The colours come in [bands], over the distances where the stars brighten,
-/// from [StarFieldComponent.far] to [StarFieldComponent.bright]. It tints the
-/// dot only when its band changes, so that it rarely makes a new filter.
+/// Each colour is reached at its distance in [distances], in [steps] from the
+/// one before, which makes [bands] in all. It tints the dot only when its
+/// band changes, so that it rarely makes a new filter.
 mixin WarpStar on Component {
-  /// How many warp colours there are.
-  static const bands = 8;
+  /// How far from the eye each of [TubeColors.starWarp] is reached, in tube
+  /// units. Farther than the first, the stars keep the first colour.
+  ///
+  /// The farther stars are fainter and move less on screen, so the first
+  /// colours last over longer stretches, until the stars are bright enough to
+  /// show them.
+  static const distances = [7.5, 6.0, 4.7, 3.6, 2.7, 1.9, 1.0];
+
+  /// How many steps it takes from each of [TubeColors.starWarp] to the next,
+  /// and how many warp colours that makes.
+  static const steps = 3;
+  static final int bands = steps * (distances.length - 1) + 1;
 
   /// The warp colours, from the farthest band to the nearest.
   static final colors = [
-    for (var band = 0; band < bands; band++)
-      Color.lerp(TubeColors.starFar, TubeColors.starNear, band / (bands - 1))!,
+    for (var band = 0; band < bands; band++) _colorAt(band / steps),
   ];
+
+  /// Returns the colour [at] along [TubeColors.starWarp], blended between the
+  /// two colours round it.
+  static Color _colorAt(double at) {
+    const warp = TubeColors.starWarp;
+    return Color.lerp(warp[at.floor()], warp[at.ceil()], at - at.floor())!;
+  }
 
   /// Returns the band of a star [distance] from the eye.
   static int bandAt(double distance) {
-    const far = StarFieldComponent.far;
-    const bright = StarFieldComponent.bright;
-    final closeness = ((far - distance) / (far - bright)).clamp(0.0, 1.0);
-    return (closeness * (bands - 1)).round();
+    if (distance >= distances.first) {
+      return 0;
+    }
+    for (var i = 1; i < distances.length; i++) {
+      final to = distances[i];
+      if (distance > to) {
+        final from = distances[i - 1];
+        return ((i - 1 + (from - distance) / (from - to)) * steps).round();
+      }
+    }
+    return bands - 1;
   }
 
   /// The component that draws the dot.
