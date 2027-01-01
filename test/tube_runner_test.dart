@@ -353,12 +353,13 @@ void main() {
       final lane = game.tube.neighbour(game.runner.ship.lane, 2)!;
       game.runner.addEnemy(EnemyKind.zapper, lane);
       // The first pulse comes 2.4 seconds in, before the zapper's first flip
-      // at 3 seconds or later. It leaves the ship in another lane alone.
-      for (var i = 0; i < 300 && !game.runner.isPulsing; i++) {
+      // at 3 seconds or later, and strikes TubeHost.boltGrace into it. It
+      // leaves the ship in another lane alone.
+      for (var i = 0; i < 300 && !game.runner.isStriking; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
       await tester.pump(const Duration(milliseconds: 16));
-      expect(game.runner.isPulsing, isTrue);
+      expect(game.runner.isStriking, isTrue);
       expect(game.runner.state, RunnerState.play);
       game.runner.ship.moveBy(2);
       expect(game.runner.ship.lane, lane);
