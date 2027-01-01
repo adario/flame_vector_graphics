@@ -320,6 +320,12 @@ void main() {
 
   testWidgets("Tube Shooter's Level knob follows the rounds, and a picked "
       'level starts a new game', (tester) async {
+    // The music starts at the drop. Its player listens to this channel, and
+    // without an audio plugin, that would fail the test.
+    tester.binding.defaultBinaryMessenger.setMockStreamHandler(
+      const EventChannel('xyz.luan/audioplayers.global/events'),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
     tester.view
       ..physicalSize = const Size(1280, 800)
       ..devicePixelRatio = 1;

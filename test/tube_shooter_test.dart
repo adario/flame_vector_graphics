@@ -337,9 +337,11 @@ void main() {
       }
     });
 
-    test('every tube has lanes as wide, round its axis, within 1 of it, and '
-        'flips a shape onto its neighbour, through a closed one', () {
+    test('every tube has lanes as wide, round its axis, within 1 of it, or '
+        'a little more across for the Wave, and flips a shape onto its '
+        'neighbour, through a closed one', () {
       for (final tube in Tubes.all) {
+        final across = identical(tube, Tubes.wave) ? 1.08 : 1.0;
         final points = tube.points;
         final inside = ui.Path()..addPolygon(points, true);
         for (var i = 0; i < tube.laneCount; i++) {
@@ -353,7 +355,8 @@ void main() {
           // The lanes go round to the right along the bottom side, and none
           // points at the axis.
           expect(a.dx * b.dy - a.dy * b.dx, lessThan(-0.01), reason: tube.name);
-          expect(math.max(a.dx.abs(), a.dy.abs()), lessThan(1 + 1e-9));
+          expect(a.dx.abs(), lessThan(across + 1e-9), reason: tube.name);
+          expect(a.dy.abs(), lessThan(1 + 1e-9), reason: tube.name);
           for (final side in [-1, 1]) {
             final to = tube.neighbour(i, side);
             if (to == null) {
@@ -1901,8 +1904,12 @@ void main() {
     expect(boltsPath(), isNot(same(first)));
     expect(game.shooter.state, TubeState.play);
     game.shooter.player.step = 3 * 16 + 8;
-    await pumpFrames(tester, 2);
-    expect(game.shooter.state, TubeState.dying);
+    // The bolt shows for [TubeHost.boltGrace] before it destroys the ship.
+    await pumpUntil(
+      tester,
+      () => game.shooter.state == TubeState.dying,
+      frames: 20,
+    );
     await tester.pumpWidget(const SizedBox());
   });
 
