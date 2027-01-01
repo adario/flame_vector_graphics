@@ -23,6 +23,8 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star
 import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart'
+    show VectorRasterizer;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +35,25 @@ import 'gamepad_input.dart';
 import 'pump_while_loading.dart';
 
 void main() {
+  test('only the mesh and atlas renderers add stars as the ship speeds up', () {
+    final forceCanvas = VectorRasterizer.forceCanvas;
+    addTearDown(() => VectorRasterizer.forceCanvas = forceCanvas);
+    ({int step, int max}) starsUp(SvgRenderer renderer) =>
+        TubeRunnerExample.of(renderer, ValueNotifier('')).starsUp;
+    for (final renderer in [
+      SvgRenderer.rasterizer,
+      SvgRenderer.rasterizerAtlas,
+    ]) {
+      expect(starsUp(renderer), (step: 25, max: 1000));
+    }
+    for (final renderer in [
+      SvgRenderer.rasterizerCanvas,
+      SvgRenderer.flameSvg,
+    ]) {
+      expect(starsUp(renderer), (step: 0, max: 0));
+    }
+  });
+
   test('the rings stay square to the axis on a long flight', () {
     final tube = EndlessTube();
     for (var distance = 0.0; distance < 20000; distance += 0.37) {
