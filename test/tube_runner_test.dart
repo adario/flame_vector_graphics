@@ -466,8 +466,9 @@ void main() {
     expect(runner.sectionAt, greaterThan(runner.flown));
   });
 
-  testWidgets("the section takes a shot's colour as the shot crosses it, then "
-      'fades back', (tester) async {
+  testWidgets('sparks fly from the section as a shot crosses it, then go', (
+    tester,
+  ) async {
     const renderer = SvgRenderer.rasterizerCanvas;
     await tester.pumpWidget(
       MaterialApp(
@@ -488,18 +489,26 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     const frame = Duration(milliseconds: 16);
     await tester.pump(frame);
-    expect(runner.sectionTint, isNull);
+    expect(runner.sparks, isEmpty);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
-    for (var i = 0; i < 1000 && runner.sectionTint == null; i++) {
+    for (var i = 0; i < 1000 && runner.sparks.isEmpty; i++) {
       await tester.pump(frame);
     }
     await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
-    expect(runner.sectionTint, TubeColors.shot);
+    final sparks = runner.sparks.first;
+    // In the colour of the first tube, as the section's fill is.
+    expect(sparks.color, TubeColors.tube);
+    expect(sparks.startColor, TubeColors.tube);
+    expect(sparks.towardShip, isTrue);
+    expect(sparks.mark.at, runner.sectionAt);
+    expect(sparks.mark.lane, runner.ship.lane);
     // The shots already on their way cross it first.
-    for (var i = 0; i < 200 && runner.sectionTint != null; i++) {
+    for (var i = 0; i < 200 && runner.sparks.isNotEmpty; i++) {
       await tester.pump(frame);
     }
-    expect(runner.sectionTint, isNull);
+    expect(runner.sparks, isEmpty);
+    await tester.pump(frame);
+    expect(sparks.isMounted, isFalse);
   });
 
   for (final renderer in [SvgRenderer.rasterizerCanvas, SvgRenderer.flameSvg]) {

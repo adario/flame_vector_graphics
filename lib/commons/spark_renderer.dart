@@ -8,7 +8,7 @@ import 'package:flame/particles.dart';
 /// long as its size, in its color, all in one `drawVertices` call.
 ///
 /// The streaks are vector quads, so they stay sharp at any zoom, as the
-/// game's lines do.
+/// games' lines do.
 class SparkRenderer({final double width = 0.12}) extends ParticleRenderer {
   final _paint = Paint()..blendMode = BlendMode.plus;
   Float32List _positions = Float32List(0);
