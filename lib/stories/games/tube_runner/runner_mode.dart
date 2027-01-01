@@ -365,8 +365,13 @@ class RunnerMode({
   static const sectionAlpha = 0.3;
 
   /// How far the ship flies while the section's fill fades in as it first
-  /// shows, and fades out as it reaches the ship, in tube units.
+  /// shows, and fades out as it passes the ship, in tube units.
   static const sectionFade = EndlessTube.ringSpacing;
+
+  /// How far behind the ship's ring the section is when it has faded out, in
+  /// tube units: less than [Tube.eye] less [TubeView.near], past which a
+  /// closed tube's section has nothing to fill.
+  static const sectionPast = 0.6;
 
   /// The sparks where something went through the section, in
   /// [explosionGroup], and those of the bolts that still cross it: see
@@ -1324,12 +1329,12 @@ class RunnerMode({
   /// [sectionAlpha]: see [_moveSection]. A closed tube's is its
   /// cross-section there, over the world. An open tube's is the stretch of
   /// all its lanes up to there from the ring before, under the world. The
-  /// fill fades in and out over [sectionFade]. It's outside the world, so it
-  /// doesn't glow.
+  /// fill fades in and out over [sectionFade], and is gone [sectionPast]
+  /// behind the ship. It's outside the world, so it doesn't glow.
   void _updateTube() {
-    // Once the ship reaches the section's ring, a new section comes.
+    // Once the section has faded out behind the ship, a new one comes.
     final findsSection = switch (_sectionAt) {
-      final at? => at <= _flown,
+      final at? => at + sectionPast <= _flown,
       null => true,
     };
     if (findsSection) {
@@ -1441,7 +1446,7 @@ class RunnerMode({
       final alpha =
           sectionAlpha *
           math.min(1.0, (_flown - shown) / sectionFade) *
-          math.min(1.0, (at - _flown) / sectionFade);
+          math.min(1.0, (at + sectionPast - _flown) / sectionFade);
       if (alpha > 0) {
         gameRef.countPath();
         (tube.isOpen ? _underGroup : _overGroup).add(

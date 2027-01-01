@@ -420,8 +420,8 @@ void main() {
     });
   }
 
-  testWidgets('one section at a time comes from a ring out of sight to the '
-      'ship, filled over the world in a closed tube', (tester) async {
+  testWidgets('one section at a time comes from a ring out of sight to past '
+      'the ship, filled over the world in a closed tube', (tester) async {
     const renderer = SvgRenderer.rasterizerCanvas;
     await tester.pumpWidget(
       MaterialApp(
@@ -447,11 +447,13 @@ void main() {
     // Where the tube bends, the section can lie wholly behind the bend at
     // first, with nothing to fill: it shows before it reaches the ship.
     var filled = false;
+    var filledPast = false;
     for (var i = 0; i < 400 && runner.sectionAt == first; i++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (runner.sectionFill case final fill?
           when camera.viewport.descendants().contains(fill)) {
         filled = true;
+        filledPast = filledPast || runner.flown > first;
         expect(game.world.descendants().contains(fill), isFalse);
         expect(
           camera.backdrop
@@ -462,7 +464,11 @@ void main() {
       }
     }
     expect(filled, isTrue);
-    expect(runner.flown, greaterThanOrEqualTo(first));
+    expect(filledPast, isTrue);
+    expect(
+      runner.flown,
+      greaterThanOrEqualTo(first + RunnerMode.sectionPast),
+    );
     expect(runner.sectionAt, greaterThan(runner.flown));
   });
 
