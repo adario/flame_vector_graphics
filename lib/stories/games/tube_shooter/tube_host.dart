@@ -626,6 +626,33 @@ abstract class TubeHost({required super.status, math.Random? random})
     );
   }
 
+  /// Creates a component that fills the union of [polygons] in [color]
+  /// where they are in the world, with no glow.
+  ///
+  /// By default, the component draws a path of the polygons, with open
+  /// contours as [quadsComponent] does.
+  PositionComponent fillComponent(
+    VectorRasterizerPolygons polygons,
+    Color color,
+  ) {
+    final path = Path();
+    final points = polygons.vertices;
+    var offset = 0;
+    for (final count in polygons.vertexCounts) {
+      path.addPolygon([
+        for (var k = offset; k < offset + 2 * count; k += 2)
+          Offset(points[k], points[k + 1]),
+      ], false);
+      offset += 2 * count;
+    }
+    return pathComponent(
+      path,
+      Paint()..color = color,
+      position: Vector2(polygons.bounds.left, polygons.bounds.top),
+      maxSize: maxSizeOf(polygons),
+    );
+  }
+
   /// Returns the most device pixels that [quads]' longer side spans.
   double maxSizeOf(VectorRasterizerPolygons quads) =>
       math.max(quads.bounds.width, quads.bounds.height) / view.devicePixel;
@@ -1190,6 +1217,18 @@ mixin RasterizerTubeHost on TubeHost, ExampleRasterizer<ExampleWorld> {
   void glowShape(PathComponent drawing, VectorRasterizerGlow? glow) {
     (drawing as RasterizerPathComponent).glow = glow;
   }
+
+  /// Fills the polygons' union, so that no seam shows where they meet.
+  @override
+  PositionComponent fillComponent(
+    VectorRasterizerPolygons polygons,
+    Color color,
+  ) => RasterizerPolygonsComponent(
+    polygons: polygons,
+    paint: Paint()..color = color,
+    position: Vector2(polygons.bounds.left, polygons.bounds.top),
+    maxSize: maxSizeOf(polygons),
+  );
 
   /// Fills the quads separately, which the mesh renderer imports much faster
   /// than their union. Where glows overlap, they add up.

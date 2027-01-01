@@ -91,6 +91,8 @@ typedef TubeBolt = ({int lane, double far});
 /// - the quads of the flash's lane and spike, and of their halo;
 /// - the quads of the bolts, and of their halo;
 /// - the quads of the next tube;
+/// - the polygons of a section of the tube, to fill;
+/// - where the nearest ring is whose section shows nothing, when asked;
 /// - where a shape at each mark shows, or null where it doesn't.
 typedef TubeQuads = ({
   VectorRasterizerPolygons tube,
@@ -103,6 +105,8 @@ typedef TubeQuads = ({
   VectorRasterizerPolygons bolts,
   VectorRasterizerPolygons boltHalo,
   VectorRasterizerPolygons next,
+  VectorRasterizerPolygons section,
+  double? hidden,
   List<ShapePlace?> places,
 });
 
@@ -395,6 +399,19 @@ class EndlessTube({var TubeCourse? course}) {
   /// so must the last ring that [advanceTo] made. With [nextGoesOn], the
   /// next tube goes on to the last ring instead, with a ring across every
   /// [ringSpacing] and no far end, as this tube does.
+  ///
+  /// With a [section] along the axis, where a ring goes across the tube,
+  /// `section` gets the part of the tube there that the eye sees. A closed
+  /// tube's is its cross-section: the ring's outline. An open tube's is the
+  /// section of all its lanes from [ringSpacing] before that ring up to it,
+  /// between [from] and [until]. The nearer parts of the tube hide some of
+  /// it, as [_Hiding.hide] says. A closed tube's section is empty unless
+  /// its ring shows between [from] and [until].
+  ///
+  /// With [findsHidden], and no [section], `hidden` gets where the nearest
+  /// ring across the tube is, past the ship and between [from] and
+  /// [until], whose section the tube hides wholly, if any, and `section`
+  /// stays empty.
   TubeQuads quadsAt(
     double distance,
     TubeView view, {
@@ -412,12 +429,48 @@ class EndlessTube({var TubeCourse? course}) {
     bool endRing = true,
     NextTube? next,
     bool nextGoesOn = false,
+    double? section,
+    bool findsHidden = false,
   }) {
+    assert(section == null || !findsHidden, 'Either a section or none.');
     final tube = view.tube;
     final ship = ringAt(distance);
     final eye = ship.center - ship.forward * Tube.eye;
     final turn = _turnOf(tube);
     final hiders = _hidingFor(tube, turn)..reset();
+    // An open tube's section starts this many rings before [sectionRing].
+    final sectionSteps = (ringSpacing / step).round();
+    // With [findsHidden], the ring whose section is being tried, from the
+    // first ring across the tube past the ship.
+    var sectionRing = switch (section) {
+      final section? => (section / step).round(),
+      null when findsHidden =>
+        ((math.max(distance, from) / ringSpacing).floor() + 1) * sectionSteps,
+      null => null,
+    };
+    if (findsHidden && sectionRing! * step >= until) {
+      sectionRing = null;
+    }
+    final sectionFill = _section..clear();
+    double? hidden;
+    // Once the section at [sectionRing] is made, with [findsHidden], takes
+    // its ring if nothing of it shows, or else tries the next ring.
+    void tried() {
+      if (!findsHidden) {
+        return;
+      }
+      if (sectionFill.isEmpty) {
+        hidden = sectionRing! * step;
+        sectionRing = null;
+        return;
+      }
+      sectionFill.clear();
+      sectionRing = sectionRing! + sectionSteps;
+      if (sectionRing! * step >= until) {
+        sectionRing = null;
+      }
+    }
+
     // Each ring's outline as seen from the eye: across, down and along the
     // line of sight. A lid's points come after the tube's.
     final seen = _seen;
@@ -514,12 +567,40 @@ class EndlessTube({var TubeCourse? course}) {
       }
       final outline = seen[k];
       hiders.pass(outline, _fromEye(_rings[k].center, eye, ship));
+      if (!tube.isOpen &&
+          _rings[k].index == sectionRing &&
+          near > from &&
+          near < until) {
+        sectionFill.start(outline, tube);
+        hiders.hide(sectionFill, from: 0, nearer: true);
+        tried();
+      }
       if (k + 1 < _rings.length) {
         final after = seen[k + 1];
         // The part of the lines from this ring to the next that the tube
         // spans, as fractions of the way.
         final lineFrom = (math.max(near, from) - near) / step;
         final lineTo = (math.min(near + step, until) - near) / step;
+        if (tube.isOpen &&
+            sectionRing != null &&
+            _rings[k].index >= sectionRing! - sectionSteps &&
+            _rings[k].index < sectionRing! &&
+            lineFrom < lineTo) {
+          final pieces = sectionFill.length;
+          for (var i = 0; i < tube.laneCount; i++) {
+            final j = tube.pointAfter(i);
+            sectionFill.addFace(
+              _lerp(outline[i], after[i], lineFrom),
+              _lerp(outline[j], after[j], lineFrom),
+              _lerp(outline[j], after[j], lineTo),
+              _lerp(outline[i], after[i], lineTo),
+            );
+          }
+          hiders.hide(sectionFill, from: pieces, nearer: false);
+          if (_rings[k].index == sectionRing! - 1) {
+            tried();
+          }
+        }
         for (var i = 0; lineFrom < lineTo && i < tube.points.length; i++) {
           final before = tube.isOpen
               ? i - 1
@@ -683,6 +764,8 @@ class EndlessTube({var TubeCourse? course}) {
       bolts: boltLines.quads,
       boltHalo: boltHaloLines.quads,
       next: nextLines.quads,
+      section: sectionFill.polygonsIn(view),
+      hidden: hidden,
       places: places,
     );
   }
@@ -922,10 +1005,11 @@ class EndlessTube({var TubeCourse? course}) {
 
   /// What [quadsAt] keeps from one frame to the next, as [_Hiding] does: each
   /// ring's outline as the eye sees it, whether the eye sees each face, and
-  /// the buffers of its nine kinds of lines.
+  /// the buffers of its ten kinds of lines, and the section.
   final _seen = <List<Point3>>[];
   final _facing = <bool>[];
   final _lines = [for (var i = 0; i < 10; i++) _Lines()];
+  final _section = _Section();
 
   /// Returns what hides the lines of [tube]: its rings, with a lid if it has
   /// one, or else its faces.
@@ -1257,6 +1341,13 @@ abstract class _Hiding(final List<Offset> points) {
   /// one.
   int spansOf(Offset a, Offset b, {required bool nearer});
 
+  /// Leaves out of the pieces of [section] from [from] on what the rings
+  /// passed so far hide, or with [nearer], those before the last one.
+  ///
+  /// With [nearer], the pieces lie on the ring last passed: they're a closed
+  /// tube's cross-section. Otherwise they lie between that ring and the next.
+  void hide(_Section section, {required int from, required bool nearer});
+
   /// Makes room in [spans] for as many spans as [count] hiders can cut a
   /// line into. Each hider cuts at most one span in two.
   void _roomForSpans(int count) {
@@ -1492,6 +1583,18 @@ class _Hiders(super.points, final double turn) extends _Hiding {
       }
     }
     return length;
+  }
+
+  /// It keeps what shows through the window, and leaves the notches out:
+  /// the section still shows behind a closed tube's ridges.
+  @override
+  void hide(_Section section, {required int from, required bool nearer}) {
+    final length = nearer ? _nearerLength : _windowLength;
+    if (length == 0) {
+      section.dropFrom(from);
+    } else if (length > 0) {
+      section.clipTo(nearer ? _nearerWindow : _window, 0, length, from: from);
+    }
   }
 
   /// Drops the notches whose bounds no longer overlap the window's. As the
@@ -1827,6 +1930,24 @@ class _Faces(final Tube tube) extends _Hiding {
     return length;
   }
 
+  /// It cuts out only the faces nearer than the first ring that [section]
+  /// starts from: the faces past it are the section's own, and what they
+  /// hide of it lies under their own fill.
+  @override
+  void hide(_Section section, {required int from, required bool nearer}) {
+    final count = section.faces ??= nearer ? _nearerCount : _count;
+    for (var f = 0; f < count; f++) {
+      section.cut(
+        _facePoints,
+        _stride * f,
+        _faceLengths[f],
+        _faceBounds,
+        4 * f,
+        from: from,
+      );
+    }
+  }
+
   /// Adds the face with the corners [a], [b], [c] and [d], as seen from the
   /// eye, clipped closer than [TubeView.near], unless nothing of it is left.
   void _add(Point3 a, Point3 b, Point3 c, Point3 d) {
@@ -1913,6 +2034,263 @@ class _Faces(final Tube tube) extends _Hiding {
     _faceBounds = Float64List(4 * room)..setAll(0, _faceBounds);
     _roomForSpans(room);
   }
+}
+
+/// The part of a section of the tube that the eye sees, as polygons on a
+/// plane 1 unit in front of it, for the `section` of [EndlessTube.quadsAt].
+///
+/// A closed tube's section is a ring's outline, from [start]. An open tube's
+/// is its faces, from [addFace]. [_Hiding.hide] leaves out what the tube's
+/// nearer parts hide, which can cut it into pieces. The pieces of a
+/// cross-section don't overlap, while those of faces can, all turning the
+/// same way so that their fill is their union.
+class _Section() {
+  /// The pieces that show, each with a positive signed area.
+  final _pieces = <List<Offset>>[];
+
+  /// How many pieces [cut] makes at most, give or take a polygon's edges:
+  /// past that, it cuts no further, and what the rest of the polygons hide
+  /// still shows.
+  static const mostPieces = 256;
+
+  /// How many pieces show.
+  int get length => _pieces.length;
+
+  /// Whether nothing of it shows.
+  bool get isEmpty => _pieces.isEmpty;
+
+  /// How many of an open tube's faces, nearest first, hide it, once
+  /// [_Faces.hide] first hides some of it.
+  int? faces;
+
+  /// Leaves nothing of it.
+  void clear() {
+    _pieces.clear();
+    faces = null;
+  }
+
+  /// Leaves out the pieces from [from] on.
+  void dropFrom(int from) => _pieces.removeRange(from, _pieces.length);
+
+  /// Starts it as the cross-section of the closed [tube] whose outline the
+  /// eye sees as [outline], or as nothing if any of its points is closer
+  /// than [TubeView.near].
+  void start(List<Point3> outline, Tube tube) {
+    _pieces.clear();
+    final count = tube.points.length;
+    for (var i = 0; i < count; i++) {
+      if (outline[i].z <= TubeView.near) {
+        return;
+      }
+    }
+    _add([for (var i = 0; i < count; i++) EndlessTube._sight(outline[i])]);
+  }
+
+  /// Adds the face with the corners [a], [b], [c] and [d], as seen from the
+  /// eye, clipped closer than [TubeView.near], unless nothing of it shows.
+  void addFace(Point3 a, Point3 b, Point3 c, Point3 d) {
+    final corners = [a, b, c, d];
+    final piece = <Offset>[];
+    // The Sutherland-Hodgman algorithm, against the near plane.
+    var from = d;
+    for (final to in corners) {
+      final fromIn = from.z >= TubeView.near;
+      if (fromIn != (to.z >= TubeView.near)) {
+        final t = (TubeView.near - from.z) / (to.z - from.z);
+        piece.add(EndlessTube._sight(from + (to - from) * t));
+      }
+      if (to.z >= TubeView.near) {
+        piece.add(EndlessTube._sight(to));
+      }
+      from = to;
+    }
+    _add(piece);
+  }
+
+  /// Adds [piece] if it shows, turned to have a positive signed area.
+  void _add(List<Offset> piece) {
+    if (piece.length < 3) {
+      return;
+    }
+    var area = 0.0;
+    for (var i = 0; i < piece.length; i++) {
+      area += _cross(piece[i], piece[(i + 1) % piece.length]);
+    }
+    if (area.abs() <= _leastArea) {
+      return;
+    }
+    _pieces.add(area > 0 ? piece : piece.reversed.toList());
+  }
+
+  /// Keeps, of the pieces from [from] on, only what lies inside the convex
+  /// polygon of the [length] points at [offset] in [points], whose signed
+  /// area is positive.
+  void clipTo(
+    Float64List points,
+    int offset,
+    int length, {
+    required int from,
+  }) {
+    final kept = <List<Offset>>[];
+    for (var p = from; p < _pieces.length; p++) {
+      var piece = _pieces[p];
+      for (var e = 0; e < length && piece.length >= 3; e++) {
+        piece = _sideOf(piece, points, offset, length, e, inside: true);
+      }
+      if (_shows(piece)) {
+        kept.add(piece);
+      }
+    }
+    _pieces
+      ..removeRange(from, _pieces.length)
+      ..addAll(kept);
+  }
+
+  /// Cuts out of the pieces from [from] on what lies inside the convex
+  /// polygon of the [length] points at [offset] in [points], whose signed
+  /// area is positive, and whose bounds are at [at] in [bounds]: left, top,
+  /// right and bottom.
+  ///
+  /// Each piece that the polygon reaches gives way to its parts outside
+  /// each of the polygon's edges in turn, and inside those before it, so
+  /// the new pieces don't overlap either.
+  void cut(
+    Float64List points,
+    int offset,
+    int length,
+    Float64List bounds,
+    int at, {
+    required int from,
+  }) {
+    final kept = <List<Offset>>[];
+    for (var p = from; p < _pieces.length; p++) {
+      final piece = _pieces[p];
+      if (from + kept.length + _pieces.length - p >= mostPieces ||
+          !_overlaps(piece, bounds, at)) {
+        kept.add(piece);
+        continue;
+      }
+      final outside = <List<Offset>>[];
+      var inside = piece;
+      for (var e = 0; e < length && inside.length >= 3; e++) {
+        final out = _sideOf(inside, points, offset, length, e, inside: false);
+        if (_shows(out)) {
+          outside.add(out);
+        }
+        inside = _sideOf(inside, points, offset, length, e, inside: true);
+      }
+      // A piece that the polygon doesn't reach into stays whole.
+      if (_shows(inside)) {
+        kept.addAll(outside);
+      } else {
+        kept.add(piece);
+      }
+    }
+    _pieces
+      ..removeRange(from, _pieces.length)
+      ..addAll(kept);
+  }
+
+  /// Returns the pieces as polygons to fill where they land in [view]'s
+  /// world, moved right and down as the tube's lines are.
+  VectorRasterizerPolygons polygonsIn(TubeView view) {
+    final scale = view.scaleOf(1);
+    final shift = view.devicePixel / 16;
+    var total = 0;
+    for (final piece in _pieces) {
+      total += piece.length;
+    }
+    final vertices = Float32List(2 * total);
+    final counts = Int32List(_pieces.length);
+    var v = 0;
+    for (final (p, piece) in _pieces.indexed) {
+      counts[p] = piece.length;
+      for (final point in piece) {
+        vertices[v++] = point.dx * scale + shift;
+        vertices[v++] = point.dy * scale + shift;
+      }
+    }
+    return VectorRasterizerPolygons(vertices, counts);
+  }
+
+  /// Returns the part of [polygon] inside edge [e] of the polygon of the
+  /// [length] points at [offset] in [points], or with [inside] off, the
+  /// part outside it, with the Sutherland-Hodgman algorithm.
+  ///
+  /// An edge too short to point any way leaves all of [polygon] inside.
+  static List<Offset> _sideOf(
+    List<Offset> polygon,
+    Float64List points,
+    int offset,
+    int length,
+    int e, {
+    required bool inside,
+  }) {
+    final from = offset + 2 * e;
+    final to = offset + 2 * ((e + 1) % length);
+    final fromX = points[from];
+    final fromY = points[from + 1];
+    final edgeX = points[to] - fromX;
+    final edgeY = points[to + 1] - fromY;
+    if (edgeX * edgeX + edgeY * edgeY < _Hiding._leastEdgeSquared) {
+      return inside ? polygon : const <Offset>[];
+    }
+    // How far inside the edge a point is, scaled by the edge's length, or
+    // how far outside.
+    final sign = inside ? 1.0 : -1.0;
+    double sideOf(Offset point) =>
+        sign * (edgeX * (point.dy - fromY) - edgeY * (point.dx - fromX));
+    final result = <Offset>[];
+    var a = polygon.last;
+    var aSide = sideOf(a);
+    for (final b in polygon) {
+      final bSide = sideOf(b);
+      if ((aSide >= 0) != (bSide >= 0)) {
+        result.add(a + (b - a) * (aSide / (aSide - bSide)));
+      }
+      if (bSide >= 0) {
+        result.add(b);
+      }
+      a = b;
+      aSide = bSide;
+    }
+    return result;
+  }
+
+  /// Returns whether [piece]'s bounds overlap the bounds at [at] in
+  /// [bounds]: left, top, right and bottom.
+  static bool _overlaps(List<Offset> piece, Float64List bounds, int at) {
+    var left = piece.first.dx;
+    var top = piece.first.dy;
+    var right = left;
+    var bottom = top;
+    for (final point in piece) {
+      left = math.min(left, point.dx);
+      top = math.min(top, point.dy);
+      right = math.max(right, point.dx);
+      bottom = math.max(bottom, point.dy);
+    }
+    return bounds[at] <= right &&
+        bounds[at + 1] <= bottom &&
+        bounds[at + 2] >= left &&
+        bounds[at + 3] >= top;
+  }
+
+  /// Returns whether [piece] has 3 points or more, not all on one line.
+  static bool _shows(List<Offset> piece) {
+    if (piece.length < 3) {
+      return false;
+    }
+    final first = piece.first;
+    var area = 0.0;
+    for (var i = 1; i + 1 < piece.length; i++) {
+      area += _cross(piece[i] - first, piece[i + 1] - first);
+    }
+    return area > _leastArea;
+  }
+
+  /// The smallest area, as the eye sees it, of a piece that shows.
+  static const _leastArea = 1e-12;
 }
 
 /// Puts the bounds of the [length] points at [offset] in [points] into

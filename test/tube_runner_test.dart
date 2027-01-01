@@ -24,7 +24,10 @@ import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.da
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
 import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart'
-    show VectorRasterizer;
+    show
+        RasterizerPolygonsComponent,
+        VectorRasterizer,
+        VectorRasterizerPolygons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -221,6 +224,240 @@ void main() {
       expect(wrong / marks, lessThan(0.015));
     });
   }
+
+  // The points inside a closed tube's cross-section lie between each lane's
+  // middle and the axis.
+  test("a closed tube's cross-section shows where its nearer parts don't "
+      'hide it', () {
+    final tube = Tubes.hexagon;
+    final view = TubeView()
+      ..tube = tube
+      ..fit(720, 1);
+    final endless = EndlessTube();
+    const step = EndlessTube.step;
+    var points = 0;
+    var hidden = 0;
+    var wrong = 0;
+    for (var distance = 0.0; distance < 2400; distance += 60) {
+      endless.advanceTo(distance);
+      final ship = endless.ringAt(distance);
+      final eye = ship.center - ship.forward * Tube.eye;
+      final first = ((distance - EndlessTube.behind) / step).floor();
+      final section = (distance + EndlessTube.ahead).floorToDouble();
+      final last = (section / step).round();
+      final rings = _ringsOf(endless, tube, first, last);
+      final fill = endless.quadsAt(distance, view, section: section).section;
+      final ring = endless.ringAt(section);
+      for (var lane = 0; lane < tube.laneCount; lane++) {
+        for (final t in [0.25, 0.5, 0.75, 0.95]) {
+          final point = ring.place(tube.middles[lane] * t);
+          final behind = _hiddenBy(rings, tube, first, last, eye, point);
+          points++;
+          if (behind) {
+            hidden++;
+          }
+          if (behind == _inside(_worldOf(point, eye, ship, view), fill)) {
+            wrong++;
+          }
+        }
+      }
+    }
+    // Without hiding, more than a twentieth of the points would show
+    // through the nearer parts.
+    final counts = '$wrong wrong and $hidden hidden of $points';
+    expect(hidden / points, greaterThan(0.05), reason: counts);
+    expect(wrong / points, lessThan(0.02), reason: counts);
+  });
+
+  // The points of an open tube's section lie inside its lanes' faces, in the
+  // stretch before the ring that the section comes to. Only the faces before
+  // that stretch hide them: those in it are filled themselves.
+  for (final (:tube, :hides) in [
+    (tube: Tubes.ridge, hides: false),
+    (tube: Tubes.wave, hides: true),
+    (tube: Tubes.valley, hides: true),
+    (tube: Tubes.horseshoe, hides: true),
+  ]) {
+    test("an open tube's section shows where its nearer parts don't hide "
+        'it: ${tube.name}', () {
+      // The Wave is flat until it morphs.
+      if (tube.keyframes != null) {
+        tube.morph(1);
+        addTearDown(() => tube.morph(0));
+      }
+      final view = TubeView()
+        ..tube = tube
+        ..fit(720, 1);
+      final endless = EndlessTube();
+      const step = EndlessTube.step;
+      const steps = EndlessTube.ringSpacing ~/ step;
+      var points = 0;
+      var hidden = 0;
+      var wrong = 0;
+      for (var distance = 0.0; distance < 2400; distance += 60) {
+        endless.advanceTo(distance);
+        final ship = endless.ringAt(distance);
+        final eye = ship.center - ship.forward * Tube.eye;
+        final first = ((distance - EndlessTube.behind) / step).floor();
+        final section = (distance + EndlessTube.ahead).floorToDouble();
+        final last = (section / step).round();
+        final rings = _ringsOf(endless, tube, first, last);
+        final fill = endless.quadsAt(distance, view, section: section).section;
+        for (var k = last - steps; k < last; k++) {
+          for (var lane = 0; lane < tube.laneCount; lane++) {
+            final after = tube.pointAfter(lane);
+            for (final u in [0.25, 0.5, 0.75]) {
+              for (final v in [0.25, 0.75]) {
+                final near = _lerp3(rings[k]![lane], rings[k]![after], u);
+                final far = _lerp3(
+                  rings[k + 1]![lane],
+                  rings[k + 1]![after],
+                  u,
+                );
+                final point = _lerp3(near, far, v);
+                final behind = _hiddenBy(
+                  rings,
+                  tube,
+                  first,
+                  last - steps,
+                  eye,
+                  point,
+                );
+                points++;
+                if (behind) {
+                  hidden++;
+                }
+                if (behind == _inside(_worldOf(point, eye, ship, view), fill)) {
+                  wrong++;
+                }
+              }
+            }
+          }
+        }
+      }
+      // Where the tube hides some of the section, without hiding, more than
+      // a twentieth of the points would show through the nearer parts.
+      final counts = '$wrong wrong and $hidden hidden of $points';
+      if (hides) {
+        expect(hidden / points, greaterThan(0.05), reason: counts);
+      }
+      expect(wrong / points, lessThan(0.02), reason: counts);
+    });
+  }
+
+  test('a section has nothing to fill where the tube ends before it, and an '
+      "open tube's has all its lanes in the stretch before its ring", () {
+    final view = TubeView()
+      ..tube = Tubes.hexagon
+      ..fit(720, 1);
+    // Straight, so that nothing hides the section.
+    final tube = EndlessTube(
+      course: (bendFrom: 1000, bendTo: 2000, ease: ShooterMode.runEase),
+    )..advanceTo(0);
+    expect(
+      tube.quadsAt(0, view, section: 5).section.vertexCounts,
+      [Tubes.hexagon.points.length],
+    );
+    expect(
+      tube.quadsAt(0, view, section: 5, until: 4).section.bounds.isEmpty,
+      isTrue,
+    );
+    view.tube = Tubes.floor;
+    final lanes = Tubes.floor.laneCount;
+    const steps = EndlessTube.ringSpacing ~/ EndlessTube.step;
+    expect(
+      tube.quadsAt(0, view, section: 5).section.vertexCounts,
+      List.filled(steps * lanes, 4),
+    );
+    expect(
+      tube.quadsAt(0, view, section: 5, until: 4).section.bounds.isEmpty,
+      isTrue,
+    );
+  });
+
+  for (final tube in [Tubes.hexagon, Tubes.wave]) {
+    test('the nearest ring whose section the tube hides wholly is found: '
+        '${tube.name}', () {
+      // The Wave is flat until it morphs.
+      if (tube.keyframes != null) {
+        tube.morph(1);
+        addTearDown(() => tube.morph(0));
+      }
+      final view = TubeView()
+        ..tube = tube
+        ..fit(720, 1);
+      final endless = EndlessTube();
+      const spacing = EndlessTube.ringSpacing;
+      bool shows(double distance, double ring) => !endless
+          .quadsAt(distance, view, section: ring)
+          .section
+          .bounds
+          .isEmpty;
+      var found = 0;
+      for (var distance = 0.0; distance < 2400; distance += 60) {
+        endless.advanceTo(distance);
+        final hidden = endless
+            .quadsAt(distance, view, findsHidden: true)
+            .hidden;
+        final far = ((distance + EndlessTube.ahead) / spacing).floor();
+        final until = hidden == null ? far : (hidden / spacing).round() - 1;
+        for (
+          var ring = (distance / spacing).floor() + 1;
+          ring <= until;
+          ring++
+        ) {
+          expect(shows(distance, ring * spacing), isTrue, reason: '$ring');
+        }
+        if (hidden != null) {
+          found++;
+          expect(hidden, greaterThan(distance));
+          expect(shows(distance, hidden), isFalse, reason: '$hidden');
+        }
+      }
+      // The tube bends enough to hide some rings wholly.
+      expect(found, greaterThan(0));
+    });
+  }
+
+  testWidgets('one section at a time comes from a ring out of sight to the '
+      'ship, filled under the world', (tester) async {
+    const renderer = SvgRenderer.rasterizerCanvas;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameStory<TubeRunnerExample, Object>(
+          renderer: renderer,
+          create: (status, _) =>
+              TubeRunnerExample.of(renderer, status, random: math.Random(1)),
+        ),
+      ),
+    );
+    final game = tester
+        .widget<GameWidget<TubeRunnerExample>>(
+          find.byWidgetPredicate((w) => w is GameWidget),
+        )
+        .game!;
+    await pumpWhileLoading(tester, () => !game.isLoaded);
+    final runner = game.runner..spawning = false;
+    final first = runner.sectionAt!;
+    expect(first, greaterThan(runner.flown));
+    Iterable<RasterizerPolygonsComponent> fills() =>
+        game.camera.backdrop.descendants().whereType();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    // Where the tube bends, the section can lie wholly behind the bend at
+    // first, with nothing to fill: it shows before it reaches the ship.
+    var filled = false;
+    for (var i = 0; i < 400 && runner.sectionAt == first; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (fills().isNotEmpty) {
+        filled = true;
+        expect(fills(), hasLength(1));
+        expect(game.world.descendants().contains(fills().single), isFalse);
+      }
+    }
+    expect(filled, isTrue);
+    expect(runner.flown, greaterThanOrEqualTo(first));
+    expect(runner.sectionAt, greaterThan(runner.flown));
+  });
 
   for (final renderer in [SvgRenderer.rasterizerCanvas, SvgRenderer.flameSvg]) {
     testWidgets('the ship flies and moves with ${renderer.name}', (
@@ -667,6 +904,86 @@ void main() {
     expect(game.score, EnemyKind.climber.score);
     await tester.pumpWidget(const SizedBox());
   });
+}
+
+/// Returns where each point of [tube]'s outline lies in 3D, round each ring
+/// of [endless] from index [first] to [last], by index.
+Map<int, List<Point3>> _ringsOf(
+  EndlessTube endless,
+  Tube tube,
+  int first,
+  int last,
+) => {
+  for (var k = first; k <= last; k++)
+    k: [
+      for (final point in tube.points)
+        endless.ringAt(k * EndlessTube.step).place(point),
+    ],
+};
+
+/// Returns whether a face of [tube] between the [rings] from index [first]
+/// to [until] hides [point] from [eye].
+bool _hiddenBy(
+  Map<int, List<Point3>> rings,
+  Tube tube,
+  int first,
+  int until,
+  Point3 eye,
+  Point3 point,
+) {
+  for (var k = first; k < until; k++) {
+    for (var face = 0; face < tube.laneCount; face++) {
+      final after = tube.pointAfter(face);
+      if (_hides(eye, point, [
+        rings[k]![face],
+        rings[k]![after],
+        rings[k + 1]![after],
+        rings[k + 1]![face],
+      ])) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/// Returns where [point] lands in [view]'s world, seen from [eye] behind
+/// the [ship]'s ring, moved right and down as the tube's lines are.
+Offset _worldOf(Point3 point, Point3 eye, Ring ship, TubeView view) {
+  final offset = point - eye;
+  final z = offset.dot(ship.forward);
+  final shift = view.devicePixel / 16;
+  return Offset(
+    offset.dot(ship.right) / z * view.scaleOf(1) + shift,
+    offset.dot(ship.down) / z * view.scaleOf(1) + shift,
+  );
+}
+
+/// Returns the point [t] of the way from [a] to [b].
+Point3 _lerp3(Point3 a, Point3 b, double t) => a + (b - a) * t;
+
+/// Returns whether [point] lies inside any of [polygons].
+bool _inside(Offset point, VectorRasterizerPolygons polygons) {
+  final vertices = polygons.vertices;
+  var offset = 0;
+  for (final count in polygons.vertexCounts) {
+    Offset at(int i) =>
+        Offset(vertices[offset + 2 * i], vertices[offset + 2 * i + 1]);
+    var inside = false;
+    for (var i = 0, j = count - 1; i < count; j = i++) {
+      final a = at(i);
+      final b = at(j);
+      if ((a.dy > point.dy) != (b.dy > point.dy) &&
+          point.dx < (b.dx - a.dx) * (point.dy - a.dy) / (b.dy - a.dy) + a.dx) {
+        inside = !inside;
+      }
+    }
+    if (inside) {
+      return true;
+    }
+    offset += 2 * count;
+  }
+  return false;
 }
 
 /// Returns whether the quad of [corners] hides [point] from [eye]: whether

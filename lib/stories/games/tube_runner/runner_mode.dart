@@ -1,8 +1,8 @@
 import 'dart:collection';
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flame/components.dart';
+import 'package:flame/extensions.dart';
 import 'package:flame_vector_graphics/stories/games/tube_runner/components/flight_stars_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_climber_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_runner/components/runner_edge_walker_component.dart';
@@ -350,6 +350,27 @@ class RunnerMode({
   PositionComponent? _fadingSpikesDrawing;
   PositionComponent? _next;
 
+  /// Where the section is along the axis, if any, and how far the ship had
+  /// flown when it first showed: see [_moveSection].
+  double? _sectionAt;
+  double? _sectionShown;
+
+  /// Where the section is along the axis, if any.
+  @visibleForTesting
+  double? get sectionAt => _sectionAt;
+
+  /// How opaque the section's fill is, at most.
+  static const sectionAlpha = 0.3;
+
+  /// How far the ship flies while the section's fill fades in as it first
+  /// shows, and fades out as it reaches the ship, in tube units.
+  static const sectionFade = EndlessTube.ringSpacing;
+
+  /// The component that fills the section, and the group it's in, in the
+  /// camera's backdrop.
+  PositionComponent? _sectionFill;
+  final _sectionGroup = _UnderWorld();
+
   /// The components that draw the flash as an enemy comes: its lane, a
   /// seeder's spike, and their halo when the renderer doesn't draw glows.
   PositionComponent? _flashLane;
@@ -516,8 +537,7 @@ class RunnerMode({
   /// [TubeHost.boltGrace] into the pulse.
   bool get isStriking =>
       isPulsing &&
-      _pulseClock >=
-          _level.pulsePeriod - _level.pulseTime + TubeHost.boltGrace;
+      _pulseClock >= _level.pulsePeriod - _level.pulseTime + TubeHost.boltGrace;
 
   /// Whether the zappers flash white, just before a pulse.
   bool get isWarning {
@@ -649,6 +669,7 @@ class RunnerMode({
   @override
   void onLoad() {
     addAll([tubeGroup, ship, explosionGroup]);
+    gameRef.camera.backdrop.add(_sectionGroup);
     if (from != null && isReady) {
       gameRef.camera.viewport.add(gameRef.readyText);
     }
@@ -668,6 +689,12 @@ class RunnerMode({
       gameRef.camera.viewport.add(gameRef.gameOverText);
     }
     _updateTube();
+  }
+
+  @override
+  void onRemove() {
+    _sectionGroup.removeFromParent();
+    super.onRemove();
   }
 
   /// Begins the [run] with the ship at [step], straight into play, and flies
@@ -1259,7 +1286,22 @@ class RunnerMode({
   /// ship's ring. They glow in their colour, or have wider, see-through
   /// copies. When the ship is lost, the bolts that ran fade out over
   /// [TubeHost.boltFadeTime], with their zappers where they fade.
+  ///
+  /// One ring across the tube has a section, filled in the tube's colour at
+  /// [sectionAlpha], under everything else: see [_moveSection]. A closed
+  /// tube's is its cross-section there, and an open tube's is the stretch
+  /// of all its lanes up to there from the ring before.
+  /// The fill fades in and out over [sectionFade]. It sits under the world,
+  /// so it doesn't glow.
   void _updateTube() {
+    // Once the ship reaches the section's ring, a new section comes.
+    final findsSection = switch (_sectionAt) {
+      final at? => at <= _flown,
+      null => true,
+    };
+    if (findsSection) {
+      _sectionAt = null;
+    }
     // The ship knows its lane only after it loads. As in Tube Shooter, its
     // lane shows only during play.
     final lane = ship.isLoaded && canMove ? ship.lane : null;
@@ -1351,7 +1393,30 @@ class RunnerMode({
         _ => null,
       },
       nextGoesOn: run == null,
+      section: _sectionAt,
+      findsHidden: findsSection,
     );
+    if (findsSection) {
+      _moveSection(quads.hidden);
+    }
+    _sectionFill?.removeFromParent();
+    _sectionFill = null;
+    if (_sectionAt case final at? when !quads.section.bounds.isEmpty) {
+      final shown = _sectionShown ??= _flown;
+      final alpha =
+          sectionAlpha *
+          math.min(1.0, (_flown - shown) / sectionFade) *
+          math.min(1.0, (at - _flown) / sectionFade);
+      if (alpha > 0) {
+        gameRef.countPath();
+        _sectionGroup.add(
+          _sectionFill = gameRef.fillComponent(
+            quads.section,
+            tubeColor.withValues(alpha: tubeColor.a * alpha),
+          ),
+        );
+      }
+    }
     _quads =
         quads.tube.vertexCounts.length +
         quads.lane.vertexCounts.length +
@@ -1630,6 +1695,20 @@ class RunnerMode({
     return ((_flown + EndlessTube.ahead) / spacing).floor() * spacing;
   }
 
+  /// Moves the section to the nearest ring across the tube whose section
+  /// the tube hides wholly, at [hidden], if any, or else to the ring that
+  /// comes after the farthest one, if that ring is in the current tube. It
+  /// shows, and fades in, only once it comes into sight.
+  void _moveSection(double? hidden) {
+    final at = hidden ?? _farRing + EndlessTube.ringSpacing;
+    final from = run?.from ?? _tubeStart;
+    final until = run?.exit ?? _lapEnd?.exit ?? double.infinity;
+    if (at > _flown && at > from && at < until) {
+      _sectionAt = at;
+      _sectionShown = null;
+    }
+  }
+
   /// Removes all the enemies, spikes and shots.
   void _clearEnemies() {
     for (final shape in [..._enemies, ..._leaving, ..._shots, ..._enemyShots]) {
@@ -1693,6 +1772,24 @@ mixin InRunnerMode on Component {
   /// This way [runner] still returns that mode after the component has left
   /// it, as when the component finishes loading after it was removed.
   void findRunner() => _runner ??= findParent<RunnerMode>();
+}
+
+/// A group in the camera's backdrop, under the world, whose children draw
+/// through the viewfinder's transform as if they were in the world.
+///
+/// Being outside the world keeps them out of its post process, such as
+/// `TubeGlow`. Its priority puts it over the stars.
+class _UnderWorld() extends Component with HasGameRef<TubeHost> {
+  this : super(priority: 1);
+
+  @override
+  void renderTree(Canvas canvas) {
+    canvas
+      ..save()
+      ..transform2D(gameRef.camera.viewfinder.transform);
+    super.renderTree(canvas);
+    canvas.restore();
+  }
 }
 
 /// A spike that fades out, as [LeavesTube.fadeOf] says: since `since` on the
