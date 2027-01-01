@@ -420,7 +420,7 @@ void main() {
   }
 
   testWidgets('one section at a time comes from a ring out of sight to the '
-      'ship, filled under the world', (tester) async {
+      'ship, filled over the world in a closed tube', (tester) async {
     const renderer = SvgRenderer.rasterizerCanvas;
     await tester.pumpWidget(
       MaterialApp(
@@ -440,18 +440,24 @@ void main() {
     final runner = game.runner..spawning = false;
     final first = runner.sectionAt!;
     expect(first, greaterThan(runner.flown));
-    Iterable<RasterizerPolygonsComponent> fills() =>
-        game.camera.backdrop.descendants().whereType();
+    expect(runner.tube.isOpen, isFalse);
+    final camera = game.camera;
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     // Where the tube bends, the section can lie wholly behind the bend at
     // first, with nothing to fill: it shows before it reaches the ship.
     var filled = false;
     for (var i = 0; i < 400 && runner.sectionAt == first; i++) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (fills().isNotEmpty) {
+      if (runner.sectionFill case final fill?
+          when camera.viewport.descendants().contains(fill)) {
         filled = true;
-        expect(fills(), hasLength(1));
-        expect(game.world.descendants().contains(fills().single), isFalse);
+        expect(game.world.descendants().contains(fill), isFalse);
+        expect(
+          camera.backdrop
+              .descendants()
+              .whereType<RasterizerPolygonsComponent>(),
+          isEmpty,
+        );
       }
     }
     expect(filled, isTrue);

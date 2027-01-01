@@ -366,10 +366,20 @@ class RunnerMode({
   /// shows, and fades out as it reaches the ship, in tube units.
   static const sectionFade = EndlessTube.ringSpacing;
 
-  /// The component that fills the section, and the group it's in, in the
-  /// camera's backdrop.
+  /// The component that fills the section, and the groups it goes in: in
+  /// the camera's backdrop, under the world, for an open tube; or in the
+  /// camera's viewport, over the world, for a closed one.
+  ///
+  /// This way, what is farther than the section shows behind it. In an open
+  /// tube, the tube's nearer faces hide all that is behind the section, so
+  /// only what's on the section or nearer shows, over it. In a closed tube,
+  /// the section covers only what is farther, except for shapes that stick
+  /// out from a nearer stretch of the tube.
   PositionComponent? _sectionFill;
-  final _sectionGroup = _UnderWorld();
+  @visibleForTesting
+  PositionComponent? get sectionFill => _sectionFill;
+  final _underGroup = _AsInWorld(priority: 1);
+  final _overGroup = _AsInWorld(priority: -1);
 
   /// The components that draw the flash as an enemy comes: its lane, a
   /// seeder's spike, and their halo when the renderer doesn't draw glows.
@@ -669,7 +679,8 @@ class RunnerMode({
   @override
   void onLoad() {
     addAll([tubeGroup, ship, explosionGroup]);
-    gameRef.camera.backdrop.add(_sectionGroup);
+    gameRef.camera.backdrop.add(_underGroup);
+    gameRef.camera.viewport.add(_overGroup);
     if (from != null && isReady) {
       gameRef.camera.viewport.add(gameRef.readyText);
     }
@@ -693,7 +704,8 @@ class RunnerMode({
 
   @override
   void onRemove() {
-    _sectionGroup.removeFromParent();
+    _underGroup.removeFromParent();
+    _overGroup.removeFromParent();
     super.onRemove();
   }
 
@@ -1409,7 +1421,7 @@ class RunnerMode({
           math.min(1.0, (at - _flown) / sectionFade);
       if (alpha > 0) {
         gameRef.countPath();
-        _sectionGroup.add(
+        (tube.isOpen ? _underGroup : _overGroup).add(
           _sectionFill = gameRef.fillComponent(
             quads.section,
             tubeColor.withValues(alpha: tubeColor.a * alpha),
@@ -1774,14 +1786,16 @@ mixin InRunnerMode on Component {
   void findRunner() => _runner ??= findParent<RunnerMode>();
 }
 
-/// A group in the camera's backdrop, under the world, whose children draw
-/// through the viewfinder's transform as if they were in the world.
+/// A group in the camera's backdrop or viewport, under or over the world,
+/// whose children draw through the viewfinder's transform as if they were in
+/// the world.
 ///
 /// Being outside the world keeps them out of its post process, such as
-/// `TubeGlow`. Its priority puts it over the stars.
-class _UnderWorld() extends Component with HasGameRef<TubeHost> {
-  this : super(priority: 1);
-
+/// `TubeGlow`. In the backdrop, a [priority] of 1 puts it over the stars. In
+/// the viewport, one of -1 puts it under the texts.
+class _AsInWorld({required super.priority})
+    extends Component
+    with HasGameRef<TubeHost> {
   @override
   void renderTree(Canvas canvas) {
     canvas
