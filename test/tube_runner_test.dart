@@ -20,6 +20,7 @@ import 'package:flame_vector_graphics/stories/games/tube_runner/tube_runner_exam
 import 'package:flame_vector_graphics/stories/games/tube_shooter/components/enemy_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/components/player_component.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/components/star_field_component.dart';
+import 'package:flame_vector_graphics/stories/games/tube_shooter/shapes.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/shooter_mode.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube.dart';
 import 'package:flame_vector_graphics/stories/games/tube_shooter/tube_host.dart';
@@ -463,6 +464,42 @@ void main() {
     expect(filled, isTrue);
     expect(runner.flown, greaterThanOrEqualTo(first));
     expect(runner.sectionAt, greaterThan(runner.flown));
+  });
+
+  testWidgets("the section takes a shot's colour as the shot crosses it, then "
+      'fades back', (tester) async {
+    const renderer = SvgRenderer.rasterizerCanvas;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameStory<TubeRunnerExample, Object>(
+          renderer: renderer,
+          create: (status, _) =>
+              TubeRunnerExample.of(renderer, status, random: math.Random(1)),
+        ),
+      ),
+    );
+    final game = tester
+        .widget<GameWidget<TubeRunnerExample>>(
+          find.byWidgetPredicate((w) => w is GameWidget),
+        )
+        .game!;
+    await pumpWhileLoading(tester, () => !game.isLoaded);
+    final runner = game.runner..spawning = false;
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    const frame = Duration(milliseconds: 16);
+    await tester.pump(frame);
+    expect(runner.sectionTint, isNull);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    for (var i = 0; i < 1000 && runner.sectionTint == null; i++) {
+      await tester.pump(frame);
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    expect(runner.sectionTint, TubeColors.shot);
+    // The shots already on their way cross it first.
+    for (var i = 0; i < 200 && runner.sectionTint != null; i++) {
+      await tester.pump(frame);
+    }
+    expect(runner.sectionTint, isNull);
   });
 
   for (final renderer in [SvgRenderer.rasterizerCanvas, SvgRenderer.flameSvg]) {

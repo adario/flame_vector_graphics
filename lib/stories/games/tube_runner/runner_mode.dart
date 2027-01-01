@@ -302,6 +302,7 @@ class RunnerMode({
     }
     _clearEnemies();
     _clearBlasts();
+    _clearTint();
     _tubeTime = 0;
   }
 
@@ -365,6 +366,26 @@ class RunnerMode({
   /// How far the ship flies while the section's fill fades in as it first
   /// shows, and fades out as it reaches the ship, in tube units.
   static const sectionFade = EndlessTube.ringSpacing;
+
+  /// How long the section takes to fade back from a tint, in seconds of the
+  /// game: see [_tintSection].
+  static const sectionTintFade = 0.3;
+
+  /// What is in the section, in the order it came in, with its colour.
+  final _inSection = <Object, Color>{};
+
+  /// The section's last tint, if any: what made it, in which colour, and
+  /// when on [_clock] that was last in the section.
+  ({Object by, Color color, double at})? _tint;
+
+  /// The colour of the section's last tint, until it has faded.
+  @visibleForTesting
+  Color? get sectionTint => _tint?.color;
+
+  /// Where each shot, enemy and bolt was along the axis when [_tintSection]
+  /// last looked, and a spare map for the next time.
+  var _tintedFrom = <Object, double>{};
+  var _tintedTo = <Object, double>{};
 
   /// The component that fills the section, and the groups it goes in: in
   /// the camera's backdrop, under the world, for an open tube; or in the
@@ -518,6 +539,7 @@ class RunnerMode({
   double _tubeFlash = 0;
   List<TubeBolt> _tubeBolts = const [];
   double _tubeBoltAlpha = 1;
+  Color? _tubeSectionColor;
 
   /// The zappers whose bolts ran when the ship was lost, and when that was
   /// on [_clock]: their bolts fade out over [TubeHost.boltFadeTime].
@@ -1300,11 +1322,12 @@ class RunnerMode({
   /// [TubeHost.boltFadeTime], with their zappers where they fade.
   ///
   /// One ring across the tube has a section, filled in the tube's colour at
-  /// [sectionAlpha], under everything else: see [_moveSection]. A closed
-  /// tube's is its cross-section there, and an open tube's is the stretch
-  /// of all its lanes up to there from the ring before.
-  /// The fill fades in and out over [sectionFade]. It sits under the world,
-  /// so it doesn't glow.
+  /// [sectionAlpha]: see [_moveSection]. A closed tube's is its
+  /// cross-section there, over the world. An open tube's is the stretch of
+  /// all its lanes up to there from the ring before, under the world. The
+  /// fill fades in and out over [sectionFade], and takes the colour of what
+  /// goes through it, as [_tintSection] says. It's outside the world, so it
+  /// doesn't glow.
   void _updateTube() {
     // Once the ship reaches the section's ring, a new section comes.
     final findsSection = switch (_sectionAt) {
@@ -1349,6 +1372,7 @@ class RunnerMode({
       TubeColors.ship,
       math.min(1.0, _tubeTime / ShooterMode.laneFadeTime),
     )!;
+    final sectionColor = _tintSection(bolts, tubeColor);
     if (_flown == _tubeFlown &&
         view.version == _tubeVersion &&
         lane == _tubeLane &&
@@ -1356,7 +1380,8 @@ class RunnerMode({
         flasher == _tubeFlasher &&
         flash == _tubeFlash &&
         listEquals(bolts, _tubeBolts) &&
-        boltAlpha == _tubeBoltAlpha) {
+        boltAlpha == _tubeBoltAlpha &&
+        sectionColor == _tubeSectionColor) {
       return;
     }
     _tubeFlown = _flown;
@@ -1367,6 +1392,7 @@ class RunnerMode({
     _tubeFlash = flash;
     _tubeBolts = bolts;
     _tubeBoltAlpha = boltAlpha;
+    _tubeSectionColor = sectionColor;
     // The explosions remove themselves when they're done.
     _blasts.removeWhere((blast) => blast.isRemoving || blast.isRemoved);
     final placed = _placed
@@ -1424,7 +1450,7 @@ class RunnerMode({
         (tube.isOpen ? _underGroup : _overGroup).add(
           _sectionFill = gameRef.fillComponent(
             quads.section,
-            tubeColor.withValues(alpha: tubeColor.a * alpha),
+            sectionColor.withValues(alpha: sectionColor.a * alpha),
           ),
         );
       }
@@ -1718,7 +1744,90 @@ class RunnerMode({
     if (at > _flown && at > from && at < until) {
       _sectionAt = at;
       _sectionShown = null;
+      _clearTint();
     }
+  }
+
+  /// Leaves the section with no tint, and nothing in it.
+  void _clearTint() {
+    _inSection.clear();
+    _tint = null;
+  }
+
+  /// Tints the whole section in the colour of what goes through it, and
+  /// returns the colour to fill it in.
+  ///
+  /// The ship's shots, the climbers' shots and the enemies are in an open
+  /// tube's section while they're in its stretch, and in a closed tube's
+  /// as they cross its ring. A bolt is in it while it reaches it.
+  ///
+  /// What comes in tints the section at once, over any other tint, until it
+  /// leaves. The tint then fades over [sectionTintFade], to the colour of
+  /// the newest of what is still in the section, or else to [tubeColor].
+  Color _tintSection(List<TubeBolt> bolts, Color tubeColor) {
+    final at = _sectionAt;
+    if (at == null) {
+      return tubeColor;
+    }
+    final start = tube.isOpen ? at - EndlessTube.ringSpacing : at;
+    final from = _tintedFrom;
+    final to = _tintedTo..clear();
+    // Notes that [shape] is [now] along the axis, and whether it [isIn].
+    void note(Object shape, double now, Color color, {required bool isIn}) {
+      to[shape] = now;
+      if (!isIn) {
+        _inSection.remove(shape);
+      } else if (!_inSection.containsKey(shape)) {
+        _inSection[shape] = color;
+        _tint = (by: shape, color: color, at: _clock);
+      }
+    }
+
+    // Counts all of the way it went since the last time, so that it can't
+    // jump over the section.
+    void pass(Object shape, double now, Color color) {
+      final was = from[shape] ?? now;
+      final isIn = math.min(was, now) <= at && math.max(was, now) >= start;
+      note(shape, now, color, isIn: isIn);
+    }
+
+    for (final enemy in _enemies) {
+      pass(enemy, enemy.at, enemy.kind.color);
+    }
+    for (final shot in _enemyShots) {
+      pass(shot, shot.at, TubeColors.shot);
+    }
+    for (final shot in _shots) {
+      pass(shot, shot.at, TubeColors.shot);
+    }
+    for (final (:lane, :far) in bolts) {
+      note((boltLane: lane), far, TubeColors.bolts, isIn: far >= start);
+    }
+    _inSection.removeWhere((shape, _) => !to.containsKey(shape));
+    _tintedFrom = to;
+    _tintedTo = from;
+
+    var tint = _tint;
+    if (tint == null) {
+      return tubeColor;
+    }
+    final newest = _inSection.entries.lastOrNull;
+    if (_inSection.containsKey(tint.by)) {
+      tint = (by: tint.by, color: tint.color, at: _clock);
+    } else if (_clock - tint.at >= sectionTintFade) {
+      tint = newest == null
+          ? null
+          : (by: newest.key, color: newest.value, at: _clock);
+    }
+    _tint = tint;
+    if (tint == null) {
+      return tubeColor;
+    }
+    return Color.lerp(
+      tint.color,
+      newest?.value ?? tubeColor,
+      (_clock - tint.at) / sectionTintFade,
+    )!;
   }
 
   /// Removes all the enemies, spikes and shots.
